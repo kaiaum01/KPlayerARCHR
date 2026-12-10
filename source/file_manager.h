@@ -2636,7 +2636,7 @@ static void draw_file_manager(void) {
     if (fm_arc_cursor < fm_arc_scroll) fm_arc_scroll = fm_arc_cursor;
     if (fm_arc_cursor >= fm_arc_scroll + visible) fm_arc_scroll = fm_arc_cursor - visible + 1;
     if (fm_arc_count == 0) {
-      centered(tr("Nenhum item encontrado neste arquivo.")), 40, 232, 560, 14, muted);
+      centered(tr("Nenhum item encontrado neste arquivo."), 40, 232, 560, 14, muted);
     } else {
       for (int i = 0; i < visible && fm_arc_scroll + i < fm_arc_count; i++) {
         int idx = fm_arc_scroll + i;
@@ -2685,7 +2685,7 @@ static void draw_file_manager(void) {
     if (fm_error[0]) {
       centered(fm_error, 40, 236, 560, 14, muted);
     } else if (fm_count == 0) {
-      centered(tr("Pasta vazia — pressione X para criar pasta ou colar")), 40, 236, 560, 14, muted);
+      centered(tr("Pasta vazia — pressione X para criar pasta ou colar"), 40, 236, 560, 14, muted);
     } else {
       for (int i = 0; i < visible && fm_scroll + i < fm_count; i++) {
         int idx = fm_scroll + i;
@@ -2737,7 +2737,7 @@ static void draw_file_manager(void) {
     int my = (H - mh) / 2;
     rounded_gradient(110, my, 420, mh, 14, elevated, panel);
     rounded_outline(110, my, 420, mh, 14, accent);
-    label(tr("Ações do Gerenciador de Arquivos")), 128, my + 14, 15, textc, 384);
+    label(tr("Ações do Gerenciador de Arquivos"), 128, my + 14, 15, textc, 384);
     int max_vis = (mh - 56) / 32;
     int a_off = 0;
     if (fm_action_cursor >= max_vis) a_off = fm_action_cursor - max_vis + 1;
@@ -2760,7 +2760,7 @@ static void draw_file_manager(void) {
     int my = (H - mh) / 2;
     rounded_gradient(86, my, 468, mh, 14, elevated, panel);
     rounded_outline(86, my, 468, mh, 14, accent);
-    label(tr("Abrir documento PDF")), 106, my + 16, 16, accent, 428);
+    label(tr("Abrir documento PDF"), 106, my + 16, 16, accent, 428);
     label(fm_pdf_name, 106, my + 42, 13, textc, 428);
     label("PdfCraft R36S (PdfReader-R36s) detectado neste console.", 106, my + 64, 11, muted, 428);
     const char *plabels[3] = {
@@ -2839,7 +2839,7 @@ static void draw_file_manager(void) {
     int my = (H - mh) / 2;
     rounded_gradient(110, my, 420, mh, 14, elevated, panel);
     rounded_outline(110, my, 420, mh, 14, accent);
-    label(tr("Menu do Editor de Texto")), 128, my + 14, 15, textc, 384);
+    label(tr("Menu do Editor de Texto"), 128, my + 14, 15, textc, 384);
     for (int i = 0; i < opts; i++) {
       bool foc = (i == fm_ed_menu_cursor);
       int iy = my + 44 + i * 32;
@@ -2856,8 +2856,8 @@ static void draw_file_manager(void) {
     int my = (H - mh) / 2;
     rounded_gradient(104, my, 432, mh, 14, elevated, panel);
     rounded_outline(104, my, 432, mh, 14, accent);
-    label(tr("Alterações não salvas")), 124, my + 18, 16, textc, 392);
-    label(tr("Deseja salvar antes de fechar o editor?")), 124, my + 44, 12, muted, 392);
+    label(tr("Alterações não salvas"), 124, my + 18, 16, textc, 392);
+    label(tr("Deseja salvar antes de fechar o editor?"), 124, my + 44, 12, muted, 392);
     const char *elabels[3] = {"Salvar e sair", "Sair sem salvar", "Continuar editando"};
     for (int i = 0; i < 3; i++) {
       bool foc = (i == fm_ed_exit_cursor);
@@ -2875,7 +2875,7 @@ static void draw_file_manager(void) {
     int my = (H - mh) / 2;
     rounded_gradient(110, my, 420, mh, 14, elevated, panel);
     rounded_outline(110, my, 420, mh, 14, accent);
-    label(tr("Ir para pasta do console")), 128, my + 14, 15, textc, 384);
+    label(tr("Ir para pasta do console"), 128, my + 14, 15, textc, 384);
     for (int i = 0; i < FM_QUICK_ROOT_COUNT; i++) {
       bool foc = (i == fm_root_cursor);
       int iy = my + 46 + i * 34;
@@ -2890,7 +2890,7 @@ static void draw_file_manager(void) {
     rect(0, 0, W, H, scrim);
     rounded_gradient(96, 140, 448, 196, 14, elevated, panel);
     rounded_outline(96, 140, 448, 196, 14, (SDL_Color){248, 113, 113, 255});
-    label(tr("Confirmar exclusão permanente")), 118, 160, 17, (SDL_Color){252, 165, 165, 255}, 404);
+    label(tr("Confirmar exclusão permanente"), 118, 160, 17, (SDL_Color){252, 165, 165, 255}, 404);
     int sel_n = fm_selected_count();
     char desc[160];
     if (sel_n > 0)
@@ -2900,7 +2900,7 @@ static void draw_file_manager(void) {
     else
       snprintf(desc, sizeof(desc), "Apagar item selecionado?");
     label(desc, 118, 198, 13, textc, 404);
-    centered(tr("B Confirmar exclusão   •   A Cancelar")), 118, 286, 404, 14, accent);
+    centered(tr("B Confirmar exclusão   •   A Cancelar"), 118, 286, 404, 14, accent);
   } else if (fm_modal == FM_MODAL_PROGRESS) {
     pthread_mutex_lock(&fm_job_mutex);
     float pct = fm_job_pct;
@@ -2946,6 +2946,6 @@ static void draw_file_manager(void) {
     label(metrics1, 88, 236, 13, textc, 464);
     label(metrics2, 88, 262, 12, muted, 464);
 
-    centered(tr("Pressione A para cancelar")), 88, 316, 464, 13, (SDL_Color){251, 191, 36, 255});
+    centered(tr("Pressione A para cancelar"), 88, 316, 464, 13, (SDL_Color){251, 191, 36, 255});
   }
 }

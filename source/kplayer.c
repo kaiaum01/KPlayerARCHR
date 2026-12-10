@@ -1269,8 +1269,8 @@ static void menu_apply_search_now(void) {
 static void draw_menu_search_keyboard(void) {
   backdrop();
   draw_header(tr("PESQUISA"));
-  label(tr("Pesquisar Vídeos e Arquivos")), 24, 42, 23, textc, 580);
-  label(tr("Digite parte do nome • B digita • A apaga/fecha • X espaço")), 24, 72, 13, muted, 592);
+  label(tr("Pesquisar Vídeos e Arquivos"), 24, 42, 23, textc, 580);
+  label(tr("Digite parte do nome • B digita • A apaga/fecha • X espaço"), 24, 72, 13, muted, 592);
 
   panel_card(24, 98, 592, 48, 12);
   char shown[80];
@@ -1508,7 +1508,7 @@ static void draw_changelog(void) {
   char heading[96];
   snprintf(heading, sizeof(heading), "Novidades da versão v%s", KPLAYER_VERSION);
   label(heading, 24, 42, 24, textc, 592);
-  label(tr("O que mudou nesta atualização • exibido apenas uma vez")), 24, 71, 13, muted, 592);
+  label(tr("O que mudou nesta atualização • exibido apenas uma vez"), 24, 71, 13, muted, 592);
 
   /* Single unified frame for the entire changelog (v2.1.3) */
   const int bx = 20, by = 94, bw = 600, bh = 312;
@@ -1542,7 +1542,7 @@ static void draw_changelog(void) {
   }
 
   rounded(20, 418, 600, 46, 12, accent);
-  centered(tr("B  •  Continuar para o K PLAYER")), 20, 431, 600, 16, bg);
+  centered(tr("B  •  Continuar para o K PLAYER"), 20, 431, 600, 16, bg);
   footer_hints(NULL, 0);
 }
 

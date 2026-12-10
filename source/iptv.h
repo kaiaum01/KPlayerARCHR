@@ -869,7 +869,7 @@ static void draw_iptv_search_keyboard(void) {
   backdrop();
   draw_header(tr("PESQUISAR LINKS IPTV"));
   label(tr("Pesquisar nos meus links"), 24, 42, 22, textc, 420);
-  label(tr("Digite o nome do canal ou grupo e selecione BUSCAR")), 24, 70, 12, muted, 580);
+  label(tr("Digite o nome do canal ou grupo e selecione BUSCAR"), 24, 70, 12, muted, 580);
 
   card(24, 94, 592, 42, 10, true, elevated);
   char shown[96];
@@ -922,7 +922,7 @@ static void draw_iptv(void) {
   label(iptv_source_subtitle(0), 18, 66, 11, dim, 340);
 
   pill(452, 44, 170, 26, true);
-  centered(tr("Somente Links")), 454, 50, 166, 12, bg);
+  centered(tr("Somente Links"), 454, 50, 166, 12, bg);
 
   if (iptv_view == IPTV_VIEW_CATS) {
     label(tr("Adicione URLs ou arquivos em iptv_usuario/"), 18, 84, 14, muted, 340);
@@ -1020,7 +1020,7 @@ static void draw_iptv(void) {
                  iptv_channels[idx].group);
         label(meta_line, 294, y + 27, 11, is_fav ? accent : muted, 318);
       } else if (is_fav) {
-        label(tr("★ Favorito fixado (X remove)")), 294, y + 27, 11, accent, 318);
+        label(tr("★ Favorito fixado (X remove)"), 294, y + 27, 11, accent, 318);
       }
     }
   }

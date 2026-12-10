@@ -358,7 +358,7 @@ static void draw_football(void) {
     return;
   }
 
-  label(tr("Placar da Bola")), 18, 40, 23, textc, 250);
+  label(tr("Placar da Bola"), 18, 40, 23, textc, 250);
   const char *fnames[] = {tr("Todos"), tr("Ao vivo"), "Brasil", "Europa"};
   for (int i = 0; i < 4; i++) {
     int x = 280 + i * 86;
