@@ -5,9 +5,9 @@
   "channel": "stable",
   "platform": "archr",
   "releaseTag": "v0.0.1",
-  "releasePageUrl": "",
-  "releasedAt": "2026-12-09T00:00:00Z",
-  "repository": "",
+  "releasePageUrl": "https://github.com/kaiaum01/KPlayer-ARCH-R-/releases/tag/v0.0.1",
+  "releasedAt": "2026-12-10T05:39:45Z",
+  "repository": "kaiaum01/KPlayer-ARCH-R-",
   "branch": "main",
   "updatesDir": "updates",
   "preserveUserPaths": [
@@ -25,19 +25,21 @@
     "resume.cfg"
   ],
   "notes": [
-    "Lançamento inicial KPlayer ARCH R v0.0.1 nativo para Arch R (aarch64 / Wayland / PipeWire / PortMaster).",
-    "Desconexão total de dependências legadas do dArkOS (sem escrita em /etc, /usr ou EmulationStation).",
-    "Suporte nativo a /roms/music, /roms/mplayer, plugins libVLC no pacote, escalonamento 640x480 / 720x720 / 1024x768 e edição distro opcional (-DKPLAYER_DISTRO_EDITION).",
-    "Todas as funções preservadas: Música & Vídeo, 10 Visualizadores WMP, 18 Temas (Oceano Profundo padrão), 6 Idiomas, Rádio Online, IPTV + EPG, Notícias & Placar da Bola, Clima, Casa Smart QR Code, Gerenciador de Arquivos, Leitor de PDF, Editor de Texto, 7-Zip, Mini-Player nativo nos ports (L3 + R3) e Transferência Wi-Fi."
+    "Base 100% Arch R (Wayland/Sway + PipeWire + PortMaster):",
+    "Desconexão completa de caminhos e ganchos legados do dArkOS/EmulationStation.",
+    "SDL_VIDEODRIVER=wayland automático sob sway, descoberta do PortMaster em /storage/roms/ports/PortMaster (mod_ArchR.txt) e tema Oceano Profundo ativado automaticamente na primeira i",
+    "libVLC Autocontido & Sistema Intacto (/etc e /usr):",
+    "Prioriza $GAMEDIR/lib/vlc/plugins e $GAMEDIR/share/vlc com fallback para /usr/lib/vlc/plugins.",
+    "Nenhuma escrita em /etc ou /usr. O Mini-Player (L3 + R3) opera de forma isolada nos ports abertos pelo Gerenciador de Arquivos (--bg-audio)."
   ],
   "r36s": {
     "filename": "KPlayer-v0.0.1-ArchR.zip",
     "path": "updates/v0.0.1/KPlayer-v0.0.1-ArchR.zip",
-    "url": "",
-    "releaseUrl": "",
-    "sha256Url": "",
-    "sha256": "",
-    "sizeBytes": 0
+    "url": "https://raw.githubusercontent.com/kaiaum01/KPlayer-ARCH-R-/main/updates/v0.0.1/KPlayer-v0.0.1-ArchR.zip",
+    "releaseUrl": "https://github.com/kaiaum01/KPlayer-ARCH-R-/releases/download/v0.0.1/KPlayer-v0.0.1-ArchR.zip",
+    "sha256Url": "https://raw.githubusercontent.com/kaiaum01/KPlayer-ARCH-R-/main/updates/v0.0.1/KPlayer-v0.0.1-ArchR.zip.sha256",
+    "sha256": "fe31d70d34017275f1ac9c1080a259944769142d9eed504036f3bcfad7a63282",
+    "sizeBytes": 20615182
   },
   "web": {
     "version": "0.0.1",

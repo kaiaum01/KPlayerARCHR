@@ -5,13 +5,16 @@
     {
       "version": "0.0.1",
       "releaseTag": "v0.0.1",
-      "releasedAt": "2026-12-09T00:00:00Z",
+      "releasedAt": "2026-12-10T05:39:45Z",
       "r36s": "updates/v0.0.1/KPlayer-v0.0.1-ArchR.zip",
-      "sha256": "",
+      "sha256": "fe31d70d34017275f1ac9c1080a259944769142d9eed504036f3bcfad7a63282",
       "notes": [
-        "KPlayer ARCH R v0.0.1: build nativo para Arch R (Wayland, PipeWire, LibMali/Panfrost, PortMaster mod_ArchR).",
-        "Removidas todas as integrações legadas de dArkOS, EmulationStation, oga_events e caminhos Debian.",
-        "Preservados integralmente todos os recursos do KPlayer com tema Oceano Profundo padrão e leitura de /roms/music e /roms/mplayer."
+        "Base 100% Arch R (Wayland/Sway + PipeWire + PortMaster):",
+        "Desconexão completa de caminhos e ganchos legados do dArkOS/EmulationStation.",
+        "SDL_VIDEODRIVER=wayland automático sob sway, descoberta do PortMaster em /storage/roms/ports/PortMaster (mod_ArchR.txt) e tema Oceano Profundo ativado automaticamente na primeira i",
+        "libVLC Autocontido & Sistema Intacto (/etc e /usr):",
+        "Prioriza $GAMEDIR/lib/vlc/plugins e $GAMEDIR/share/vlc com fallback para /usr/lib/vlc/plugins.",
+        "Nenhuma escrita em /etc ou /usr. O Mini-Player (L3 + R3) opera de forma isolada nos ports abertos pelo Gerenciador de Arquivos (--bg-audio)."
       ]
     }
   ]
