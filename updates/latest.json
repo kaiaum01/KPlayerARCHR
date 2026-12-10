@@ -6,7 +6,7 @@
   "platform": "archr",
   "releaseTag": "v0.0.1",
   "releasePageUrl": "https://github.com/kaiaum01/KPlayer-ARCH-R-/releases/tag/v0.0.1",
-  "releasedAt": "2026-12-10T05:39:45Z",
+  "releasedAt": "2026-12-10T16:05:08Z",
   "repository": "kaiaum01/KPlayer-ARCH-R-",
   "branch": "main",
   "updatesDir": "updates",
@@ -38,8 +38,8 @@
     "url": "https://raw.githubusercontent.com/kaiaum01/KPlayer-ARCH-R-/main/updates/v0.0.1/KPlayer-v0.0.1-ArchR.zip",
     "releaseUrl": "https://github.com/kaiaum01/KPlayer-ARCH-R-/releases/download/v0.0.1/KPlayer-v0.0.1-ArchR.zip",
     "sha256Url": "https://raw.githubusercontent.com/kaiaum01/KPlayer-ARCH-R-/main/updates/v0.0.1/KPlayer-v0.0.1-ArchR.zip.sha256",
-    "sha256": "fe31d70d34017275f1ac9c1080a259944769142d9eed504036f3bcfad7a63282",
-    "sizeBytes": 20615182
+    "sha256": "8f61e858371bf6418b12746670592fa40edff51795fc634e4b0eb7764fe2632d",
+    "sizeBytes": 20601154
   },
   "web": {
     "version": "0.0.1",
