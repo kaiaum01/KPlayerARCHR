@@ -1,4 +1,4 @@
-/* Native R36S Auto-Updater bridge with real-time loading progress bar.
+/* Native Arch R Auto-Updater bridge with real-time loading progress bar.
  * Runs ./updater.py off-thread via posix_spawn (never shell) to check GitHub
  * updates/latest.json at boot and on-demand inside Options -> Verificar atualizacoes,
  * polls iptv/.cache/update-progress.tsv for live download/install progress (0-100%),
@@ -18,7 +18,7 @@ static char kp_upd_stage[96] = "";
 static char kp_upd_detail[128] = "";
 static char kp_upd_current[32] = KPLAYER_VERSION;
 static char kp_upd_latest[32] = KPLAYER_VERSION;
-static char kp_upd_next[32] = "2.1.10";
+static char kp_upd_next[32] = "0.0.2";
 static char kp_upd_source[32] = "local";
 static char kp_upd_repo[128] = "";
 static char kp_upd_message[192] = "";
@@ -128,7 +128,7 @@ static void kp_upd_parse_tsv(const char *path, bool notify_user) {
   }
 
   char line[512];
-  char cur[32] = KPLAYER_VERSION, lat[32] = KPLAYER_VERSION, nxt[32] = "2.1.10";
+  char cur[32] = KPLAYER_VERSION, lat[32] = KPLAYER_VERSION, nxt[32] = "0.0.2";
   char src[32] = "local", repo[128] = "", err[160] = "";
   bool avail = false;
   char notes[4][160];
@@ -218,7 +218,7 @@ static void *kp_upd_check_worker(void *arg) {
     kp_upd_reinstall_armed = false;
     kp_upd_progress = 0;
     snprintf(kp_upd_stage, sizeof(kp_upd_stage), "Sem conexão");
-    snprintf(kp_upd_detail, sizeof(kp_upd_detail), "Verifique o Wi-Fi do R36S");
+    snprintf(kp_upd_detail, sizeof(kp_upd_detail), "Verifique o Wi-Fi do console");
     snprintf(kp_upd_message, sizeof(kp_upd_message),
              "Sem conexão com o canal updates/ do GitHub.");
     if (notify_user) {

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""System diagnostics & safe settings backup/restore for KPlayer R36S (v2.1.7+).
+"""System diagnostics & safe settings backup/restore for KPlayer ARCH R (v0.0.1).
 
 Subcommands:
   - diagnostics [--gamedir PATH]

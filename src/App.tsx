@@ -81,12 +81,12 @@ import scraperBoxartImg from './assets/images/kplayer_boxart_disc_v208_179539140
 import scraperMarqueeImg from './assets/images/kplayer_marquee_transparent_v208.png';
 import scraperFanartImg from './assets/images/kplayer_fanart_disc_v208_1795391408989.jpg';
 
-const APP_VERSION = '2.2.1';
+const APP_VERSION = '0.0.1';
 const DEFAULT_CHANGELOG_NOTES: string[] = [
-  'Suporte nativo ao Arch R (PortMaster em /storage/roms/ports/PortMaster, mod_ArchR.txt, Wayland/Sway e armazenamento em /storage/roms).',
-  'Detecção automática do Arch R ativando o tema Oceano Profundo na primeira inicialização (com liberdade para trocar de tema depois).',
-  'Resolução automática de plugins libVLC (/usr/lib/vlc/plugins e /usr/lib/compat) e saída de áudio dinâmica PipeWire/ALSA.',
-  'Suporte a 6 idiomas (PT-BR, EN, ES, RU, FR, DE), IPTV-Org + Brasil Saimo, Mini-Player nativo (L3 + R3) e Casa Smart mantidos na v2.2.1.',
+  'KPlayer ARCH R v0.0.1: build dedicada para Arch R (aarch64, Wayland/Sway, PipeWire/ALSA e PortMaster em /storage/roms/ports/PortMaster).',
+  'Plugins libVLC autocontidos no port ($GAMEDIR/lib/vlc/plugins) + leitura nativa de /roms/music, /roms/mplayer, bgmusic e videos.',
+  'Preservação total do sistema Arch R: nenhuma escrita em /etc ou /usr, Mini-Player (L3+R3) nativo nos ports (--bg-audio) e tema Oceano Profundo automático.',
+  'Suporte completo mantido: 6 idiomas, IPTV-Org + Brasil Saimo, Rádio Online, Notícias & Placar, Clima Open-Meteo, Casa Smart, PDF e Wi-Fi Transfer.',
 ];
 
 const TRAINER_DEMO_FALLBACK_TRACKS = [
@@ -1675,7 +1675,7 @@ export default function App() {
       }).catch(() => {});
       setScreen(noticeReturn);
       notify(
-        'Mini-Player injetado! No R36S o aparelho reinicia automaticamente já com o Mini-Player ativado (L3 + R3).'
+        'Mini-Player nos ports ativado (--bg-audio + libkp_overlay.so com L3 + R3) sem modificar /etc no Arch R.'
       );
       return;
     }
@@ -1688,7 +1688,7 @@ export default function App() {
       }).catch(() => {});
       setScreen(noticeReturn);
       notify(
-        'Mini-Player removido e música do EmulationStation restaurada! No R36S o aparelho reinicia automaticamente.'
+        'Mini-Player voltará a perguntar ao abrir ports em Arquivos.'
       );
       return;
     }
@@ -2793,8 +2793,8 @@ export default function App() {
               {editionView === 'split' && (
                 <div className="text-[11px] font-semibold text-zinc-400 shrink-0">
                   {isFluid
-                    ? `R36S (Principal · Adaptativo ${stageSize.w}×${stageSize.h} · dArkOS)`
-                    : `R36S (Principal · ${presetW}×${presetH} · dArkOS)`}
+                    ? `Arch R (Principal · Adaptativo ${stageSize.w}×${stageSize.h} · Wayland)`
+                    : `Arch R (Principal · ${presetW}×${presetH} · Wayland)`}
                 </div>
               )}
               <div
@@ -2936,7 +2936,7 @@ export default function App() {
                       }}
                       className="mt-1.5 px-3 py-0.5 rounded-full text-[10px] font-extrabold tracking-wider"
                     >
-                      v2.2.1 • R36S
+                      v0.0.1 • Arch R
                     </div>
                   </div>
 
@@ -3427,10 +3427,10 @@ export default function App() {
                         <div className="space-y-2.5">
                           <div>
                             <div style={{ color: theme.accent }} className="text-[12.5px] font-bold">
-                              1. Reversão completa do Mini-Player no sistema
+                              1. Desativar início automático nos ports
                             </div>
                             <p style={{ color: theme.text }} className="text-[12px] @min-[540px]:text-[12.5px] leading-[1.52] mt-0.5">
-                              Esta ação remove o serviço de áudio em segundo plano, desfaz a injeção em /etc/ld.so.preload e restaura as configurações originais de áudio e do EmulationStation.
+                              Ao confirmar, o Gerenciador de Arquivos voltará a perguntar se você deseja abrir cada port com ou sem o Mini-Player KPlayer (--bg-audio). Nenhuma pasta do sistema (/etc ou /usr) foi modificada.
                             </p>
                           </div>
 
@@ -3439,21 +3439,21 @@ export default function App() {
                             className="pt-2"
                           >
                             <div style={{ color: theme.accent }} className="text-[12.5px] font-bold">
-                              2. O aparelho será reiniciado automaticamente
+                              2. Encerramento limpo após o jogo
                             </div>
                             <p style={{ color: theme.text }} className="text-[12px] @min-[540px]:text-[12.5px] leading-[1.52] mt-0.5">
-                              Após desativar no R36S, o console reiniciará automaticamente para limpar o overlay da memória e devolver o sistema ao estado normal.
+                              O Mini-Player continua disponível sob demanda no Gerenciador de Arquivos (Arquivos) sem precisar reiniciar o console.
                             </p>
                           </div>
                         </div>
                       ) : isMpNotice ? (
                         <div className="space-y-2.5">
                           <div>
-                            <div style={{ color: '#f59e0b' }} className="text-[12.5px] font-bold">
-                              1. Recurso em teste — faça backup antes (por sua conta e risco)
+                            <div style={{ color: theme.accent }} className="text-[12.5px] font-bold">
+                              1. Mini-Player nos ports (--bg-audio + L3 e R3)
                             </div>
                             <p style={{ color: theme.text }} className="text-[12px] @min-[540px]:text-[12.5px] leading-[1.52] mt-0.5">
-                              O Mini-Player Global ainda está em fase de testes e injeta arquivos de sistema (/etc/ld.so.preload, serviço systemd e áudio ALSA/Pulse) que podem ocasionar erros ou instabilidades no seu aparelho. Se você não tiver capacidade de fazer backup completo do cartão SD, NÃO FAÇA — prossiga somente por sua conta e risco.
+                              No Arch R, o Mini-Player roda apenas dentro dos ports lançados pelo KPlayer (usando ./kplayer --bg-audio e libkp_overlay.so), mantendo /etc, /usr e o archr-launcher 100% intactos.
                             </p>
                           </div>
 
@@ -3462,12 +3462,12 @@ export default function App() {
                             className="pt-2"
                           >
                             <div style={{ color: theme.accent }} className="text-[12.5px] font-bold">
-                              2. Reinicialização automática ao injetar e ao desativar
+                              2. Como usar durante qualquer port
                             </div>
                             <p style={{ color: theme.text }} className="text-[12px] @min-[540px]:text-[12.5px] leading-[1.52] mt-0.5">
                               {isMpDemo
-                                ? 'No console R36S, após injetar o Mini-Player o aparelho reinicia automaticamente para já iniciar com ele ativado (abra com L3+R3). Ao desativar depois, ele também reinicia automaticamente. Aqui no navegador será aberta apenas a demonstração visual.'
-                                : 'Após injetar, o console R36S será reiniciado automaticamente para iniciar já com o Mini-Player ativado no sistema inteiro (use L3+R3). Quando você desativar depois nas Opções, o aparelho também reiniciará automaticamente.'}
+                                ? 'No console Arch R, abra qualquer .sh em Arquivos com Mini-Player e pressione L3 + R3 para controlar músicas, rádios, volume e brilho. Aqui no navegador você verá a demonstração interativa.'
+                                : 'Ativando aqui, os ports abertos em Arquivos já sobem com o áudio em segundo plano e menu L3 + R3 sem reiniciar o sistema.'}
                             </p>
                           </div>
                         </div>
@@ -3536,11 +3536,11 @@ export default function App() {
                           className="flex-1 min-w-[160px] py-2 px-3 rounded-xl text-[12px] font-extrabold cursor-pointer hover:brightness-110 transition-all"
                         >
                           {isMpUninstall
-                            ? 'B • Desativar e reiniciar'
+                            ? 'B • Confirmar modo sob demanda'
                             : isMpDemo
-                            ? 'B • Entendi os riscos e abrir demo'
+                            ? 'B • Abrir demonstração'
                             : isMpInstall
-                            ? 'B • Assumo os riscos — Injetar e reiniciar'
+                            ? 'B • Ativar Mini-Player nos ports'
                             : isAdultNotice
                             ? 'B • Tenho +18 e aceito (Desbloquear)'
                             : `B • ${tr('Concordo e continuar', language)}`}
@@ -5657,9 +5657,18 @@ export default function App() {
                   });
                 }}
                 onToggleBgAudioPreview={() => {
-                  setPendingStreamTarget(bgAudioPreview ? 'miniplayer_uninstall' : 'miniplayer_install');
-                  setNoticeReturn('options');
-                  setScreen('notice');
+                  const next = !bgAudioPreview;
+                  setBgAudioPreview(next);
+                  void fetch('/api/system-miniplayer', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: next ? 'install' : 'uninstall' }),
+                  }).catch(() => {});
+                  notify(
+                    next
+                      ? 'Mini-Player nos ports (L3+R3): Ativo (--bg-audio)'
+                      : 'Mini-Player nos ports: Escolher ao abrir port'
+                  );
                 }}
                 onToggleAdultSection={() => {
                   if (!adultSectionUnlocked) {
@@ -6081,10 +6090,10 @@ export default function App() {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <div className="text-xs font-bold uppercase tracking-wider text-[#1db954]">
-                  Pacote Compilado ARM64 • R36S
+                  Pacote Compilado ARM64 • Arch R
                 </div>
                 <h2 className="text-xl font-extrabold mt-0.5">
-                  KPlayer v2.2.1 — Edição R36S
+                  KPlayer ARCH R v0.0.1
                 </h2>
               </div>
               <button
@@ -6100,7 +6109,7 @@ export default function App() {
               <div className="w-[144px] shrink-0 rounded-xl overflow-hidden border border-white/15 bg-[radial-gradient(circle_at_center,rgba(29,185,84,0.18),rgba(10,12,16,0.96))] p-2 flex items-center justify-center shadow-lg">
                 <img
                   src={scraperCoverImg}
-                  alt="Capa transparente KPlayer v2.2.1 para R36S dArkOS e Arch R"
+                  alt="Capa transparente KPlayer ARCH R v0.0.1"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-contain"
                 />
@@ -6109,13 +6118,13 @@ export default function App() {
                 <div className="flex justify-between gap-2">
                   <span className="text-zinc-400">Arquivo</span>
                   <span className="font-semibold text-zinc-100 truncate">
-                    {r36sInfo?.filename ?? 'KPlayer-v2.2.1-R36S.zip'}
+                    {r36sInfo?.filename ?? 'KPlayer-v0.0.1-ArchR.zip'}
                   </span>
                 </div>
                 <div className="flex justify-between gap-2">
                   <span className="text-zinc-400">Lançador .sh</span>
                   <span className="font-medium text-[#1db954] truncate">
-                    KPlayer.sh (v2.2.1 estável)
+                    KPlayer.sh (Arch R v0.0.1)
                   </span>
                 </div>
                 <div className="flex justify-between gap-2">
@@ -6148,7 +6157,7 @@ export default function App() {
                   <div className="h-16 flex items-center justify-center p-1.5 bg-[linear-gradient(45deg,#181c24_25%,#1f2530_25%,#1f2530_50%,#181c24_50%,#181c24_75%,#1f2530_75%)] bg-[length:12px_12px]">
                     <img
                       src={scraperMarqueeImg}
-                      alt="Marquee Logo Transparente KPlayer R36S"
+                      alt="Marquee Logo Transparente KPlayer ARCH R"
                       referrerPolicy="no-referrer"
                       className="max-w-full max-h-full object-contain"
                     />
@@ -6158,7 +6167,7 @@ export default function App() {
                 <div className="rounded-lg overflow-hidden border border-white/10 bg-black flex flex-col">
                   <img
                     src={scraperBoxartImg}
-                    alt="Boxart Disco KPlayer R36S"
+                    alt="Boxart Disco KPlayer ARCH R"
                     referrerPolicy="no-referrer"
                     className="w-full h-16 object-cover"
                   />
@@ -6167,7 +6176,7 @@ export default function App() {
                 <div className="rounded-lg overflow-hidden border border-white/10 bg-black flex flex-col">
                   <img
                     src={scraperFanartImg}
-                    alt="Fanart Full HD KPlayer R36S"
+                    alt="Fanart Full HD KPlayer ARCH R"
                     referrerPolicy="no-referrer"
                     className="w-full h-16 object-cover"
                   />
@@ -6177,37 +6186,39 @@ export default function App() {
             </div>
 
             <div className="mt-3 text-xs text-zinc-300 space-y-1.5">
-              <div className="font-bold text-zinc-100">Como instalar no R36S (dArkOS / Arch R / PortMaster):</div>
+              <div className="font-bold text-zinc-100">Como instalar no Arch R (PortMaster / Wayland):</div>
               <ol className="list-decimal list-inside space-y-1 text-zinc-300">
-                <li>Baixe e extraia <code className="text-zinc-100">KPlayer-v2.2.1-R36S.zip</code>.</li>
+                <li>Baixe e extraia <code className="text-zinc-100">KPlayer-v0.0.1-ArchR.zip</code>.</li>
                 <li>
                   Copie <code className="text-zinc-100">KPlayer.sh</code> e a pasta{' '}
                   <code className="text-zinc-100">kplayer/</code> para{' '}
-                  <code className="text-zinc-100">/roms/ports/</code>,{' '}
-                  <code className="text-zinc-100">/roms2/ports/</code> ou{' '}
-                  <code className="text-zinc-100">/storage/roms/ports/</code> (Arch R).
+                  <code className="text-zinc-100">/storage/roms/ports/</code> ou{' '}
+                  <code className="text-zinc-100">/roms/ports/</code> (também compatível com{' '}
+                  <code className="text-zinc-100">/roms2/ports/</code>).
                 </li>
                 <li>
-                  Abra <strong className="text-zinc-100">Ports → KPlayer</strong>. No Arch R, o tema <strong className="text-sky-400">Oceano Profundo</strong> é ativado automaticamente na primeira inicialização.
+                  Abra <strong className="text-zinc-100">Ports → KPlayer</strong> pelo{' '}
+                  <code className="text-zinc-100">archr-launcher</code>. O tema{' '}
+                  <strong className="text-sky-400">Oceano Profundo</strong> é ativado automaticamente na primeira inicialização.
                 </li>
               </ol>
               <p className="text-[11px] text-zinc-400 pt-1">
-                Inclui binário ARM64 nativo v2.2.1 com suporte a dArkOS e Arch R + 6 idiomas (PT-BR, EN, ES, RU, FR, DE) com adaptação regional + IPTV-Org multi-idiomas + Brasil Saimo + Casa Smart + Mini-Player nativo (L3 + R3) + Transferência Wi-Fi + Leitor de PDF, Editor de Texto e 7-Zip.
+                Inclui binário ARM64 nativo v0.0.1 para Arch Linux ARM (aarch64 / Wayland / PipeWire) + 6 idiomas com adaptação regional + IPTV-Org + Brasil Saimo + Casa Smart + Mini-Player nos ports (L3 + R3) + Transferência Wi-Fi + Leitor de PDF, Editor de Texto e 7-Zip.
               </p>
             </div>
 
             <div className="mt-4 flex items-center gap-2.5">
               <a
                 href="/api/r36s/download"
-                download="KPlayer-v2.2.1-R36S.zip"
+                download="KPlayer-v0.0.1-ArchR.zip"
                 style={{ backgroundColor: theme.accent, color: theme.bg }}
                 className="flex-1 py-2.5 px-4 rounded-xl text-center text-sm font-extrabold hover:brightness-110 transition-all"
               >
-                ⬇ Baixar KPlayer-v2.2.1-R36S.zip
+                ⬇ Baixar KPlayer-v0.0.1-ArchR.zip
               </a>
               <a
                 href="/api/r36s/sha256"
-                download="KPlayer-v2.2.1-R36S.zip.sha256"
+                download="KPlayer-v0.0.1-ArchR.zip.sha256"
                 className="py-2.5 px-3.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-zinc-200 transition-colors"
               >
                 .sha256

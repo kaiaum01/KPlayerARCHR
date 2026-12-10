@@ -202,7 +202,7 @@ int main(void) {
   assert(kp_str_matches_archr("Arch-R"));
   assert(kp_str_matches_archr("PRETTY_NAME=\"Arch R 2026\""));
   assert(!kp_str_matches_archr("Arch Linux"));
-  assert(!kp_str_matches_archr("dArkOS"));
+  assert(!kp_str_matches_archr("Debian 13"));
   assert(!kp_str_matches_archr("archrepo"));
   assert(unlink("settings.cfg") == 0);
   apply_theme(0);
@@ -240,7 +240,7 @@ int main(void) {
   assert(!is_archr_system && theme_index == 0);
   assert(unlink("fake-os-release") == 0);
   unsetenv("KPLAYER_OS_RELEASE_PATH");
-  assert(setenv("KPLAYER_CFW", "darkos", 1) == 0);
+  assert(setenv("KPLAYER_CFW", "generic", 1) == 0);
   apply_theme(0);
   load_settings();
   assert(!is_archr_system && theme_index == 0);
@@ -673,47 +673,22 @@ int main(void) {
   assert(home_layout_inverted != prev_inv);
   draw_home();
   home_layout_inverted = false;
-  /* Navigate to Mini-Player no Sistema Inteiro (27): opens experimental warning (27), then disable notice (28) */
-  setenv("KPLAYER_TEST_SYS_INJECT", "ok", 1);
-  setenv("KPLAYER_NO_REBOOT", "1", 1);
+  /* Navigate to Mini-Player nos ports (27): toggles in-port bg_audio_preview cleanly without host injection */
   opt_cursor = idx_sys_mp;
   opt_sync_option_id();
   assert(option == 27);
-  bool prev_sys_mp = system_miniplayer_installed;
-  /* First press opens experimental risk/backup warning without modifying state yet */
+  bool prev_bg_audio = bg_audio_preview;
   key(SDLK_RIGHT, false);
-  assert(mode == 10 && stream_notice_target == (prev_sys_mp ? 28 : 27));
-  draw_stream_notice();
-  /* Cancel keeps state unchanged */
-  key(SDLK_BACKSPACE, false);
   assert(mode == 2);
-  assert(system_miniplayer_installed == prev_sys_mp);
-  /* Open again and confirm -> installs and sets kp_reboot_on_exit */
-  key(SDLK_RIGHT, false);
-  assert(mode == 10 && stream_notice_target == (prev_sys_mp ? 28 : 27));
-  kp_reboot_on_exit = false;
-  key(SDLK_RETURN, false);
-  assert(mode == 2);
-  assert(system_miniplayer_installed != prev_sys_mp);
-  assert(bg_audio_preview == system_miniplayer_installed);
-  assert(kp_reboot_on_exit == true);
+  assert(bg_audio_preview != prev_bg_audio);
   save_settings();
-  bg_audio_preview = prev_sys_mp;
+  bg_audio_preview = prev_bg_audio;
   load_settings();
-  assert(bg_audio_preview != prev_sys_mp);
-  /* Toggle again -> opens uninstall/reboot confirmation (28) */
-  kp_reboot_on_exit = false;
-  key(SDLK_RIGHT, false);
-  assert(mode == 10 && stream_notice_target == (prev_sys_mp ? 27 : 28));
-  draw_stream_notice();
+  assert(bg_audio_preview != prev_bg_audio);
+  /* Toggle back and persist */
   key(SDLK_RETURN, false);
   assert(mode == 2);
-  assert(system_miniplayer_installed == prev_sys_mp);
-  assert(kp_reboot_on_exit == true);
-  kp_reboot_on_exit = false;
-  unsetenv("KPLAYER_TEST_SYS_INJECT");
-  unsetenv("KPLAYER_NO_REBOOT");
-  unlink("system-audio.json");
+  assert(bg_audio_preview == prev_bg_audio);
   save_settings();
   /* Navigate to Protetor de tela (25) -> opens OPT_SEC_SCREENSAVER */
   opt_cursor = idx_ss;
@@ -973,7 +948,7 @@ int main(void) {
     snprintf(f_txt, sizeof(f_txt), "%s/guia.html", fm_tmp);
     snprintf(f_m3u8, sizeof(f_m3u8), "%s/canais.m3u8", fm_tmp);
     snprintf(f_pls, sizeof(f_pls), "%s/radios.pls", fm_tmp);
-    snprintf(f_elf, sizeof(f_elf), "%s/emulationstation", fm_tmp);
+    snprintf(f_elf, sizeof(f_elf), "%s/archr-launcher", fm_tmp);
     snprintf(f_bg, sizeof(f_bg), "%s/bg-launch.json", fm_tmp);
     FILE *ff = fopen(f_txt, "wb");
     assert(ff);
@@ -1588,26 +1563,25 @@ int main(void) {
     assert(kp_upd_is_disabled());
     assert(unlink("packaged") == 0);
 
-    /* Arch R blocks /etc & /usr system_inject UI and state */
-    FILE *stf = fopen(".system-inject-state.json", "w");
-    assert(stf);
-    fputs("{\"installed\":true}\n", stf);
-    fclose(stf);
+    /* Arch R keeps Option 27 scoped to the in-port Mini-Player (L3+R3) */
     assert(setenv("KPLAYER_CFW", "archr", 1) == 0);
     is_archr_system = kp_detect_archr();
     assert(is_archr_system);
-    system_miniplayer_installed = true;
-    kp_sys_inject_detect();
-    assert(!system_miniplayer_installed);
+    assert(!strcmp(opt_label_for(27), "Mini-Player nos ports (L3+R3)"));
+    bg_audio_preview = false;
     opt_value_for(27, ov_buf, sizeof(ov_buf));
-    assert(!strcmp(ov_buf, "Indisponível (Arch R)"));
+    assert(!strcmp(ov_buf, "Escolher ao abrir port"));
     mode = 2;
     option = 27;
     key(SDLK_RETURN, false);
     assert(mode == 2);
+    assert(bg_audio_preview);
+    opt_value_for(27, ov_buf, sizeof(ov_buf));
+    assert(!strcmp(ov_buf, "Ativo (--bg-audio)"));
+    bg_audio_preview = false;
     unsetenv("KPLAYER_CFW");
-    is_archr_system = false;
-    assert(unlink(".system-inject-state.json") == 0);
+    is_archr_system = kp_detect_archr();
+    unlink("settings.cfg");
     assert(chdir(saved_cwd2) == 0 && rmdir(upd_tmp) == 0);
   }
 

@@ -104,20 +104,18 @@ class ArchRAndDistroTests(unittest.TestCase):
 
             with mock.patch.dict("os.environ", {"KPLAYER_CFW": "archr"}, clear=False):
                 st = system_inject.get_status(Path(tmp))
-                self.assertTrue(st["archr_disabled"])
+                self.assertTrue(st["archr_native"])
                 self.assertFalse(st["installed"])
                 with self.assertRaises(RuntimeError):
                     system_inject.install_system_miniplayer(Path(tmp))
 
             gamedir = Path(tmp) / "gamedir"
-            (gamedir / "share/vlc").mkdir(parents=True)
-            script = system_inject._build_daemon_script(
-                gamedir,
-                gamedir / "system-audio.json",
-                Path("/var/lib/kplayer/system-audio.json"),
-            )
-            self.assertIn("VLC_DATA_PATH", script)
-            self.assertIn("share/vlc", script)
+            (gamedir / "midias").mkdir(parents=True)
+            (gamedir / "midias/faixa.mp3").write_bytes(b"ID3" + b"\x00" * 16)
+            synced = system_inject.sync_audio(gamedir)
+            self.assertTrue(synced["ok"])
+            self.assertFalse(synced["installed"])
+            self.assertGreaterEqual(synced["tracks_count"], 1)
 
     def test_bg_audio_vlc_data_path_and_wifi_transfer_mplayer(self):
         import bg_audio
@@ -170,7 +168,6 @@ class ArchRAndDistroTests(unittest.TestCase):
                 "ports/kplayer/system_tools.py",
                 "ports/kplayer/wifi_transfer.py",
                 "ports/kplayer/tuya_ctl.py",
-                "ports/kplayer/tuya.cfg.example",
                 "ports/kplayer/pdf_ops.py",
                 "ports/kplayer/7zzs",
                 "ports/kplayer/updater.py",
@@ -216,6 +213,10 @@ class ArchRAndDistroTests(unittest.TestCase):
             out_zip = Path(tmp) / "distro-test.zip"
             with mock.patch.object(pkg, "BASE", fake_base):
                 pkg.build_release_zip(distro=True, packaged=True, out_path=out_zip)
+                std_zip = pkg.build_release_zip(distro=False, packaged=False)
+                self.assertEqual(std_zip.name, f"KPlayer-v{pkg.VERSION}-ArchR.zip")
+                distro_default = pkg.build_release_zip(distro=True, packaged=True)
+                self.assertEqual(distro_default.name, f"KPlayer-v{pkg.VERSION}-ArchR-Distro.zip")
             self.assertTrue(out_zip.is_file())
             with zipfile.ZipFile(out_zip, "r") as zf:
                 names = set(zf.namelist())

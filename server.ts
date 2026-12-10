@@ -842,7 +842,7 @@ async function fetchTextTimeout(url: string, timeoutMs = 14_000): Promise<string
   try {
     const res = await fetch(url, {
       signal: controller.signal,
-      headers: { 'User-Agent': 'KPlayer-R36S/2.2.0' },
+      headers: { 'User-Agent': 'KPlayer-ArchR/0.0.1' },
     });
     clearTimeout(timer);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -1708,7 +1708,7 @@ async function fetchXmltvTextBounded(url: string, timeoutMs = 15_000): Promise<s
   try {
     const res = await fetch(url, {
       signal: controller.signal,
-      headers: { 'User-Agent': 'KPlayer-EPG/2.2.0' },
+      headers: { 'User-Agent': 'KPlayer-EPG/0.0.1' },
     });
     clearTimeout(timer);
     if (!res.ok) return '';
@@ -2633,7 +2633,7 @@ async function fetchJsonWithFallback(paths: string[], timeoutMs = 8000): Promise
     try {
       const res = await fetch(url, {
         signal: controller.signal,
-        headers: { 'User-Agent': 'KPlayer-R36S/2.2.0' },
+        headers: { 'User-Agent': 'KPlayer-ArchR/0.0.1' },
       });
       clearTimeout(timer);
       if (res.ok) return await res.json();
@@ -2654,7 +2654,7 @@ async function createServer() {
   app.use('/sprites', express.static(path.join(__dirname, 'ports', 'kplayer', 'sprites')));
   app.use('/fonts', express.static(path.join(__dirname, 'extras', 'fontes-modernas')));
 
-  const r36sZipFilename = 'KPlayer-v2.2.0-R36S.zip';
+  const r36sZipFilename = 'KPlayer-v0.0.1-ArchR.zip';
   const r36sZipPath = path.join(__dirname, 'releases', r36sZipFilename);
   const r36sShaPath = `${r36sZipPath}.sha256`;
 
@@ -2669,14 +2669,14 @@ async function createServer() {
       }
       return res.json({
         ready: true,
-        version: '2.2.0',
+        version: '0.0.1',
         filename: r36sZipFilename,
         sizeBytes: stat.size,
         sha256,
-        arch: 'ARM64 (aarch64-linux-gnu / dArkOS / PortMaster)',
+        arch: 'ARM64 (aarch64 / Arch R / Wayland / PortMaster)',
       });
     } catch {
-      return res.status(404).json({ ready: false, version: '2.2.0', filename: r36sZipFilename });
+      return res.status(404).json({ ready: false, version: '0.0.1', filename: r36sZipFilename });
     }
   });
 
@@ -2735,7 +2735,7 @@ async function createServer() {
 
   function nextPatchVersion(ver: string): string {
     const m = ver.trim().replace(/^v/i, '').match(SEMVER_RE);
-    if (!m) return '2.1.10';
+    if (!m) return '0.0.2';
     return `${m[1]}.${m[2]}.${Number(m[3]) + 1}`;
   }
 
@@ -2761,7 +2761,7 @@ async function createServer() {
     } catch {
       // Fallback below
     }
-    return '2.2.0';
+    return '0.0.1';
   }
 
   async function readLocalUpdateManifest(): Promise<Record<string, unknown> | null> {
@@ -2851,8 +2851,8 @@ async function createServer() {
       };
       const ver = String(data.tag_name ?? '').trim().replace(/^v/i, '');
       if (!SEMVER_RE.test(ver)) return null;
-      const zipAsset = (data.assets ?? []).find((a) => String(a.name ?? '').endsWith('-R36S.zip'));
-      const shaAsset = (data.assets ?? []).find((a) => String(a.name ?? '').endsWith('-R36S.zip.sha256'));
+      const zipAsset = (data.assets ?? []).find((a) => String(a.name ?? '').endsWith('-ArchR.zip'));
+      const shaAsset = (data.assets ?? []).find((a) => String(a.name ?? '').endsWith('-ArchR.zip.sha256'));
       const notes = String(data.body ?? '')
         .split(/\r?\n/)
         .map((ln) => ln.trim())
@@ -2863,10 +2863,10 @@ async function createServer() {
         version: ver,
         releasedAt: String(data.published_at ?? ''),
         releasePageUrl: String(data.html_url ?? ''),
-        notes: notes.length ? notes : [`Release KPlayer R36S v${ver} disponível no GitHub.`],
+        notes: notes.length ? notes : [`Release KPlayer ARCH R v${ver} disponível no GitHub.`],
         r36s: {
-          filename: zipAsset?.name ?? `KPlayer-v${ver}-R36S.zip`,
-          path: `updates/v${ver}/KPlayer-v${ver}-R36S.zip`,
+          filename: zipAsset?.name ?? `KPlayer-v${ver}-ArchR.zip`,
+          path: `updates/v${ver}/KPlayer-v${ver}-ArchR.zip`,
           url: zipAsset?.browser_download_url ?? '',
           releaseUrl: zipAsset?.browser_download_url ?? '',
           sha256Url: shaAsset?.browser_download_url ?? '',
@@ -3522,7 +3522,7 @@ async function createServer() {
         try {
           const r = await fetch(
             `https://site.api.espn.com/apis/site/v2/sports/soccer/${lg.id}/scoreboard`,
-            { signal: controller.signal, headers: { 'User-Agent': 'KPlayer-R36S/2.2.0' } }
+            { signal: controller.signal, headers: { 'User-Agent': 'KPlayer-ArchR/0.0.1' } }
           );
           clearTimeout(timer);
           if (!r.ok) return;
@@ -3633,7 +3633,7 @@ async function createServer() {
     try {
       const r = await fetch(
         `https://site.api.espn.com/apis/site/v2/sports/soccer/${league}/summary?event=${id}`,
-        { signal: controller.signal, headers: { 'User-Agent': 'KPlayer-R36S/2.2.0' } }
+        { signal: controller.signal, headers: { 'User-Agent': 'KPlayer-ArchR/0.0.1' } }
       );
       clearTimeout(timer);
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -3831,7 +3831,7 @@ async function createServer() {
     try {
       const r = await fetch('https://ipwho.is/', {
         signal: controller.signal,
-        headers: { 'User-Agent': 'KPlayer-Weather/2.2.0' },
+        headers: { 'User-Agent': 'KPlayer-Weather/0.0.1' },
       });
       const data = (await r.json()) as {
         success?: boolean;
@@ -3926,7 +3926,7 @@ async function createServer() {
       const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=pt&format=json`;
       const upstream = await fetch(url, {
         signal: controller.signal,
-        headers: { 'User-Agent': 'KPlayer-Weather/2.2.0' },
+        headers: { 'User-Agent': 'KPlayer-Weather/0.0.1' },
       });
       clearTimeout(timer);
       if (!upstream.ok) return res.status(502).json({ results: [], error: 'geocoding_unavailable' });
@@ -3989,7 +3989,7 @@ async function createServer() {
         `&timezone=auto&forecast_days=7`;
       const upstream = await fetch(apiUrl, {
         signal: controller.signal,
-        headers: { 'User-Agent': 'KPlayer-Weather/2.2.0' },
+        headers: { 'User-Agent': 'KPlayer-Weather/0.0.1' },
       });
       clearTimeout(timer);
       if (!upstream.ok) return res.status(502).json({ error: 'weather_unavailable' });
@@ -4256,7 +4256,7 @@ async function createServer() {
         });
         const upstream = await fetch(`https://newsdata.io/api/1/latest?${params.toString()}`, {
           signal: controller.signal,
-          headers: { 'User-Agent': 'KPlayer-R36S/2.2.0', Accept: 'application/json' },
+          headers: { 'User-Agent': 'KPlayer-ArchR/0.0.1', Accept: 'application/json' },
         });
         clearTimeout(timer);
         if (upstream.ok) {
@@ -4460,7 +4460,7 @@ async function createServer() {
     if (isFmScriptName(name) || isFmArchiveName(name) || isFmTextName(name)) return false;
     const ext = path.extname(name).toLowerCase();
     if (FM_AUDIO_EXTS[ext] || FM_VIDEO_EXTS[ext]) return false;
-    if (name.toLowerCase() === 'emulationstation' || name.toLowerCase().startsWith('emulationstation')) {
+    if (name.toLowerCase() === 'archr-launcher' || name.toLowerCase().startsWith('archr-launcher')) {
       return true;
     }
     try {
@@ -4506,6 +4506,8 @@ async function createServer() {
     if (fmSeedPromise) return fmSeedPromise;
     fmSeedPromise = (async () => {
       const dirs = [
+        'roms/music',
+        'roms/mplayer',
         'roms/bgmusic',
         'roms/videos',
         'roms/ports/kplayer',
@@ -4513,7 +4515,9 @@ async function createServer() {
         'roms/iptv',
         'roms/radios',
         'roms2/roms',
-        'home/ark/Downloads',
+        'storage/roms/music',
+        'storage/roms/mplayer',
+        'storage/Downloads',
         'etc',
         'usr/bin',
         'usr/share',
@@ -4533,27 +4537,27 @@ async function createServer() {
 
       await writeIfMissing(
         'roms/ports/kplayer/settings.cfg',
-        'theme=0\nvisualizer=0\nkey_sfx=1\nbg_audio=0\nversion=2.2.0\n'
+        'theme=17\nvisualizer=0\nkey_sfx=1\nbg_audio=0\nversion=0.0.1\n'
       );
       await writeIfMissing(
         'roms/ports/kplayer/changelog.txt',
-        'KPlayer v2.2.0 (R36S)\n- 6 idiomas completos: Portugues (BR), English, Espanol, Russkii, Francais e Deutsch com deteccao regional\n- Correcoes completas de traducao em ingles e espanhol + radios e canais IPTV adaptados por regiao\n- Repositorio IPTV-Org (index.m3u) com todos os idiomas de TV suportados e lista brasileira Saimo\n'
+        'KPlayer ARCH R v0.0.1\n- Build dedicada ao Arch R (aarch64, Wayland/Sway, PipeWire/ALSA e PortMaster em /storage/roms/ports/PortMaster)\n- Plugins libVLC autocontidos no port ($GAMEDIR/lib/vlc/plugins) e suporte a /roms/music e /roms/mplayer\n- Sistema Arch R 100% preservado: zero escrita em /etc ou /usr, com Mini-Player nos ports (L3 + R3)\n'
       );
       await writeIfMissing(
         'roms/ports/kplayer/guia.html',
-        '<!DOCTYPE html>\n<html lang="pt-BR">\n<head>\n  <meta charset="UTF-8" />\n  <title>Guia R36S — KPlayer v2.2.0</title>\n</head>\n<body>\n  <h1>KPlayer R36S v2.2.0</h1>\n  <p>6 idiomas com adaptacao regional, IPTV-Org multi-idiomas + Brasil Saimo, Casa Smart e Mini-Player nativo nos ports (L3 + R3).</p>\n</body>\n</html>\n'
+        '<!DOCTYPE html>\n<html lang="pt-BR">\n<head>\n  <meta charset="UTF-8" />\n  <title>Guia Arch R — KPlayer ARCH R v0.0.1</title>\n</head>\n<body>\n  <h1>KPlayer ARCH R v0.0.1</h1>\n  <p>Player nativo para Arch R (Wayland/Sway, PipeWire/ALSA, /roms/music e /roms/mplayer) com Mini-Player nos ports (L3 + R3).</p>\n</body>\n</html>\n'
       );
       await writeIfMissing(
         'roms/ports/gamelist.xml',
-        '<?xml version="1.0" encoding="UTF-8"?>\n<gameList>\n  <game>\n    <path>./KPlayer.sh</path>\n    <name>KPlayer</name>\n    <desc>Player de mídia, rádio, IPTV, notícias, placar, Casa Smart e gerenciador de arquivos para R36S.</desc>\n  </game>\n  <game>\n    <path>./IniciarJogo.sh</path>\n    <name>Demo PortMaster R36S</name>\n    <desc>Script .sh de exemplo para testar abertura com ou sem Mini-Player KPlayer v2.2.0.</desc>\n  </game>\n</gameList>\n'
+        '<?xml version="1.0" encoding="UTF-8"?>\n<gameList>\n  <game>\n    <path>./KPlayer.sh</path>\n    <name>KPlayer</name>\n    <desc>Player de mídia, rádio, IPTV, notícias, placar, Casa Smart e gerenciador de arquivos para Arch R.</desc>\n  </game>\n  <game>\n    <path>./IniciarJogo.sh</path>\n    <name>Demo PortMaster Arch R</name>\n    <desc>Script .sh de exemplo para testar abertura com ou sem Mini-Player KPlayer ARCH R v0.0.1.</desc>\n  </game>\n</gameList>\n'
       );
       await writeIfMissing(
         'roms/ports/IniciarJogo.sh',
-        '#!/bin/bash\n# Script de jogo PortMaster / R36S\nXDG_DATA_HOME=${XDG_DATA_HOME:-$HOME/.local/share}\nGAMEDIR="/roms/ports/demo_port"\nexport SDL_GAMECONTROLLERCONFIG_FILE="$GAMEDIR/gamecontrollerdb.txt"\ncd "$GAMEDIR"\n$ESUDO chmod 666 /dev/uinput\n./game_arm64 --fullscreen\n'
+        '#!/bin/bash\n# Script de jogo PortMaster / Arch R\nXDG_DATA_HOME=${XDG_DATA_HOME:-$HOME/.local/share}\nGAMEDIR="/storage/roms/ports/demo_port"\nexport SDL_GAMECONTROLLERCONFIG_FILE="$GAMEDIR/gamecontrollerdb.txt"\ncd "$GAMEDIR"\n./game_arm64 --fullscreen\n'
       );
       await writeIfMissing(
-        'usr/bin/emulationstation',
-        '#!/bin/sh\n# EmulationStation Frontend Launcher (R36S / dArkOS)\nexec /usr/bin/emulationstation.bin --no-splash "$@"\n'
+        'usr/bin/archr-launcher',
+        '#!/bin/sh\n# Arch R Launcher (Wayland / Sway)\nexec /usr/bin/archr-launcher.bin "$@"\n'
       );
       await writeIfMissing(
         'roms/iptv/canais-demo.m3u8',
@@ -4569,22 +4573,22 @@ async function createServer() {
       );
       await writeIfMissing(
         'roms/bgmusic/LEIA-ME.txt',
-        'Pasta de músicas do console R36S (/roms/bgmusic).\nPressione B em qualquer música ou vídeo aqui no Gerenciador de Arquivos para reproduzir direto!\n'
+        'Pasta de músicas (/roms/bgmusic e /roms/music no Arch R).\nPressione B em qualquer música ou vídeo aqui no Gerenciador de Arquivos para reproduzir direto!\n'
       );
       await writeIfMissing(
-        'home/ark/Downloads/LEIA-ME-SENHA.txt',
-        'Arquivos de teste do Gerenciador de Arquivos KPlayer v2.2.0:\n' +
-          '- Manual-KPlayer-R36S.pdf (Documento PDF multi-pagina compativel com PdfCraft R36S)\n' +
-          '- pacote-temas-r36s.zip (ZIP padrão, sem senha)\n' +
+        'storage/Downloads/LEIA-ME-SENHA.txt',
+        'Arquivos de teste do Gerenciador de Arquivos KPlayer ARCH R v0.0.1:\n' +
+          '- Manual-KPlayer-ArchR.pdf (Documento PDF multi-pagina compativel com PdfCraft)\n' +
+          '- pacote-temas-archr.zip (ZIP padrão, sem senha)\n' +
           '- backup-protegido.zip (ZIP protegido por senha -> senha: r36s)\n'
       );
       await writeIfMissing(
         'etc/os-release',
-        'PRETTY_NAME="dArkOS Debian 13 (R36S Simulator Root)"\nID=darkos\nARCH=aarch64\n'
+        'PRETTY_NAME="Arch R (Arch Linux ARM — Wayland/Sway Simulator)"\nNAME="Arch R"\nID=archr\nID_LIKE=arch\nARCH=aarch64\n'
       );
 
-      // Generate a real, valid multi-page PDF 1.4 sample (Manual-KPlayer-R36S.pdf) for PdfCraft R36S testing
-      const samplePdfPath = path.join(FM_SANDBOX_ROOT, 'home/ark/Downloads/Manual-KPlayer-R36S.pdf');
+      // Generate a real, valid multi-page PDF 1.4 sample (Manual-KPlayer-ArchR.pdf) for PdfCraft testing
+      const samplePdfPath = path.join(FM_SANDBOX_ROOT, 'storage/Downloads/Manual-KPlayer-ArchR.pdf');
       const hasPdf = await fs.access(samplePdfPath).then(() => true).catch(() => false);
       if (!hasPdf) {
         const pdfEsc = (s: string) => s.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
@@ -4601,17 +4605,17 @@ async function createServer() {
           ];
           return ops.join('\n') + '\n';
         };
-        const p1 = makePageStream('KPlayer v2.2.0 - Manual R36S (Pagina 1/2)', [
-          'Leitor de PDF compativel com PdfCraft R36S (kaiaum01/PdfReader-R36s).',
+        const p1 = makePageStream('KPlayer ARCH R v0.0.1 - Manual (Pagina 1/2)', [
+          'Leitor de PDF compativel com PdfCraft (kaiaum01/PdfReader-R36s).',
           ' ',
-          'Novidades da versao 2.2.0:',
-          '1. 6 idiomas completos: PT-BR, English, Espanol, Russkii, Francais e Deutsch.',
-          '2. Correcoes de ingles/espanhol e adaptacao regional de radios e IPTV.',
-          '3. IPTV-Org (index.m3u) com todos os idiomas de TV + lista Brasil Saimo.',
+          'Destaques da versao ARCH R v0.0.1:',
+          '1. Wayland/Sway nativo, PipeWire/ALSA e plugins VLC autocontidos no port.',
+          '2. Leitura direta de /roms/music, /roms/mplayer, /roms/bgmusic e /roms/videos.',
+          '3. Sistema /etc e /usr preservado intacto com tema Oceano Profundo.',
           '4. Leitor PDF integrado com paginas (L1/R1), zoom (X) e modo texto (Y).',
         ]);
-        const p2 = makePageStream('Compatibilidade PdfCraft R36S (Pagina 2/2)', [
-          'Se voce instalar o PdfCraft R36S em /roms/ports/pdfcraft-r36s:',
+        const p2 = makePageStream('Compatibilidade PdfCraft (Pagina 2/2)', [
+          'Se voce instalar o PdfCraft em /storage/roms/ports/pdfcraft-r36s:',
           '- O KPlayer detecta automaticamente o motor pdfcraft-core.aarch64.',
           '- Usa o protocolo JSON de sessao do PdfCraft (open, render, text, quit).',
           '- Suporta PDFs protegidos por senha e zoom por recorte de viewport.',
@@ -4627,7 +4631,7 @@ async function createServer() {
           '5 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 7 0 R >> >> /Contents 6 0 R >>\nendobj\n',
           `6 0 obj\n<< /Length ${Buffer.byteLength(p2, 'latin1')} >>\nstream\n${p2}endstream\nendobj\n`,
           '7 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n',
-          '8 0 obj\n<< /Title (Manual KPlayer R36S v2.2.0) /Author (KPlayer R36S) >>\nendobj\n',
+          '8 0 obj\n<< /Title (Manual KPlayer ARCH R v0.0.1) /Author (KPlayer ARCH R) >>\nendobj\n',
         ];
         let body = '%PDF-1.4\n';
         const offsets: number[] = [0];
@@ -4679,8 +4683,8 @@ async function createServer() {
       }
 
       // Generate sample plain ZIP and password-protected ZIP (password: "r36s") once
-      const plainZip = path.join(FM_SANDBOX_ROOT, 'home/ark/Downloads/pacote-temas-r36s.zip');
-      const encZip = path.join(FM_SANDBOX_ROOT, 'home/ark/Downloads/backup-protegido.zip');
+      const plainZip = path.join(FM_SANDBOX_ROOT, 'storage/Downloads/pacote-temas-archr.zip');
+      const encZip = path.join(FM_SANDBOX_ROOT, 'storage/Downloads/backup-protegido.zip');
       let needsZips = false;
       try {
         await fs.access(plainZip);
@@ -4695,9 +4699,9 @@ async function createServer() {
           'plain_path, enc_path = sys.argv[1], sys.argv[2]',
           'if not os.path.exists(plain_path):',
           '  with zipfile.ZipFile(plain_path, "w", zipfile.ZIP_DEFLATED) as zf:',
-          '    zf.writestr("temas/oled-aurora.txt", "Tema OLED Aurora para KPlayer R36S\\n" * 120)',
-          '    zf.writestr("temas/cyber-neon.txt", "Paleta Cyber Neon v2.1.2\\n" * 120)',
-          '    zf.writestr("LEIA-ME.txt", "Pacote de temas pronto para descompactar no R36S.\\n")',
+          '    zf.writestr("temas/oceano-profundo.txt", "Tema Oceano Profundo para KPlayer ARCH R\\n" * 120)',
+          '    zf.writestr("temas/cyber-neon.txt", "Paleta Cyber Neon v0.0.1\\n" * 120)',
+          '    zf.writestr("LEIA-ME.txt", "Pacote de temas pronto para descompactar no Arch R.\\n")',
           'def write_zipcrypto_zip(out_path, files, password):',
           '  pwd = password.encode("utf-8")',
           '  def crc_byte(c, b): return zlib.crc32(bytes([b]), c ^ 0xFFFFFFFF) ^ 0xFFFFFFFF',
@@ -4737,7 +4741,7 @@ async function createServer() {
           '    f.write(eocd)',
           'if not os.path.exists(enc_path):',
           '  write_zipcrypto_zip(enc_path, [',
-          '    ("backup/config-r36s.txt", b"Backup protegido do KPlayer R36S v2.1.2!\\nDescompactado com sucesso usando senha.\\n"),',
+          '    ("backup/config-archr.txt", b"Backup protegido do KPlayer ARCH R v0.0.1!\\nDescompactado com sucesso usando senha.\\n"),',
           '    ("backup/saves-info.txt", b"Pasta de saves verificada pelo gerenciador de arquivos.\\n"),',
           '  ], "r36s")',
         ].join('\n');
@@ -4874,10 +4878,12 @@ async function createServer() {
         quickRoots: [
           { label: '/ (Raiz)', path: '/' },
           { label: '/roms', path: '/roms' },
+          { label: '/roms/music', path: '/roms/music' },
+          { label: '/roms/mplayer', path: '/roms/mplayer' },
           { label: '/roms/ports', path: '/roms/ports' },
           { label: '/roms/iptv', path: '/roms/iptv' },
           { label: '/roms/radios', path: '/roms/radios' },
-          { label: '/home/ark/Downloads', path: '/home/ark/Downloads' },
+          { label: '/storage/Downloads', path: '/storage/Downloads' },
         ],
       });
     } catch {
@@ -5255,7 +5261,7 @@ async function createServer() {
     }
   });
 
-  // v2.1.3/v2.1.4 Safe R36S Script (.sh) & EmulationStation Launcher Preview (never executes shell on server host)
+  // Arch R Script (.sh) & Port Launcher Preview (never executes shell on server host)
   app.post('/api/fm/launch', async (req, res) => {
     try {
       await ensureFmSandboxSeeded();
@@ -5271,7 +5277,7 @@ async function createServer() {
       const isScript = isFmScriptName(name);
       const isExec = isScript || (await isFmExecutableBinary(resolved.realPath, name));
       if (!isExec) {
-        return res.status(400).json({ ok: false, error: 'Arquivo não é um script .sh nem executável do EmulationStation' });
+        return res.status(400).json({ ok: false, error: 'Arquivo não é um script .sh nem executável compatível' });
       }
       const withMiniPlayer =
         typeof req.body?.withMiniPlayer === 'boolean'
@@ -5303,49 +5309,49 @@ async function createServer() {
           if (!s || s.startsWith('#')) continue;
           const gdm = s.match(/^GAMEDIR\s*=\s*["']?([^"']+)["']?/);
           if (gdm) gameDir = gdm[1];
-          if (s.startsWith('exec ') || s.startsWith('./') || s.includes('emulationstation')) {
+          if (s.startsWith('exec ') || s.startsWith('./') || s.includes('archr-launcher')) {
             execLine = s;
           }
         }
         if (withMiniPlayer) {
-          lines.push(`[R36S • Mini-Player Nativo] Liberando SDL2/gptokeyb via código 43 e injetando libkp_overlay.so no port...`);
+          lines.push(`[Arch R • Mini-Player Nativo] Liberando SDL2/gptokeyb via código 43 e carregando libkp_overlay.so no port...`);
           if (activeMediaKind && activeMediaTitle) {
             lines.push(
-              `[Áudio em fundo] ./kplayer --bg-audio (libVLC nativo + ALSA dmix/Pulse): ${activeMediaKind === 'radio' ? 'rádio' : 'música'} "${activeMediaTitle}" (55% vol)`
+              `[Áudio em fundo] ./kplayer --bg-audio (libVLC nativo + PipeWire/ALSA): ${activeMediaKind === 'radio' ? 'rádio' : 'música'} "${activeMediaTitle}" (55% vol)`
             );
           } else {
             lines.push(`[Áudio em fundo] ./kplayer --bg-audio pronto com fila de músicas/rádios (pausado até L3 + R3).`);
           }
           lines.push(`[KPlayer Mini-Player] Oculto por padrão • L3 + R3 abre/fecha • ↑↓ menu • B ativa • ←→ vol • L2/R2 faixa.`);
-          lines.push(`[R36S] Diretório de trabalho: ${gameDir || targetDir}`);
-          lines.push(`[R36S] Executando via bg_audio.py: ${interpreter.split(/\s+/)[0]} "${resolved.virtualPath}"`);
+          lines.push(`[Arch R] Diretório de trabalho: ${gameDir || targetDir}`);
+          lines.push(`[Arch R] Executando via bg_audio.py: ${interpreter.split(/\s+/)[0]} "${resolved.virtualPath}"`);
           if (execLine) {
             lines.push(`[Script] Alvo principal detectado: ${execLine}`);
           }
-          lines.push(`[R36S • 2º plano] Ao sair do jogo, o daemon --bg-audio encerra com segurança e o KPlayer retorna automaticamente.`);
+          lines.push(`[Arch R • 2º plano] Ao sair do jogo, o daemon --bg-audio encerra com segurança e o KPlayer retorna automaticamente.`);
         } else {
-          lines.push(`[R36S • Sem Mini-Player] Definindo KPLAYER_DISABLE_OVERLAY=1 e encerrando SDL2/libVLC...`);
-          lines.push(`[R36S] Diretório de trabalho: ${gameDir || targetDir}`);
-          lines.push(`[R36S] Interpretador: ${interpreter}`);
-          lines.push(`[R36S] Comando de handoff nativo: execv("${interpreter.split(/\s+/)[0]}", ["${resolved.virtualPath}"])`);
+          lines.push(`[Arch R • Sem Mini-Player] Definindo KPLAYER_DISABLE_OVERLAY=1 e encerrando SDL2/libVLC...`);
+          lines.push(`[Arch R] Diretório de trabalho: ${gameDir || targetDir}`);
+          lines.push(`[Arch R] Interpretador: ${interpreter}`);
+          lines.push(`[Arch R] Comando de handoff nativo: execv("${interpreter.split(/\s+/)[0]}", ["${resolved.virtualPath}"])`);
           if (execLine) {
             lines.push(`[Script] Alvo principal detectado: ${execLine}`);
           }
           lines.push(`[Simulador Web] Port iniciado no modo limpo (sem Mini-Player).`);
         }
       } else {
-        lines.push(`[R36S] Binário ELF detectado (${st.size} bytes).`);
+        lines.push(`[Arch R] Binário ELF detectado (${st.size} bytes).`);
         if (withMiniPlayer) {
           lines.push(
             activeMediaKind && activeMediaTitle
-              ? `[R36S • Mini-Player Nativo] ./kplayer --bg-audio mantendo ${activeMediaKind === 'radio' ? 'rádio' : 'música'} "${activeMediaTitle}" com Mini-Player KPlayer (L3 + R3).`
-              : `[R36S • Mini-Player Nativo] ./kplayer --bg-audio pronto — pressione L3 + R3 para abrir o Mini-Player KPlayer.`
+              ? `[Arch R • Mini-Player Nativo] ./kplayer --bg-audio mantendo ${activeMediaKind === 'radio' ? 'rádio' : 'música'} "${activeMediaTitle}" com Mini-Player KPlayer (L3 + R3).`
+              : `[Arch R • Mini-Player Nativo] ./kplayer --bg-audio pronto — pressione L3 + R3 para abrir o Mini-Player KPlayer.`
           );
         } else {
-          lines.push(`[R36S • Sem Mini-Player] KPLAYER_DISABLE_OVERLAY=1 • Encerrando SDL2/libVLC para liberar framebuffer DRM/KMS...`);
+          lines.push(`[Arch R • Sem Mini-Player] KPLAYER_DISABLE_OVERLAY=1 • Encerrando SDL2/libVLC...`);
         }
-        lines.push(`[R36S] Comando de handoff nativo: execv("${resolved.virtualPath}", ["${resolved.virtualPath}"])`);
-        lines.push(`[Simulador Web] Executável pronto para iniciar diretamente no hardware R36S.`);
+        lines.push(`[Arch R] Comando de handoff nativo: execv("${resolved.virtualPath}", ["${resolved.virtualPath}"])`);
+        lines.push(`[Simulador Web] Executável pronto para iniciar diretamente no hardware Arch R.`);
       }
 
       return res.json({
@@ -5364,7 +5370,7 @@ async function createServer() {
     }
   });
 
-  // v2.1.7 System-Wide Console Mini-Player Injector Preview State (safe in-memory simulation; real R36S runs ports/kplayer/system_inject.py)
+  // In-port Mini-Player preference preview state (no /etc or /usr host modification on Arch R)
   let systemMiniPlayerState = {
     installed: false,
     esBgmDisabled: false,
@@ -5382,17 +5388,15 @@ async function createServer() {
     if (action === 'install') {
       systemMiniPlayerState = {
         installed: true,
-        esBgmDisabled: true,
-        persistentBoot: true,
+        esBgmDisabled: false,
+        persistentBoot: false,
         updatedAt: new Date().toISOString(),
         steps: [
-          'Música de fundo do EmulationStation desativada (es_settings.cfg + serviços BGM)',
-          'libkp_overlay.so copiada para /usr/local/lib/ e registrada em /etc/ld.so.preload',
-          'Serviço persistente kplayer-miniplayer.service habilitado no boot do console',
-          'Reinicialização automática agendada no R36S para subir com o Mini-Player (L3 + R3) já ativo',
+          'Mini-Player nos ports (L3 + R3) ativado com ./kplayer --bg-audio',
+          'Nenhuma alteração em /etc, /usr ou archr-launcher realizada no Arch R',
         ],
       };
-      return res.json({ ok: true, rebootRequired: true, ...systemMiniPlayerState });
+      return res.json({ ok: true, rebootRequired: false, ...systemMiniPlayerState });
     }
     if (action === 'uninstall') {
       systemMiniPlayerState = {
@@ -5401,13 +5405,10 @@ async function createServer() {
         persistentBoot: false,
         updatedAt: new Date().toISOString(),
         steps: [
-          'Serviço kplayer-miniplayer.service parado e removido do boot',
-          'Entrada /usr/local/lib/libkp_overlay.so removida de /etc/ld.so.preload',
-          'Configuração original de música de fundo do EmulationStation restaurada',
-          'Reinicialização automática agendada no R36S para retornar ao sistema padrão',
+          'Mini-Player voltará a perguntar ao abrir ports pelo Gerenciador de Arquivos',
         ],
       };
-      return res.json({ ok: true, rebootRequired: true, ...systemMiniPlayerState });
+      return res.json({ ok: true, rebootRequired: false, ...systemMiniPlayerState });
     }
     return res.status(400).json({ ok: false, error: 'Ação inválida (use install ou uninstall)' });
   });
@@ -5776,7 +5777,7 @@ async function createServer() {
         };
       }
       const headers: Record<string, string> = {
-        'User-Agent': hostMeta?.userAgent || 'KPlayer-R36S/2.2.0',
+        'User-Agent': hostMeta?.userAgent || 'KPlayer-ArchR/0.0.1',
         Accept: '*/*',
       };
       if (hostMeta?.referer) {
@@ -6483,7 +6484,7 @@ async function createServer() {
   }
 
   app.listen(PORT, HOST, () => {
-    console.log(`KPlayer 2.2.0 (R36S) listening on http://${HOST}:${PORT}`);
+    console.log(`KPlayer ARCH R 0.0.1 listening on http://${HOST}:${PORT}`);
   });
 }
 

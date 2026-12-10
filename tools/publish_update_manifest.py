@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Publish the current KPlayer R36S version into updates/latest.json,
+"""Publish the current KPlayer ARCH R version into updates/latest.json,
 updates/history.json, and updates/v<VERSION>/ for seamless auto-updates from GitHub.
 """
 from datetime import datetime, timezone
@@ -40,7 +40,7 @@ def sha256_file(path: Path) -> str:
 def extract_notes(version: str) -> list[str]:
     notes_file = RELEASES_DIR / "RELEASE_NOTES.md"
     if not notes_file.is_file():
-        return [f"Atualização KPlayer R36S v{version} com melhorias gerais e preservação de dados."]
+        return [f"Atualização KPlayer ARCH R v{version} com melhorias gerais e preservação de dados."]
     raw_text = notes_file.read_text(encoding="utf-8", errors="replace")
     # Prefer section matching current version if multiple sections exist
     target_block = raw_text
@@ -61,7 +61,7 @@ def extract_notes(version: str) -> list[str]:
                 lines.append(clean[:180])
         if len(lines) >= 6:
             break
-    return lines or [f"Nova versão KPlayer R36S v{version} disponível."]
+    return lines or [f"Nova versão KPlayer ARCH R v{version} disponível."]
 
 
 def main() -> None:
@@ -115,7 +115,7 @@ def main() -> None:
             "sizeBytes": size,
         }
 
-    r36s_info = stage_artifact(f"KPlayer-v{version}-R36S.zip")
+    r36s_info = stage_artifact(f"KPlayer-v{version}-ArchR.zip")
     now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     notes = extract_notes(version)
 
@@ -124,7 +124,7 @@ def main() -> None:
         "version": version,
         "nextVersion": bump_patch(version),
         "channel": "stable",
-        "platform": "r36s",
+        "platform": "archr",
         "releaseTag": f"v{version}",
         "releasePageUrl": rel_page,
         "releasedAt": now_iso,
@@ -187,7 +187,7 @@ def main() -> None:
         + "\n",
         encoding="utf-8",
     )
-    print(f"Published KPlayer R36S v{version} auto-update manifest into updates/latest.json")
+    print(f"Published KPlayer ARCH R v{version} auto-update manifest into updates/latest.json")
 
 
 if __name__ == "__main__":

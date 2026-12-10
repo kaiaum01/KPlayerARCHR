@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Native in-game background audio & KPlayer Mini-Player handoff for KPlayer R36S (v2.2.1).
+"""Native in-game background audio & KPlayer Mini-Player handoff for KPlayer ARCH R (v0.0.1).
 
 Invoked by `ports/KPlayer.sh` when `./kplayer` exits with code 43 after writing
 `ports/kplayer/.bg-launch.json`. Keeps music/radio playback alive while a
@@ -332,7 +332,6 @@ def build_audio_env(
         for cand in (
             gdir / "lib" / "vlc" / "plugins",
             Path("/usr/lib/vlc/plugins"),
-            Path("/usr/lib/aarch64-linux-gnu/vlc/plugins"),
         ):
             if cand.is_dir():
                 env["VLC_PLUGIN_PATH"] = str(cand)

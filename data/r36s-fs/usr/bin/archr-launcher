@@ -1,0 +1,3 @@
+#!/bin/sh
+# Arch R Frontend Launcher (Wayland / Sway)
+exec /usr/bin/archr-launcher.bin --wayland "$@"

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Open-Meteo weather & location helper for KPlayer R36S (v2.1.0).
+"""Open-Meteo weather & location helper for KPlayer ARCH R (v0.0.1).
 
 Uses only Python standard library (zero external dependencies) so it works
-directly on dArkOS / Debian 13 ARM64.
+directly on Arch R / Arch Linux ARM64.
 
 CLI subcommands:
   weather_fetch.py ip <out_tsv>
@@ -19,7 +19,7 @@ import time
 import urllib.parse
 import urllib.request
 
-UA = "KPlayer-R36S-Weather/2.1.0"
+UA = "KPlayer-ArchR-Weather/0.0.1"
 CACHE_DIR = Path("iptv/.cache")
 CACHE_TTL = 600  # 10 minutes
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""KPlayer v2.1.2 File Manager & Official 7-Zip (ip7z/7zip) Worker for R36S.
+"""KPlayer ARCH R v0.0.1 File Manager & Official 7-Zip (ip7z/7zip) Worker.
 
 Supports both CLI conventions:
   - Native C (source/file_manager.h):

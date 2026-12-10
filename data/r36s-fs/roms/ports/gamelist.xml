@@ -3,11 +3,11 @@
   <game>
     <path>./KPlayer.sh</path>
     <name>KPlayer</name>
-    <desc>Player de mídia, rádio, IPTV, notícias, placar e gerenciador de arquivos para R36S.</desc>
+    <desc>Player de mídia, rádio, IPTV, notícias, placar e gerenciador de arquivos para Arch R.</desc>
   </game>
   <game>
     <path>./IniciarJogo.sh</path>
-    <name>Demo PortMaster R36S</name>
-    <desc>Script .sh de exemplo para testar abertura e edição no KPlayer v2.1.3.</desc>
+    <name>Demo PortMaster Arch R</name>
+    <desc>Script .sh de exemplo para testar abertura e edição no KPlayer ARCH R v0.0.1.</desc>
   </game>
 </gameList>

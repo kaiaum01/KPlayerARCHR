@@ -394,7 +394,7 @@ static void next_media(int direction) {
 }
 static int battery_percent = -1;
 static char clock_text[16] = "--:--", disk_text[64] = "",
-            top_location[96] = "dArkOS / ARM64";
+            top_location[96] = "Arch R / ARM64";
 static uint32_t status_next = 0;
 static void update_status(void) {
   if (preview_mode) {

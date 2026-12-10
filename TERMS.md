@@ -1,12 +1,12 @@
-# Termos de Uso e Transparência — KPlayer v2.0.3
+# Termos de Uso e Transparência — KPlayer ARCH R v0.0.1
 
-> **[English version below](#terms-of-use--transparency--kplayer-v203)**
+> **[English version below](#terms-of-use--transparency--kplayer-arch-r-v001)**
 
 ---
 
 ## 1. Natureza do Aplicativo
 
-O **KPlayer v2.0.3** é estritamente um **reprodutor de mídia independente** (músicas locais, vídeos locais, Rádio Online, listas IPTV e Placar da Bola) desenvolvido para o console portátil **R36S (Principal — dArkOS / PortMaster)**, smartphones **Android (Edição Retrato)** e interface web de pré-visualização.
+O **KPlayer ARCH R v0.0.1** é estritamente um **reprodutor de mídia independente** (músicas locais, vídeos locais, Rádio Online, listas IPTV e Placar da Bola) desenvolvido para consoles portáteis com **Arch R (Arch Linux ARM / Wayland / PortMaster)**, smartphones **Android (Edição Retrato)** e interface web de pré-visualização.
 
 - O KPlayer **não hospeda, não armazena, não retransmite e não comercializa** nenhum canal de TV, filme, série ou estação de rádio.
 - O aplicativo funciona exclusivamente como cliente reprodutor (*player*) de arquivos locais do usuário e endereços públicos informados ou consultados na internet.
@@ -23,8 +23,8 @@ Com total compromisso com a **transparência** perante o usuário:
 Todo usuário do KPlayer tem **total direito e liberdade** para adicionar, editar ou substituir as listas por **seus próprios links e arquivos pessoais**, sempre com transparência:
 
 - **IPTV do Usuário:**
-  - Digite ou cole qualquer link `.m3u` / `.m3u8` diretamente pelo **teclado virtual na tela** (R36S, salvo localmente em `ports/kplayer/iptv_usuario/playlists.txt`) ou pelo **teclado nativo / importação `.m3u`** no KPlayer Android; ou
-  - Copie seus próprios arquivos `.m3u`, `.m3u8` ou `.txt` diretamente para a pasta `ports/kplayer/iptv_usuario/` no cartão SD (R36S).
+  - Digite ou cole qualquer link `.m3u` / `.m3u8` diretamente pelo **teclado virtual na tela** (Arch R, salvo localmente em `ports/kplayer/iptv_usuario/playlists.txt`) ou pelo **teclado nativo / importação `.m3u`** no KPlayer Android; ou
+  - Copie seus próprios arquivos `.m3u`, `.m3u8` ou `.txt` diretamente para a pasta `ports/kplayer/iptv_usuario/` no cartão SD.
 - **Rádios do Usuário:**
   - Copie seus próprios arquivos `.pls`, `.m3u`, `.m3u8` ou `.asx` para a pasta `ports/kplayer/radios_usuario/`.
 
@@ -55,11 +55,11 @@ Antes de entrar nas funções de **IPTV** ou **Rádio Online**, o KPlayer exibe 
 
 ---
 
-# Terms of Use & Transparency — KPlayer v2.0.3
+# Terms of Use & Transparency — KPlayer ARCH R v0.0.1
 
 ## 1. Nature of the Application
 
-**KPlayer v2.0.3** is strictly an **independent media player** (local music, local video, Online Radio, IPTV playlists, and Placar da Bola) built for the **R36S handheld console (Primary — dArkOS / PortMaster)**, **Android smartphones (Portrait Edition)**, and web preview interface.
+**KPlayer ARCH R v0.0.1** is strictly an **independent media player** (local music, local video, Online Radio, IPTV playlists, and Placar da Bola) built for handheld consoles running **Arch R (Arch Linux ARM / Wayland / PortMaster)**, **Android smartphones (Portrait Edition)**, and web preview interface.
 
 - KPlayer **does not host, store, rebroadcast, or sell** any TV channel, movie, series, or radio stream.
 - The software acts solely as a client media player for local files and publicly reachable stream URLs.

@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Build the R36S install ZIP from an explicit runtime allowlist; no personal media.
+"""Build the KPlayer ARCH R install ZIP from an explicit runtime allowlist; no personal media.
 
-v2.0.9+:
 - Always ships the stable `KPlayer.sh` launcher (no spaces in filename, so
-  EmulationStation/dArkOS never breaks across updates), with the updated
-  `# KPlayer v<VERSION>` header and `KPLAYER_VERSION="<VERSION>"` stamped inside.
+  archr-launcher / PortMaster never breaks across updates), with the updated
+  `# KPlayer ARCH R v<VERSION>` header and `KPLAYER_VERSION="<VERSION>"` stamped inside.
 - Bundles high-resolution vinyl-disc scraper artwork inside `kplayer/scraper/`
   (transparent 1200x1200 Cover, transparent 1600x490 Marquee, 900x1200 Boxart,
   1920x1080 Fanart) without touching or modifying any user `gamelist.xml`.
@@ -198,8 +197,8 @@ if __name__ == "__main__":
 
 def stamp_launcher_text(raw: str, ver: str) -> bytes:
     out = re.sub(
-        r"^#\s*K\s*PLAYER(?:\s+v?\d+\.\d+\.\d+)?\b.*$",
-        f"# KPlayer v{ver} - dArkOS / Arch R / Debian 13 ARM64 / PortMaster",
+        r"^#\s*K\s*PLAYER(?:\s+ARCH\s+R)?(?:\s+v?\d+\.\d+\.\d+)?\b.*$",
+        f"# KPlayer ARCH R v{ver} - Arch R / Wayland / PipeWire / PortMaster",
         raw,
         count=1,
         flags=re.MULTILINE | re.IGNORECASE,
@@ -218,7 +217,7 @@ def stamp_launcher_text(raw: str, ver: str) -> bytes:
 def build_release_zip(distro: bool = False, packaged: bool = False, out_path: Path | None = None) -> Path:
     release = BASE / "releases"
     release.mkdir(exist_ok=True)
-    default_name = f"KPlayer-v{VERSION}-ArchR-Distro.zip" if distro else f"KPlayer-v{VERSION}-R36S.zip"
+    default_name = f"KPlayer-v{VERSION}-ArchR-Distro.zip" if distro else f"KPlayer-v{VERSION}-ArchR.zip"
     archive = Path(out_path) if out_path else (release / default_name)
     archive.parent.mkdir(parents=True, exist_ok=True)
     runtime = BASE / "ports" / "kplayer"
@@ -247,7 +246,6 @@ def build_release_zip(distro: bool = False, packaged: bool = False, out_path: Pa
         runtime / "system_tools.py",
         runtime / "wifi_transfer.py",
         runtime / "tuya_ctl.py",
-        runtime / "tuya.cfg.example",
         runtime / "pdf_ops.py",
         runtime / "7zzs",
         runtime / "updater.py",
@@ -300,7 +298,7 @@ def build_release_zip(distro: bool = False, packaged: bool = False, out_path: Pa
             raise SystemExit(f"Missing runtime file: {path}")
 
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as out:
-        # Always write fixed `KPlayer.sh` (version stamped inside) so EmulationStation never loses the port
+        # Always write fixed `KPlayer.sh` (version stamped inside) so archr-launcher never loses the port
         launcher_arcname = "KPlayer.sh"
         launcher_bytes = stamp_launcher_text(launcher_src.read_text(encoding="utf-8"), VERSION)
         linfo = zipfile.ZipInfo(launcher_arcname)
@@ -362,7 +360,7 @@ def build_release_zip(distro: bool = False, packaged: bool = False, out_path: Pa
                         changelog_lines.append(cleaned)
         if not changelog_lines:
             changelog_lines = [
-                f"K PLAYER v{VERSION} instalado com sucesso.",
+                f"K PLAYER ARCH R v{VERSION} instalado com sucesso.",
                 "Todas as suas configurações, favoritos e mídias foram preservados.",
             ]
         cinfo = zipfile.ZipInfo("kplayer/changelog.txt")
@@ -372,7 +370,7 @@ def build_release_zip(distro: bool = False, packaged: bool = False, out_path: Pa
         out.writestr(
             "SOURCE.txt",
             (
-                f"KPlayer v{VERSION} — corresponding source\n"
+                f"KPlayer ARCH R v{VERSION} — corresponding source\n"
                 "The source is distributed in this release's repository/tag.\n"
                 "Download the repository source archive for the same tag.\n"
                 "It includes source/, tests/, upstream/vlc-3.0.23.tar.xz,\n"

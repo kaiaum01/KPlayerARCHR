@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Smart Life / Tuya QR Code Login IoT control engine for KPlayer R36S (US Region).
+"""Smart Life / Tuya QR Code Login IoT control engine for KPlayer ARCH R (US Region).
 
 Uses ONLY the official Tuya Device Sharing protocol (Smart Life QR Code login):
   - QR Login broker: https://apigw.iotbing.com

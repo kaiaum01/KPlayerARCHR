@@ -6,7 +6,7 @@ static bool network_location_enabled = false;
 static bool network_location_started = false;
 static bool network_location_valid = false;
 static int network_utc_offset = 0;
-static char network_location_text[96] = "dArkOS / ARM64";
+static char network_location_text[96] = "Arch R / ARM64";
 
 static const char *network_json_value(const char *json, const char *key) {
   static char pattern[64];

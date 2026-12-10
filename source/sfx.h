@@ -1,11 +1,11 @@
-/* Procedural tactile UI click sound effects for KPlayer R36S (v2.1.1).
+/* Procedural tactile UI click sound effects for KPlayer ARCH R.
  * Synthesizes lightweight 16-bit mono PCM waveforms in memory — zero external
  * audio files.
  *
- * CRITICAL R36S/ALSA FIX (v2.1.1):
- * On R36S (dArkOS/ArkOS), libVLC outputs directly to ALSA (--aout=alsa).
- * Keeping an SDL2 audio device permanently open locks the hardware ALSA PCM
- * device and prevents libVLC from playing music, videos, radio, or IPTV.
+ * CRITICAL AUDIO DEVICE FIX:
+ * On Arch R, libVLC outputs through PipeWire/PulseAudio or ALSA.
+ * Keeping a separate SDL2 SFX audio device permanently open can contend with
+ * ALSA PCM devices when libVLC plays music, videos, radio, or IPTV.
  * Therefore we:
  *  1) Never open or play UI clicks while libVLC media is active or starting.
  *  2) Release (SDL_CloseAudioDevice) immediately before any libVLC playback.

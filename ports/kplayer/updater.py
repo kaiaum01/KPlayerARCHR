@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Safe atomic auto-updater for KPlayer R36S (v2.1.0).
+"""Safe atomic auto-updater for KPlayer ARCH R (v0.0.1).
 
 Checks the GitHub updates/latest.json channel (with GitHub Releases fallback)
-for any version newer than the installed one (e.g. 2.0.9 -> 2.1.0 -> 2.1.1),
-downloads and SHA-256 verifies the R36S ZIP package, applies updated binaries
-and assets atomically while strictly preserving all user data, gamelist.xml,
-and history, keeps `KPlayer.sh` stable (updating the version inside it and
-cleaning broken `KPlayer v*.sh` leftovers) without modifying any XML files,
-and signals exit code 42 to restart immediately.
+for any version newer than the installed one, downloads and SHA-256 verifies
+the Arch R ZIP package, applies updated binaries and assets atomically while
+strictly preserving all user data, gamelist.xml, and history, keeps `KPlayer.sh`
+stable (updating the version inside it and cleaning broken `KPlayer v*.sh`
+leftovers) without modifying any XML files, and signals exit code 42 to restart
+immediately.
 """
 from pathlib import Path
 import hashlib
@@ -25,7 +25,7 @@ import urllib.parse
 import urllib.request
 import zipfile
 
-CURRENT_FALLBACK = "2.2.1"
+CURRENT_FALLBACK = "0.0.1"
 UA = f"KPlayer-Updater/{CURRENT_FALLBACK}"
 ALLOWED_HOSTS = {
     "raw.githubusercontent.com",
@@ -92,10 +92,10 @@ def stamp_sh_content(content: str, version: str) -> str:
     """Update the version header comment and KPLAYER_VERSION variable inside a KPlayer .sh script."""
     if not content.strip():
         return content
-    if re.search(r"^#\s*K\s*PLAYER(?:\s+v?\d+\.\d+\.\d+)?\b.*$", content, flags=re.MULTILINE | re.IGNORECASE):
+    if re.search(r"^#\s*K\s*PLAYER(?:\s+ARCH\s+R)?(?:\s+v?\d+\.\d+\.\d+)?\b.*$", content, flags=re.MULTILINE | re.IGNORECASE):
         out = re.sub(
-            r"^#\s*K\s*PLAYER(?:\s+v?\d+\.\d+\.\d+)?\b.*$",
-            f"# KPlayer v{version} - dArkOS / Debian 13 ARM64 / PortMaster",
+            r"^#\s*K\s*PLAYER(?:\s+ARCH\s+R)?(?:\s+v?\d+\.\d+\.\d+)?\b.*$",
+            f"# KPlayer ARCH R v{version} - Arch R / Wayland / PipeWire / PortMaster",
             content,
             count=1,
             flags=re.MULTILINE | re.IGNORECASE,
@@ -103,7 +103,7 @@ def stamp_sh_content(content: str, version: str) -> str:
     else:
         lines = content.splitlines(keepends=True)
         insert_at = 1 if lines and lines[0].startswith("#!") else 0
-        lines.insert(insert_at, f"# KPlayer v{version} - dArkOS / Debian 13 ARM64 / PortMaster\n")
+        lines.insert(insert_at, f"# KPlayer ARCH R v{version} - Arch R / Wayland / PipeWire / PortMaster\n")
         out = "".join(lines)
     if re.search(r'^KPLAYER_VERSION="[^"]*"', out, flags=re.MULTILINE):
         out = re.sub(
@@ -294,11 +294,13 @@ def fetch_github_release_fallback(repo: str) -> dict[str, object] | None:
             continue
         aname = str(asset.get("name") or "")
         dl = str(asset.get("browser_download_url") or "")
-        if aname.endswith("-R36S.zip") and is_allowed_update_url(dl):
-            r36s_url = dl
-            size_bytes = int(asset.get("size") or 0)
-        elif aname.endswith("-R36S.zip.sha256") and is_allowed_update_url(dl):
-            sha_url = dl
+        if (aname.endswith("-ArchR.zip") or aname.endswith("-R36S.zip")) and is_allowed_update_url(dl):
+            if not r36s_url or aname.endswith("-ArchR.zip"):
+                r36s_url = dl
+                size_bytes = int(asset.get("size") or 0)
+        elif (aname.endswith("-ArchR.zip.sha256") or aname.endswith("-R36S.zip.sha256")) and is_allowed_update_url(dl):
+            if not sha_url or aname.endswith("-ArchR.zip.sha256"):
+                sha_url = dl
     notes = [
         re.sub(r"^[-*]\s*", "", ln).strip()[:160]
         for ln in str(data.get("body") or "").splitlines()
@@ -307,10 +309,10 @@ def fetch_github_release_fallback(repo: str) -> dict[str, object] | None:
     return {
         "version": tag,
         "releasedAt": str(data.get("published_at") or ""),
-        "notes": notes or [f"Release KPlayer v{tag} disponível no GitHub."],
+        "notes": notes or [f"Release KPlayer ARCH R v{tag} disponível no GitHub."],
         "r36s": {
-            "filename": f"KPlayer-v{tag}-R36S.zip",
-            "path": f"updates/v{tag}/KPlayer-v{tag}-R36S.zip",
+            "filename": f"KPlayer-v{tag}-ArchR.zip",
+            "path": f"updates/v{tag}/KPlayer-v{tag}-ArchR.zip",
             "url": r36s_url,
             "sha256Url": sha_url,
             "sha256": "",
@@ -425,8 +427,8 @@ def build_download_candidates(info: dict[str, object]) -> list[str]:
     repo = str(info.get("repository") or "").strip()
     branch = str(info.get("branch") or "main").strip() or "main"
     latest = str(info.get("latestVersion") or "").strip()
-    path = str(r36s.get("path") or f"updates/v{latest}/KPlayer-v{latest}-R36S.zip").lstrip("/")
-    filename = str(r36s.get("filename") or f"KPlayer-v{latest}-R36S.zip")
+    path = str(r36s.get("path") or f"updates/v{latest}/KPlayer-v{latest}-ArchR.zip").lstrip("/")
+    filename = str(r36s.get("filename") or f"KPlayer-v{latest}-ArchR.zip")
 
     raw_urls = [
         str(r36s.get("url") or "").strip(),
@@ -552,7 +554,7 @@ def apply_update(gamedir: Path, force: bool = False) -> int:
                 write_progress(
                     gamedir,
                     15,
-                    "Baixando pacote R36S...",
+                    "Baixando pacote Arch R...",
                     f"Conectando ao espelho {idx + 1}/{len(candidates)}",
                 )
                 try:
@@ -579,7 +581,7 @@ def apply_update(gamedir: Path, force: bool = False) -> int:
                                     write_progress(
                                         gamedir,
                                         pct,
-                                        "Baixando pacote R36S...",
+                                        "Baixando pacote Arch R...",
                                         f"{mb_done:.1f} MB / {mb_tot:.1f} MB",
                                     )
                                 else:
@@ -587,7 +589,7 @@ def apply_update(gamedir: Path, force: bool = False) -> int:
                                     write_progress(
                                         gamedir,
                                         pct,
-                                        "Baixando pacote R36S...",
+                                        "Baixando pacote Arch R...",
                                         f"{mb_done:.1f} MB recebidos",
                                     )
                     write_progress(gamedir, 80, "Validando integridade...", "Conferindo assinatura SHA-256")
@@ -684,30 +686,6 @@ def apply_update(gamedir: Path, force: bool = False) -> int:
         )
         try:
             ensure_stable_launcher(ports_dir, gamedir, new_ver or CURRENT_FALLBACK)
-        except Exception:
-            pass
-        # Sync updated libkp_overlay.so to /usr/local/lib and restart Mini-Player service if installed (never on Arch R)
-        try:
-            cfw_low = os.environ.get("KPLAYER_CFW", "").strip().lower()
-            is_archr = cfw_low.startswith("archr") or cfw_low.startswith("arch-r") or Path("/usr/bin/archr-launcher").exists()
-            if not is_archr:
-                src_so = gamedir / "libkp_overlay.so"
-                dst_so = Path("/usr/local/lib/libkp_overlay.so")
-                if src_so.is_file() and dst_so.is_file() and os.access(dst_so.parent, os.W_OK):
-                    src_bytes = src_so.read_bytes()
-                    if src_bytes[:4] == b"\x7fELF" and src_bytes != dst_so.read_bytes():
-                        tmp_so = dst_so.with_name("libkp_overlay.so.upd")
-                        tmp_so.write_bytes(src_bytes)
-                        os.chmod(tmp_so, 0o755)
-                        os.replace(tmp_so, dst_so)
-                if shutil.which("systemctl") and Path("/etc/systemd/system/kplayer-miniplayer.service").is_file():
-                    subprocess.run(
-                        ["systemctl", "try-restart", "kplayer-miniplayer.service"],
-                        stdout=subprocess.DEVNULL,
-                        stderr=subprocess.DEVNULL,
-                        timeout=5,
-                        check=False,
-                    )
         except Exception:
             pass
         write_progress(

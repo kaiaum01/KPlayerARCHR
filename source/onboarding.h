@@ -44,8 +44,7 @@ static void draw_welcome(void) {
   /* Brand wordmark + version badge + live equalizer (same look as Boot screen) */
   centered("K PLAYER", 20, 148 + slide_y, 600, 28, alpha(textc, (int)(255 * ease)));
   char ver_text[40];
-  snprintf(ver_text, sizeof(ver_text), "v%s  •  %s", KPLAYER_VERSION,
-           is_archr_system ? "Arch R" : "R36S");
+  snprintf(ver_text, sizeof(ver_text), "v%s  •  Arch R", KPLAYER_VERSION);
   int vw = (int)measure(ver_text, 10) + 22;
   int vx = (W - vw) / 2;
   rounded(vx, 183 + slide_y, vw, 19, 9, mix(elevated, accent, 0.16f));
@@ -109,7 +108,7 @@ static void draw_welcome(void) {
       fill_circle(dcx, dcy, 3, inner);
   }
 
-  /* Minimal borderless pulsing prompt (R36S physical button only — no touch) */
+  /* Minimal borderless pulsing prompt (Arch R physical button only — no touch) */
   int hint_a = (int)(120.0f + 95.0f * (0.5f + 0.5f * sinf(elapsed_s * 2.6f)));
   centered(tr("Pressione B para continuar"), 20, 424, 600, 12,
            alpha(muted, hint_a));
@@ -210,69 +209,6 @@ static void draw_stream_notice(void) {
     return;
   }
 #endif
-
-  if (stream_notice_target == 27) {
-    draw_header("AVISO EXPERIMENTAL");
-    label("Mini-Player no Sistema Inteiro", 24, 56, 22, textc, 450);
-    const char *badge = "EM TESTE";
-    int bw = (int)measure(badge, 11) + 22;
-    SDL_Color warn_col = (SDL_Color){245, 158, 11, 255};
-    rounded(W - 24 - bw, 60, bw, 22, 11, alpha(warn_col, 48));
-    centered(badge, W - 24 - bw, 65, bw, 11, warn_col);
-    label("Leia atentamente antes de injetar no aparelho", 24, 86, 12, muted, 560);
-
-    panel_card(20, 108, 600, 316, 16);
-    label("1. Recurso em teste — use por sua conta e risco", 36, 124, 14, warn_col, 568);
-    wrapped("Este recurso ainda está em teste e modifica arquivos do sistema do aparelho, podendo ocasionar erros ou instabilidade. Se você não tiver capacidade de fazer backup do cartão SD, NÃO faça — prossiga apenas por sua conta e risco.",
-            36, 148, 568, 13, 20, 4, textc);
-
-    rect(36, 240, 568, 1, alpha(textc, 24));
-    label("2. Reinicialização automática do aparelho", 36, 252, 14, accent, 568);
-    wrapped("Após injetar o Mini-Player (L3 + R3), o aparelho será reiniciado automaticamente já com o Mini-Player ativado e a música do EmulationStation desativada. Quando desativar o recurso, o aparelho será reiniciado novamente.",
-            36, 276, 568, 13, 20, 4, textc);
-
-    rounded(36, 372, 336, 36, 12, warn_col);
-    centered("B  Entendi o risco — Injetar e reiniciar", 36, 383, 336, 13, bg);
-    rounded(384, 372, 220, 36, 12, elevated);
-    centered("A  Cancelar (não injetar)", 384, 383, 220, 13, muted);
-
-    const FooterHint hints[] = {
-        {"B", "Aceito o risco e reiniciar"},
-        {"A", "Cancelar"}};
-    footer_hints(hints, 2);
-    return;
-  }
-
-  if (stream_notice_target == 28) {
-    draw_header("DESATIVAR MINI-PLAYER");
-    label("Remover Mini-Player do Sistema", 24, 56, 22, textc, 450);
-    const char *badge = "REINICIAR";
-    int bw = (int)measure(badge, 11) + 22;
-    rounded(W - 24 - bw, 60, bw, 22, 11, alpha(accent, 42));
-    centered(badge, W - 24 - bw, 65, bw, 11, accent);
-    label("O aparelho será reiniciado ao desativar", 24, 86, 12, muted, 560);
-
-    panel_card(20, 108, 600, 316, 16);
-    label("1. Remoção completa da injeção do sistema", 36, 124, 14, accent, 568);
-    wrapped("O KPlayer vai parar o serviço do Mini-Player, remover o overlay do /etc/ld.so.preload e restaurar a configuração original de áudio e música de fundo do EmulationStation.",
-            36, 148, 568, 13, 20, 4, textc);
-
-    rect(36, 240, 568, 1, alpha(textc, 24));
-    label("2. Reinicialização automática do aparelho", 36, 252, 14, accent, 568);
-    wrapped("Assim que a remoção terminar, o aparelho será reiniciado automaticamente para voltar ao funcionamento padrão limpo.",
-            36, 276, 568, 13, 20, 4, textc);
-
-    rounded(36, 372, 336, 36, 12, accent);
-    centered("B  Desativar e reiniciar aparelho", 36, 383, 336, 13, bg);
-    rounded(384, 372, 220, 36, 12, elevated);
-    centered("A  Cancelar", 384, 383, 220, 13, muted);
-
-    const FooterHint hints[] = {
-        {"B", "Desativar e reiniciar"},
-        {"A", "Cancelar"}};
-    footer_hints(hints, 2);
-    return;
-  }
 
   draw_header(tr("TRANSPARÊNCIA"));
   label(tr("Aviso de Transparência"), 24, 56, 24, textc, 460);

@@ -1,3 +1,5 @@
-PRETTY_NAME="dArkOS Debian 13 (R36S Simulator Root)"
-ID=darkos
+PRETTY_NAME="Arch R (KPlayer Simulator Root)"
+NAME="Arch R"
+ID=archr
+ID_LIKE=arch
 ARCH=aarch64

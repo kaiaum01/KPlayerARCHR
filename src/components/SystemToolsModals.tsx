@@ -424,11 +424,11 @@ export function DiagnosticsScreen({
 }) {
   const importRef = useRef<HTMLInputElement | null>(null);
   const rows = [
-    { label: 'Mini-Player (L3 + R3)', value: systemMiniPlayerActive ? 'Injetado no sistema' : 'Modo port sob demanda' },
-    { label: 'Backend de áudio', value: 'Web Audio / PipeWire · ALSA dmix' },
+    { label: 'Mini-Player nos ports (L3 + R3)', value: systemMiniPlayerActive ? 'Ativo (--bg-audio)' : 'Escolher ao abrir port' },
+    { label: 'Backend de áudio', value: 'Web Audio / PipeWire · PulseAudio · ALSA' },
     { label: 'Brilho atual da tela', value: `${brightnessPct}%` },
     { label: 'Biblioteca indexada', value: `${trackCount} mídias · ${favCount} favoritos · ${playlistCount} playlists` },
-    { label: 'Versão instalada', value: 'KPlayer v2.2.1' },
+    { label: 'Versão instalada', value: 'KPlayer ARCH R v0.0.1' },
   ];
 
   return (

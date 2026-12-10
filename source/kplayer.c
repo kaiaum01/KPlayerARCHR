@@ -1,7 +1,7 @@
-/* K PLAYER native interface, GPL-2.0-or-later.
- * Uses the public libVLC 3 API from VideoLAN and SDL2.
+/* K PLAYER ARCH R native interface, GPL-2.0-or-later.
+ * Uses the public libVLC 3 API from VideoLAN and SDL2 (Wayland / PipeWire / ALSA).
  * The bundled, rebuilt VLC 3.0.23 engine is loaded at runtime.
- * Decoder/output plugins are supplied by the target Debian 13 system.
+ * Decoder/output plugins are bundled in lib/vlc/plugins/ or supplied by Arch R.
  */
 #define _POSIX_C_SOURCE 200809L
 #define _XOPEN_SOURCE 700
@@ -541,8 +541,6 @@ static bool playlist_file(const char *s) {
 }
 static bool home_layout_inverted = false;
 static bool bg_audio_preview = false;
-static bool system_miniplayer_installed = false;
-static bool kp_reboot_on_exit = false;
 static bool adult_section_unlocked = false;
 static bool tutorial_done = false;
 static bool tutorial_from_options = false;
@@ -578,7 +576,7 @@ static void clear_items(void) {
   }
   total = 0;
 }
-static bool is_archr_system = false;
+static bool is_archr_system = true;
 static bool kp_str_matches_archr(const char *s) {
   if (!s || !s[0]) return false;
   for (const char *p = s; *p; p++) {
@@ -619,9 +617,7 @@ static bool kp_detect_archr(void) {
     if (matched) return true;
   }
   if (osr_override && osr_override[0]) return false;
-  if (access("/usr/bin/archr-launcher", X_OK) == 0) return true;
-  if (access("/storage/roms/ports/PortMaster/mod_ArchR.txt", F_OK) == 0) return true;
-  return false;
+  return true;
 }
 #include "storage.h"
 static void scan(void) {
@@ -1261,7 +1257,6 @@ static void apply_theme(int index) {
   accent_fg = t->fg_on_accent;
 }
 static void save_settings(void);
-static int kp_sys_inject_run(const char *cmd, const char *arg);
 static bool kp_export_audio_payload(const char *out_path, const char *target_path,
                                     bool is_script, bool enable_miniplayer);
 extern char **environ;
@@ -1421,7 +1416,7 @@ static int opt_scroll = 0;
 /* General Root order (strict A-Z, then penultimate [A] Verificar atualizacoes, then last Sair):
  * 80=Ação do timer de sono, 18=Adaptação de tela, 82=Backup e restauração,
  * 81=Brilho da tela, 22=Clima e Localização, 83=Diagnóstico do sistema,
- * 5=Idioma, 24=Layout da tela inicial, 27=Mini-Player no Sistema Inteiro,
+ * 5=Idioma, 24=Layout da tela inicial, 27=Mini-Player nos ports (L3+R3),
  * 25=Protetor de tela, 20=Rever comandos, 26=Sons das teclas, 9=Tema,
  * 6=Termos de uso, 15=Timer de sono, 84=Transferir via Wi-Fi,
  * 19=[A] Verificar atualizações (penultimate), 8=Sair (last). */
@@ -1477,7 +1472,7 @@ static const CommandRow opt_commands[] = {
 static void draw_tutorial(void) {
   backdrop();
   draw_header("COMANDOS");
-  label(tutorial_from_options ? "Comandos do R36S" : "Bem-vindo! Conheça os Comandos",
+  label(tutorial_from_options ? "Comandos do Arch R" : "Bem-vindo! Conheça os Comandos",
         24, 42, 23, textc, 592);
   label(tutorial_from_options
             ? "Guia rápido dos botões • Pressione B ou A para voltar"
@@ -1702,7 +1697,7 @@ static const char *opt_label_for(int id) {
   case 24: return "Layout da tela inicial";
   case 25: return "Protetor de tela";
   case 26: return "Sons das teclas";
-  case 27: return "Mini-Player no Sistema Inteiro";
+  case 27: return "Mini-Player nos ports (L3+R3)";
   case 28: return "Seção +18";
   case 29: return "PIN da Seção +18 (4 direções)";
   case 30: return "Abrir aplicativo de Clima";
@@ -1867,11 +1862,8 @@ static void opt_value_for(int id, char *value, size_t cap) {
     snprintf(value, cap, "%s", tr(ui_sfx_enabled ? "Ativada" : "Desativada"));
     break;
   case 27:
-    if (is_archr_system)
-      snprintf(value, cap, "Indisponível (Arch R)");
-    else
-      snprintf(value, cap, "%s",
-               system_miniplayer_installed ? "Injetado (R36S)" : "Desativado");
+    snprintf(value, cap, "%s",
+             bg_audio_preview ? "Ativo (--bg-audio)" : "Escolher ao abrir port");
     break;
   case 28:
     snprintf(value, cap, "%s",
@@ -2333,11 +2325,11 @@ static void change_option(int dir) {
     notify(ui_sfx_enabled ? "Sons das teclas ativados" : "Sons das teclas desativados");
     break;
   case 27:
-    if (is_archr_system) {
-      notify("Injeção em /etc e /usr desativada no Arch R");
-      break;
-    }
-    open_stream_notice(system_miniplayer_installed ? 28 : 27, 2);
+    bg_audio_preview = !bg_audio_preview;
+    save_settings();
+    notify(bg_audio_preview
+               ? "Mini-Player automático nos ports ativado (L3 + R3)"
+               : "Escolha manual ao abrir ports pelo Gerenciador");
     break;
   case 28:
 #ifndef KPLAYER_DISTRO_EDITION
@@ -2769,57 +2761,15 @@ static void key(SDL_Keycode k, bool repeat) {
           mode = stream_notice_return;
           notify("Seção +18 desbloqueada no serviço de IPTV");
         }
-      } else
-#endif
-      if (stream_notice_target == 27) {
-        if (is_archr_system) {
-          mode = stream_notice_return;
-          notify("Injeção em /etc e /usr desativada no Arch R");
-        } else {
-          kp_export_audio_payload("system-audio.json", "", false, true);
-          int rc = kp_sys_inject_run("install", "system-audio.json");
-          mode = stream_notice_return;
-          if (rc == 0) {
-            system_miniplayer_installed = true;
-            bg_audio_preview = true;
-            save_settings();
-            kp_reboot_on_exit = true;
-            notify("Mini-Player injetado! Reiniciando o aparelho com Mini-Player ativado...");
-            if (!preview_mode && !getenv("KPLAYER_TEST_SYS_INJECT") && !getenv("KPLAYER_NO_REBOOT")) {
-              running = 0;
-            }
-          } else {
-            notify("Falha ao injetar no sistema (requer R36S root e libkp_overlay.so)");
-          }
-        }
-      } else if (stream_notice_target == 28) {
-        if (is_archr_system) {
-          mode = stream_notice_return;
-          notify("Injeção em /etc e /usr desativada no Arch R");
-        } else {
-          int rc = kp_sys_inject_run("uninstall", NULL);
-          mode = stream_notice_return;
-          if (rc == 0) {
-            system_miniplayer_installed = false;
-            bg_audio_preview = false;
-            save_settings();
-            kp_reboot_on_exit = true;
-            notify("Mini-Player desativado! Reiniciando o aparelho...");
-            if (!preview_mode && !getenv("KPLAYER_TEST_SYS_INJECT") && !getenv("KPLAYER_NO_REBOOT")) {
-              running = 0;
-            }
-          } else {
-            notify("Falha ao remover injeção do sistema");
-          }
-        }
-      } else {
-        stream_notice_accepted = true;
-        if (stream_notice_target == 7)
-          radio_open();
-        else
-          iptv_open();
+        return;
       }
-    } else if (k == SDLK_m && !repeat && stream_notice_target != 27 && stream_notice_target != 28) {
+#endif
+      stream_notice_accepted = true;
+      if (stream_notice_target == 7)
+        radio_open();
+      else
+        iptv_open();
+    } else if (k == SDLK_m && !repeat) {
       open_terms(10);
 #ifndef KPLAYER_DISTRO_EDITION
       terms_page = (stream_notice_target == 18) ? 4 : 1;
@@ -3334,50 +3284,9 @@ static void load_settings(void) {
     rate = r;
     apply_theme(saved_theme);
     network_location_enabled = saved_location == 1;
-    if (is_archr_system) system_miniplayer_installed = false;
     refresh_device_display();
   }
   fclose(f);
-}
-static int kp_sys_inject_run(const char *cmd, const char *arg) {
-  const char *mock = getenv("KPLAYER_TEST_SYS_INJECT");
-  if (mock && !strcmp(mock, "ok")) return 0;
-  if (mock && !strcmp(mock, "fail")) return 1;
-  if (!cmd || !cmd[0]) return -1;
-  if (access("./system_inject.py", R_OK) != 0) return -1;
-  extern char **environ;
-  char *argv[5];
-  int argc = 0;
-  argv[argc++] = "python3";
-  argv[argc++] = "./system_inject.py";
-  argv[argc++] = (char *)cmd;
-  if (arg && arg[0]) argv[argc++] = (char *)arg;
-  argv[argc] = NULL;
-  pid_t pid = 0;
-  if (posix_spawnp(&pid, "python3", NULL, NULL, argv, environ) != 0)
-    return -1;
-  int status = 0;
-  while (waitpid(pid, &status, 0) < 0) {
-    if (errno != EINTR) return -1;
-  }
-  if (WIFEXITED(status)) return WEXITSTATUS(status);
-  return -1;
-}
-static void kp_sys_inject_detect(void) {
-  if (is_archr_system) {
-    system_miniplayer_installed = false;
-    return;
-  }
-  bool state_ok = access(".system-inject-state.json", F_OK) == 0;
-  bool so_ok = access("/usr/local/lib/libkp_overlay.so", F_OK) == 0;
-  if (state_ok && so_ok) {
-    system_miniplayer_installed = true;
-    bg_audio_preview = true;
-  } else if (!state_ok && !so_ok) {
-    system_miniplayer_installed = false;
-  } else {
-    system_miniplayer_installed = state_ok;
-  }
 }
 static bool kp_export_audio_payload(const char *out_path, const char *target_path,
                                     bool is_script, bool enable_miniplayer) {
@@ -3794,7 +3703,7 @@ int main(int argc, char **argv) {
       active = true;
       playing_audio = true;
       snprintf(title, sizeof(title), "Noite tranquila");
-      snprintf(artist, sizeof(artist), "K PLAYER R36S");
+      snprintf(artist, sizeof(artist), "K PLAYER ARCH R");
       lyrics[0] = (Lyric){0, "O dia vai ficando para trás"};
       lyrics[1] = (Lyric){30000, "E a música encontra seu lugar"};
       lyrics[2] = (Lyric){60000, "Um novo caminho para seguir"};
@@ -3871,7 +3780,6 @@ int main(int argc, char **argv) {
   }
   load_preferences();
   load_settings();
-  kp_sys_inject_detect();
   mode = !onboarding_done ? 5
        : (!tutorial_done ? 12
        : (strcmp(seen_version, KPLAYER_VERSION) != 0 ? 14 : 3));
@@ -4054,10 +3962,6 @@ int main(int argc, char **argv) {
   if (fm_exec_target_path[0] && fm_exec_use_handoff) {
     handoff_ready = kp_export_audio_payload(".bg-launch.json", fm_exec_target_path,
                                             fm_exec_is_script, fm_exec_keep_bg_audio);
-  } else if (!fm_exec_target_path[0] && system_miniplayer_installed && !kp_reboot_on_exit && !is_archr_system) {
-    if (kp_export_audio_payload("system-audio.json", "", false, true)) {
-      (void)kp_sys_inject_run("sync-audio", "system-audio.json");
-    }
   }
   stop_media();
   if (player)
@@ -4117,20 +4021,6 @@ int main(int argc, char **argv) {
       execv(fm_exec_target_path, bin_argv);
     }
     _exit(127);
-  }
-  if (kp_reboot_on_exit && !preview_mode && !getenv("KPLAYER_NO_REBOOT") &&
-      !getenv("KPLAYER_TEST_SYS_INJECT")) {
-    sync();
-    if (kp_sys_inject_run("reboot", NULL) != 0) {
-      extern char **environ;
-      char *r_argv[] = {"systemctl", "reboot", NULL};
-      pid_t rp = 0;
-      if (posix_spawnp(&rp, "systemctl", NULL, NULL, r_argv, environ) != 0) {
-        char *fb_argv[] = {"reboot", NULL};
-        (void)posix_spawnp(&rp, "reboot", NULL, NULL, fb_argv, environ);
-      }
-    }
-    return 0;
   }
   return kp_upd_exit_code ? kp_upd_exit_code : 0;
 }

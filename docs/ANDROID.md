@@ -2,7 +2,7 @@
 
 > **[English documentation below](#kplayer-android-v203-adaptive-edition--side-by-side)**
 
-O **KPlayer Android** é a edição nativa adaptativa para dispositivos Android (API 26–35 / Android 8.0+ — smartphones em retrato ou paisagem, dobráveis e tablets) desenvolvida **lado a lado** com a edição principal de **R36S (dArkOS / PortMaster)**. Ele preserva **100% das funções do KPlayer v2.0.3**, com design moderno e adaptativo sem as limitações de tela 640×480 ou ausência de toque do console portátil.
+O **KPlayer Android** é a edição nativa adaptativa para dispositivos Android (API 26–35 / Android 8.0+ — smartphones em retrato ou paisagem, dobráveis e tablets) desenvolvida **lado a lado** com a edição principal **KPlayer ARCH R (Wayland / PortMaster)**. Ele preserva **100% das funções do KPlayer**, com design moderno e adaptativo sem as limitações de tela 640×480 ou ausência de toque do console portátil.
 
 ---
 
@@ -36,7 +36,7 @@ O **KPlayer Android** é a edição nativa adaptativa para dispositivos Android 
 | **IPTV & Rádio** | 245 canais + Filmes + Séries + teclado virtual | 245 canais + Filmes + Séries + teclado nativo + importação `.m3u` |
 | **Placar da Bola** | Jogos ao vivo + Estatísticas/Eventos/Escalações | Jogos ao vivo + folha de detalhes (Estatísticas/Eventos/Escalações) |
 | **Transparência & Termos** | Aviso prévio + Termos em 4 páginas | Aviso prévio + Termos em 4 páginas |
-| **Empacotamento** | `KPlayer-v2.0.3-R36S.zip` | `KPlayer-v2.0.3-Android.apk` |
+| **Empacotamento** | `KPlayer-v0.0.1-ArchR.zip` | `KPlayer-v2.0.3-Android.apk` |
 
 ---
 
@@ -70,7 +70,7 @@ O APK gerado fica em:
 
 # KPlayer Android v2.0.3 (Adaptive Edition — Side-by-Side)
 
-**KPlayer Android** is the native adaptive edition for Android 8.0+ (API 26–35) phones, landscape screens, foldables, and tablets maintained **side-by-side** with the primary **R36S (dArkOS / PortMaster)** edition. It delivers full feature parity with KPlayer v2.0.3 while dynamically adapting to every screen size and orientation.
+**KPlayer Android** is the native adaptive edition for Android 8.0+ (API 26–35) phones, landscape screens, foldables, and tablets maintained **side-by-side** with the primary **Arch R (Wayland / PortMaster)** edition. It delivers full feature parity while dynamically adapting to every screen size and orientation.
 
 ## Highlights
 - **Adaptive Multi-Device UI (Kotlin + Jetpack Compose + Material 3):** Automatically switches between thumb-zone 5-tab bottom navigation on portrait phones (`< 600dp`) and a Left Navigation Rail (`>= 600dp` compact / `>= 840dp` expanded) on landscape phones, foldables, and tablets — with multi-column `LazyVerticalGrid` catalogs, persistent floating **Mini-Player**, and an adaptive 1-pane / 2-pane **Now Playing** screen.
@@ -83,4 +83,4 @@ O APK gerado fica em:
 cd android
 gradle assembleRelease --no-daemon
 ```
-Output: `android/app/build/outputs/apk/release/app-release.apk` (also built automatically by `.github/workflows/android-build.yml` and attached alongside `KPlayer-v2.0.3-R36S.zip` on every `v*.*.*` release tag).
+Output: `android/app/build/outputs/apk/release/app-release.apk` (also built automatically by `.github/workflows/android-build.yml` and attached alongside `KPlayer-v0.0.1-ArchR.zip` on every `v*.*.*` release tag).

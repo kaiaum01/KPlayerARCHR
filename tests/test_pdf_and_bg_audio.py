@@ -224,7 +224,7 @@ class BgAudioPreviewTest(unittest.TestCase):
             base_env = {
                 "LD_LIBRARY_PATH": "/roms/ports/kplayer/lib:/usr/local/lib",
                 "KPLAYER_ORIG_LD_LIBRARY_PATH": "/usr/local/lib",
-                "VLC_PLUGIN_PATH": "/usr/lib/aarch64-linux-gnu/vlc/plugins",
+                "VLC_PLUGIN_PATH": "/usr/lib/vlc/plugins",
                 "VLC_DATA_PATH": "/usr/share/vlc",
                 "LD_PRELOAD": "/usr/lib/existing.so",
             }
@@ -253,205 +253,49 @@ class BgAudioPreviewTest(unittest.TestCase):
 
 
 class SystemInjectTest(unittest.TestCase):
-    def test_system_inject_install_and_full_reversible_uninstall(self) -> None:
+    def test_archr_guard_blocks_host_modification_and_syncs_local_audio_only(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             tmp_dir = Path(tmp)
             fake_root = tmp_dir / "rootfs"
             gamedir = tmp_dir / "ports" / "kplayer"
-            music_dir = tmp_dir / "bgmusic"
+            music_dir = gamedir / "midias"
             gamedir.mkdir(parents=True)
             music_dir.mkdir(parents=True)
 
-            # Valid ELF header for libkp_overlay.so
-            overlay_src = gamedir / "libkp_overlay.so"
-            overlay_src.write_bytes(b"\x7fELF" + b"\x02\x01\x01\x00" + b"\x00" * 64)
-
-            # Sample track & EmulationStation files
             song = music_dir / "theme.mp3"
             song.write_bytes(b"ID3" + b"\x00" * 32)
 
-            es_cfg = fake_root / "home" / "ark" / ".emulationstation" / "es_settings.cfg"
-            es_cfg.parent.mkdir(parents=True)
-            orig_es_cfg = (
-                '<?xml version="1.0"?>\n'
-                '<bool name="BackgroundMusic" value="true" />\n'
-                '<bool name="audio.bgmusic" value="true" />\n'
-            )
-            es_cfg.write_text(orig_es_cfg, encoding="utf-8")
-
-            gamelist = fake_root / "roms" / "ports" / "gamelist.xml"
-            gamelist.parent.mkdir(parents=True)
-            orig_gamelist = "<gameList><game><name>KPlayer</name></game></gameList>\n"
-            gamelist.write_text(orig_gamelist, encoding="utf-8")
-
-            # Existing preload entry & /etc/pulse dir should be handled cleanly
+            (fake_root / "usr" / "bin").mkdir(parents=True)
+            launcher = fake_root / "usr" / "bin" / "archr-launcher"
+            launcher.write_text("#!/bin/sh\n", encoding="utf-8")
+            os.chmod(launcher, 0o755)
             preload_file = fake_root / "etc" / "ld.so.preload"
             preload_file.parent.mkdir(parents=True)
-            preload_file.write_text("/usr/lib/other_existing.so\n", encoding="utf-8")
-            (fake_root / "etc" / "pulse").mkdir(parents=True, exist_ok=True)
+            preload_file.write_text("/usr/lib/existing.so\n", encoding="utf-8")
 
-            # Install system-wide Mini-Player in isolated root
-            inst = system_inject.install_system_miniplayer(
-                gamedir,
-                root=fake_root,
-                music_dirs=[music_dir],
-                run_system_cmds=False,
-            )
-            self.assertTrue(inst["ok"])
-            self.assertTrue(inst["installed"])
-            self.assertEqual(inst["tracks_count"], 1)
+            self.assertTrue(system_inject.is_archr_system(fake_root))
+            with self.assertRaises(RuntimeError):
+                system_inject.install_system_miniplayer(gamedir, root=fake_root)
 
-            # Verify installed artifacts
-            self.assertTrue((fake_root / "usr/local/lib/libkp_overlay.so").is_file())
-            daemon_sh_path = fake_root / "usr/local/bin/kplayer-system-daemon.sh"
-            self.assertTrue(daemon_sh_path.is_file())
-            daemon_txt = daemon_sh_path.read_text(encoding="utf-8")
-            self.assertNotIn('rm -f "$SHM_PATH"', daemon_txt)
-            self.assertIn("for _w in $(seq 1 40)", daemon_txt)
-            self.assertIn('RUNTIME_DIR="$(dirname "$sock")"', daemon_txt)
-            self.assertIn("libpulse_plugin.so", daemon_txt)
-            self.assertNotIn("HAS_ALSA_MIX_BRIDGE", daemon_txt)
-            self.assertIn('AOUT="pulse"', daemon_txt)
-            self.assertIn('PULSE_PROP="media.role=music"', daemon_txt)
-            self.assertIn("USE_DROP_PRIV=1", daemon_txt)
-            self.assertIn("setpriv --reuid=", daemon_txt)
-            self.assertIn("for _gname in input audio video;", daemon_txt)
-            self.assertIn('! cmp -s "$GAMEDIR/libkp_overlay.so" "/usr/local/lib/libkp_overlay.so"', daemon_txt)
-            self.assertTrue((fake_root / "etc/systemd/system/kplayer-miniplayer.service").is_file())
-            self.assertTrue((fake_root / "etc/profile.d/kplayer-miniplayer.sh").is_file())
-            pulse_dropin = fake_root / "etc/pulse/daemon.conf.d/99-kplayer-mix.conf"
-            self.assertTrue(pulse_dropin.is_file())
-            self.assertIn("flat-volumes = no", pulse_dropin.read_text(encoding="utf-8"))
-            user_pulse_conf = fake_root / "home/ark/.config/pulse/daemon.conf"
-            self.assertTrue(user_pulse_conf.is_file())
-            user_pulse_txt = user_pulse_conf.read_text(encoding="utf-8")
-            self.assertIn(".include /etc/pulse/daemon.conf", user_pulse_txt)
-            self.assertIn("flat-volumes = no", user_pulse_txt)
-            # Isolated root reboot check must safely skip without touching host
-            rb_iso = system_inject.schedule_system_reboot(delay_sec=0.5, root=fake_root)
-            self.assertTrue(rb_iso["ok"])
-            self.assertTrue(rb_iso["skipped"])
-            # Also verify KP_NO_REBOOT=1 safely skips even with root=/
-            with mock.patch.dict(os.environ, {"KP_NO_REBOOT": "1"}):
-                rb_env = system_inject.schedule_system_reboot(delay_sec=0.5, root=Path("/"))
-                self.assertTrue(rb_env["ok"])
-                self.assertTrue(rb_env["skipped"])
-            # Verify generated ALSA dmix text is RK817-safe & shares ipc_key across root/ark
-            dmix_sys = system_inject._build_alsa_dmix_text("hw:0,0")
-            self.assertIn("ipc_key_add_uid false", dmix_sys)
-            self.assertIn("ipc_perm 0666", dmix_sys)
-            self.assertIn("period_time 0", dmix_sys)
-            self.assertIn("buffer_size 8192", dmix_sys)
-            self.assertNotIn("pcm.!sysdefault", dmix_sys)
-            self.assertNotIn("format S16_LE", dmix_sys)
-            self.assertIn("ctl.!default", dmix_sys)
+            # /etc/ld.so.preload and system directories must remain untouched
+            self.assertEqual(preload_file.read_text(encoding="utf-8"), "/usr/lib/existing.so\n")
+            self.assertFalse((fake_root / "etc/systemd/system/kplayer-miniplayer.service").exists())
 
-            preload_lines = preload_file.read_text(encoding="utf-8").splitlines()
-            self.assertIn("/usr/lib/other_existing.so", preload_lines)
-            self.assertIn("/usr/local/lib/libkp_overlay.so", preload_lines)
+            st = system_inject.get_status(gamedir, root=fake_root, check_live_procs=False)
+            self.assertFalse(st["installed"])
+            self.assertTrue(st["archr_native"])
+            self.assertFalse(st["preload_active"])
+            self.assertFalse(st["service_installed"])
 
-            # EmulationStation BGM disabled cleanly; gamelist.xml untouched
-            es_after = es_cfg.read_text(encoding="utf-8")
-            self.assertIn('name="BackgroundMusic" value="false"', es_after)
-            self.assertIn('name="audio.bgmusic" value="false"', es_after)
-            self.assertEqual(gamelist.read_text(encoding="utf-8"), orig_gamelist)
+            synced = system_inject.sync_audio(gamedir)
+            self.assertTrue(synced["ok"])
+            self.assertFalse(synced["installed"])
+            self.assertGreaterEqual(synced["tracks_count"], 1)
+            self.assertTrue((gamedir / "system-audio.json").is_file())
 
-            st_on = system_inject.get_status(gamedir, root=fake_root, check_live_procs=False)
-            self.assertTrue(st_on["installed"])
-            self.assertTrue(st_on["preload_active"])
-            self.assertTrue(st_on["service_installed"])
-            self.assertEqual(st_on["tracks_count"], 1)
-
-            # Full reversible uninstall
-            uninst = system_inject.uninstall_system_miniplayer(
-                gamedir,
-                root=fake_root,
-                run_system_cmds=False,
-            )
+            uninst = system_inject.uninstall_system_miniplayer(gamedir, root=fake_root)
             self.assertTrue(uninst["ok"])
             self.assertFalse(uninst["installed"])
-
-            self.assertFalse((fake_root / "usr/local/lib/libkp_overlay.so").exists())
-            self.assertFalse((fake_root / "usr/local/bin/kplayer-system-daemon.sh").exists())
-            self.assertFalse((fake_root / "etc/systemd/system/kplayer-miniplayer.service").exists())
-            self.assertFalse((fake_root / "etc/profile.d/kplayer-miniplayer.sh").exists())
-            self.assertFalse(pulse_dropin.exists())
-            self.assertFalse(user_pulse_conf.exists())
-
-            preload_after = preload_file.read_text(encoding="utf-8").splitlines()
-            self.assertIn("/usr/lib/other_existing.so", preload_after)
-            self.assertNotIn("/usr/local/lib/libkp_overlay.so", preload_after)
-
-            # Original es_settings.cfg restored identically; gamelist.xml untouched
-            self.assertEqual(es_cfg.read_text(encoding="utf-8"), orig_es_cfg)
-            self.assertEqual(gamelist.read_text(encoding="utf-8"), orig_gamelist)
-
-            st_off = system_inject.get_status(gamedir, root=fake_root, check_live_procs=False)
-            self.assertFalse(st_off["installed"])
-            self.assertFalse(st_off["preload_active"])
-
-    def test_system_inject_preserves_existing_cfw_dmix_asound(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            tmp_dir = Path(tmp)
-            fake_root = tmp_dir / "rootfs"
-            gamedir = tmp_dir / "ports" / "kplayer"
-            music_dir = tmp_dir / "bgmusic"
-            gamedir.mkdir(parents=True)
-            music_dir.mkdir(parents=True)
-            (gamedir / "libkp_overlay.so").write_bytes(b"\x7fELF" + b"\x02\x01\x01\x00" + b"\x00" * 64)
-            (music_dir / "a.mp3").write_bytes(b"ID3" + b"\x00" * 32)
-
-            asound = fake_root / "etc" / "asound.conf"
-            asound.parent.mkdir(parents=True)
-            cfw_asound = "pcm.!default { type plug slave.pcm \"dmix\" }\n"
-            asound.write_text(cfw_asound, encoding="utf-8")
-
-            with mock.patch.object(system_inject, "detect_audio_backend", return_value="alsa"), \
-                 mock.patch.object(system_inject, "disable_emulationstation_bgm",
-                                   return_value={"es_settings_backups": {}, "disabled_services": [], "modified_files": []}):
-                system_inject.install_system_miniplayer(
-                    gamedir,
-                    root=fake_root,
-                    music_dirs=[music_dir],
-                    run_system_cmds=True,
-                )
-            self.assertEqual(asound.read_text(encoding="utf-8"), cfw_asound)
-
-    def test_system_inject_patches_and_restores_exclusive_user_asoundrc(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            tmp_dir = Path(tmp)
-            fake_root = tmp_dir / "rootfs"
-            gamedir = tmp_dir / "ports" / "kplayer"
-            music_dir = tmp_dir / "bgmusic"
-            gamedir.mkdir(parents=True)
-            music_dir.mkdir(parents=True)
-            (gamedir / "libkp_overlay.so").write_bytes(b"\x7fELF" + b"\x02\x01\x01\x00" + b"\x00" * 64)
-            (music_dir / "a.mp3").write_bytes(b"ID3" + b"\x00" * 32)
-
-            ark_rc = fake_root / "home" / "ark" / ".asoundrc"
-            ark_rc.parent.mkdir(parents=True)
-            orig_rc = 'pcm.!default { type plug slave.pcm "hw:0,0" }\n'
-            ark_rc.write_text(orig_rc, encoding="utf-8")
-
-            with mock.patch.object(system_inject, "detect_audio_backend", return_value="alsa"), \
-                 mock.patch.object(system_inject, "disable_emulationstation_bgm",
-                                   return_value={"es_settings_backups": {}, "disabled_services": [], "modified_files": []}):
-                system_inject.install_system_miniplayer(
-                    gamedir,
-                    root=fake_root,
-                    music_dirs=[music_dir],
-                    run_system_cmds=True,
-                )
-            patched_rc = ark_rc.read_text(encoding="utf-8")
-            self.assertIn("pcm.kp_dmix", patched_rc)
-            self.assertIn("ipc_key_add_uid false", patched_rc)
-
-            system_inject.uninstall_system_miniplayer(
-                gamedir,
-                root=fake_root,
-                run_system_cmds=False,
-            )
-            self.assertEqual(ark_rc.read_text(encoding="utf-8"), orig_rc)
 
 
 class PdfOpsPdfCraftCompatTest(unittest.TestCase):

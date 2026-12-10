@@ -398,10 +398,12 @@ export const FileManagerScreen = forwardRef<FileManagerScreenHandle, FileManager
     const [quickRoots, setQuickRoots] = useState<QuickRoot[]>([
       { label: '/ (Raiz)', path: '/' },
       { label: '/roms', path: '/roms' },
+      { label: '/roms/music', path: '/roms/music' },
+      { label: '/roms/mplayer', path: '/roms/mplayer' },
       { label: '/roms/ports', path: '/roms/ports' },
       { label: '/roms/iptv', path: '/roms/iptv' },
       { label: '/roms/radios', path: '/roms/radios' },
-      { label: '/home/ark/Downloads', path: '/home/ark/Downloads' },
+      { label: '/storage/Downloads', path: '/storage/Downloads' },
     ]);
     const [showHidden, setShowHidden] = useState(false);
     const [loading, setLoading] = useState(true);
@@ -1226,7 +1228,7 @@ export const FileManagerScreen = forwardRef<FileManagerScreenHandle, FileManager
             {
               id: 'launch-sh-mp',
               label: 'Executar com Mini-Player KPlayer (L3 + R3)',
-              desc: 'Modo nativo v2.2.1 com overlay L3 + R3 e fila de áudio pronta',
+              desc: 'Modo nativo v0.0.1 com overlay L3 + R3 e fila de áudio pronta',
               run: () => void launchR36sTarget(target.path, true),
             },
             {

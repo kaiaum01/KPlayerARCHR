@@ -1,4 +1,4 @@
-/* Complete File Manager for KPlayer R36S (v2.1.2 — mode 16).
+/* Complete File Manager for KPlayer ARCH R (mode 16).
  * Strictly separate from the Music & Videos library (mode 0).
  *
  * Features:
@@ -135,7 +135,7 @@ static int fm_ml_count = 0;
 static int fm_ml_cursor = 0;
 static int fm_ml_scroll = 0;
 
-/* Script (.sh) & EmulationStation executable launcher modal state (v2.1.3/v2.1.4) */
+/* Script (.sh) & Port executable launcher modal state */
 static char fm_exec_modal_path[PATH_MAX] = "";
 static char fm_exec_modal_name[256] = "";
 static bool fm_exec_modal_is_script = false;
@@ -1885,7 +1885,7 @@ static const char *fm_action_label(int id) {
   switch (id) {
   case FM_ACT_OPEN_PDF: return "Abrir PDF (Leitor integrado / PdfCraft)";
   case FM_ACT_OPEN_PDFCRAFT: return "Abrir no PdfCraft R36S (PdfReader-R36s)";
-  case FM_ACT_EXEC_RUN: return "Executar script (.sh) / EmulationStation";
+  case FM_ACT_EXEC_RUN: return "Executar script (.sh) / Port";
   case FM_ACT_EDIT_TEXT: return "Editar no Editor de Texto";
   case FM_ACT_PLAY_MEDIA: return "Reproduzir mídia (Vídeo / Música)";
   case FM_ACT_OPEN_PLAYLIST: return "Abrir playlist (.m3u8) / Rádio";

@@ -339,12 +339,12 @@ export const TERMS_PAGES: TermsPage[] = [
   {
     title: 'Sobre o aplicativo',
     body: [
-      'K PLAYER v2.2.1 é um reprodutor independente para suas músicas, vídeos, rádios e listas IPTV. O aplicativo não hospeda, armazena nem distribui conteúdo próprio. Use mídias que você tenha direito de acessar. A compatibilidade e o desempenho dependem do arquivo, dos codecs e do aparelho.',
-      'K PLAYER v2.2.1 is an independent player for your music, videos, online radio, and IPTV playlists. The application does not host, store, or distribute its own media content. Only use media you have the right to access. Compatibility and performance depend on the file, codecs, and device.',
-      'K PLAYER v2.2.1 es un reproductor independiente para tu música, vídeos, radio y listas IPTV. La aplicación no aloja, almacena ni distribuye contenido propio. Usa únicamente medios a los que tengas derecho de acceso. La compatibilidad y el rendimiento dependen del archivo, los códecs y el dispositivo.',
-      'K PLAYER v2.2.1 — независимый проигрыватель для вашей музыки, видео, онлайн-радио и IPTV-плейлистов. Приложение не размещает, не хранит и не распространяет собственный контент. Используйте медиафайлы, к которым у вас есть право доступа. Совместимость зависит от файла, кодеков и устройства.',
-      'K PLAYER v2.2.1 est un lecteur indépendant pour votre musique, vos vidéos, vos radios en ligne et vos listes IPTV. L’application n’héberge, ne stocke et ne distribue aucun contenu propre. Utilisez uniquement des médias auxquels vous avez le droit d’accéder. La compatibilité dépend du fichier, des codecs et de l’appareil.',
-      'K PLAYER v2.2.1 ist ein unabhängiger Player für deine Musik, Videos, Webradios und IPTV-Listen. Die App hostet, speichert und verbreitet keine eigenen Medieninhalte. Nutze nur Medien, auf die du zugreifen darfst. Kompatibilität und Leistung hängen von Datei, Codecs und Gerät ab.',
+      'K PLAYER ARCH R v0.0.1 é um reprodutor independente para suas músicas, vídeos, rádios e listas IPTV. O aplicativo não hospeda, armazena nem distribui conteúdo próprio. Use mídias que você tenha direito de acessar. A compatibilidade e o desempenho dependem do arquivo, dos codecs e do aparelho.',
+      'K PLAYER ARCH R v0.0.1 is an independent player for your music, videos, online radio, and IPTV playlists. The application does not host, store, or distribute its own media content. Only use media you have the right to access. Compatibility and performance depend on the file, codecs, and device.',
+      'K PLAYER ARCH R v0.0.1 es un reproductor independiente para tu música, vídeos, radio y listas IPTV. La aplicación no aloja, almacena ni distribuye contenido propio. Usa únicamente medios a los que tengas derecho de acceso. La compatibilidad y el rendimiento dependen del archivo, los códecs y el dispositivo.',
+      'K PLAYER ARCH R v0.0.1 — независимый проигрыватель для вашей музыки, видео, онлайн-радио и IPTV-плейлистов. Приложение не размещает, не хранит и не распространяет собственный контент. Используйте медиафайлы, к которым у вас есть право доступа. Совместимость зависит от файла, кодеков и устройства.',
+      'K PLAYER ARCH R v0.0.1 est un lecteur indépendant pour votre musique, vos vidéos, vos radios en ligne et vos listes IPTV. L’application n’héberge, ne stocke et ne distribue aucun contenu propre. Utilisez uniquement des médias auxquels vous avez le droit d’accéder. La compatibilité dépend du fichier, des codecs et de l’appareil.',
+      'K PLAYER ARCH R v0.0.1 ist ein unabhängiger Player für deine Musik, Videos, Webradios und IPTV-Listen. Die App hostet, speichert und verbreitet keine eigenen Medieninhalte. Nutze nur Medien, auf die du zugreifen darfst. Kompatibilität und Leistung hängen von Datei, Codecs und Gerät ab.',
     ],
   },
   {
@@ -361,12 +361,12 @@ export const TERMS_PAGES: TermsPage[] = [
   {
     title: 'Seus arquivos e preferências',
     body: [
-      'O explorador lê apenas as pastas dedicadas (/roms(2)/bgmusic e /roms(2)/videos) e suas pastas de playlists (iptv_usuario/ e radios_usuario/). Idioma, tema, opções e favoritos são salvos localmente. Preserve seus arquivos ao atualizar.',
-      'The file browser reads only dedicated folders (/roms(2)/bgmusic and /roms(2)/videos) and your playlist folders (iptv_usuario/ and radios_usuario/). Language, theme, settings, and favorites are stored locally. Keep your files safe when updating.',
-      'El explorador solo lee las carpetas dedicadas (/roms(2)/bgmusic y /roms(2)/videos) y tus carpetas de listas (iptv_usuario/ y radios_usuario/). Idioma, tema, opciones y favoritos se guardan localmente. Conserva tus archivos al actualizar.',
-      'Проводник читает только выделенные папки (/roms(2)/bgmusic и /roms(2)/videos) и папки ваших плейлистов (iptv_usuario/ и radios_usuario/). Язык, тема, настройки и избранное сохраняются локально. Сохраняйте ваши файлы при обновлении.',
-      'L’explorateur lit uniquement les dossiers dédiés (/roms(2)/bgmusic et /roms(2)/videos) et vos dossiers de listes (iptv_usuario/ et radios_usuario/). La langue, le thème, les options et les favoris sont enregistrés localement. Conservez vos fichiers lors des mises à jour.',
-      'Der Explorer liest nur die vorgesehenen Ordner (/roms(2)/bgmusic und /roms(2)/videos) sowie deine Playlist-Ordner (iptv_usuario/ und radios_usuario/). Sprache, Design, Optionen und Favoriten werden lokal gespeichert. Sichere deine Dateien bei Updates.',
+      'O explorador lê apenas as pastas dedicadas (/roms(2)/music, /roms(2)/bgmusic, /roms(2)/mplayer e /roms(2)/videos) e suas pastas de playlists (iptv_usuario/ e radios_usuario/). Idioma, tema, opções e favoritos são salvos localmente. Preserve seus arquivos ao atualizar.',
+      'The file browser reads only dedicated folders (/roms(2)/music, /roms(2)/bgmusic, /roms(2)/mplayer and /roms(2)/videos) and your playlist folders (iptv_usuario/ and radios_usuario/). Language, theme, settings, and favorites are stored locally. Keep your files safe when updating.',
+      'El explorador solo lee las carpetas dedicadas (/roms(2)/music, /roms(2)/bgmusic, /roms(2)/mplayer y /roms(2)/videos) y tus carpetas de listas (iptv_usuario/ y radios_usuario/). Idioma, tema, opciones y favoritos se guardan localmente. Conserva tus archivos al actualizar.',
+      'Проводник читает только выделенные папки (/roms(2)/music, /roms(2)/bgmusic, /roms(2)/mplayer и /roms(2)/videos) и папки ваших плейлистов (iptv_usuario/ и radios_usuario/). Язык, тема, настройки и избранное сохраняются локально. Сохраняйте ваши файлы при обновлении.',
+      'L’explorateur lit uniquement les dossiers dédiés (/roms(2)/music, /roms(2)/bgmusic, /roms(2)/mplayer et /roms(2)/videos) et vos dossiers de listes (iptv_usuario/ et radios_usuario/). La langue, le thème, les options et les favoris sont enregistrés localement. Conservez vos fichiers lors des mises à jour.',
+      'Der Explorer liest nur die vorgesehenen Ordner (/roms(2)/music, /roms(2)/bgmusic, /roms(2)/mplayer und /roms(2)/videos) sowie deine Playlist-Ordner (iptv_usuario/ und radios_usuario/). Sprache, Design, Optionen und Favoriten werden lokal gespeichert. Sichere deine Dateien bei Updates.',
     ],
   },
   {

@@ -75,7 +75,7 @@ export function GameTrainerHud({
   repeatMode = 0,
   autoDucking = true,
   selectedRow,
-  modeSubtitle = 'Mini-Player nativo · v2.2.1',
+  modeSubtitle = 'Mini-Player nativo · v0.0.1',
   onSelectRow,
   onActivateRow,
   onVolumeDelta,
@@ -448,7 +448,7 @@ export interface GameTrainerDemoStageProps {
 
 /**
  * Full 640x480 interactive preview demonstrating the KPlayer-styled Mini-Player (L3 + R3)
- * floating directly over both a Port/Game (native always-on) and EmulationStation (system-wide injected).
+ * floating directly over a Port/Game (--bg-audio) and archr-launcher preview on Arch R.
  */
 export function GameTrainerDemoStage({
   theme,
@@ -695,10 +695,10 @@ export function GameTrainerDemoStage({
           <div className="flex items-center justify-end gap-2 pt-8">
             <div className="text-right">
               <div className="text-[11px] font-extrabold tracking-widest uppercase text-zinc-400">
-                EmulationStation • dArkOS R36S
+                archr-launcher • Arch R (Wayland)
               </div>
               <div className="text-[10px] font-semibold text-emerald-400 mt-0.5">
-                Música do ES: Desativada pelo script • Injeção persistente ativa
+                Sistema /etc preservado intacto · Mini-Player sob demanda nos ports (--bg-audio)
               </div>
             </div>
           </div>
@@ -723,13 +723,13 @@ export function GameTrainerDemoStage({
           </div>
 
           <div className="flex items-center justify-between text-[10px] text-zinc-400 pb-8">
-            <span>Persistente mesmo após reiniciar o console</span>
-            <span>Desativar apenas em KPlayer → Opções</span>
+            <span>Nenhuma modificação em /etc ou /usr no Arch R</span>
+            <span>Mini-Player (L3 + R3) gerenciado pelo KPlayer</span>
           </div>
         </div>
       )}
 
-      {/* Scene Switcher Top-Right (Port Nativo vs EmulationStation Injetado) */}
+      {/* Scene Switcher Top-Right (Port Nativo vs archr-launcher) */}
       <div className="absolute top-3 right-3 z-20 flex items-center gap-1 bg-black/75 p-1 rounded-xl border border-white/15">
         <button
           type="button"
@@ -751,7 +751,7 @@ export function GameTrainerDemoStage({
             color: scene === 'es' ? '#0a0c10' : '#cbd5e1',
           }}
         >
-          EmulationStation
+          archr-launcher
         </button>
       </div>
 
@@ -769,8 +769,8 @@ export function GameTrainerDemoStage({
             selectedRow={selectedRow}
             modeSubtitle={
               scene === 'es'
-                ? 'Sistema injetado (ES mudo) · v2.2.1'
-                : 'Port nativo (L3 + R3) · v2.2.1'
+                ? 'Arch R (Wayland / Sway) · v0.0.1'
+                : 'Port nativo (L3 + R3) · v0.0.1'
             }
             onSelectRow={onSelectRow}
             onActivateRow={onActivateRow}

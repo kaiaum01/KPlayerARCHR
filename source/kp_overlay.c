@@ -1,20 +1,20 @@
 #define _GNU_SOURCE
 /*
- * KPlayer R36S In-Game & System-Wide Mini-Player Overlay (libkp_overlay.so)
+ * KPlayer ARCH R In-Game Mini-Player Overlay (libkp_overlay.so)
  *
- * Preloaded into launched games and EmulationStation when enabled via
- * KPLAYER_OVERLAY_SHM / /etc/ld.so.preload. Zero extra library dependencies
- * beyond libc/libdl, zero static RGBA BSS bloat, and immediately inert inside
- * system daemons, shells, python, oga_events, gptokeyb, and kplayer itself.
+ * Preloaded strictly for launched ports via KPLAYER_OVERLAY_SHM (never via
+ * system-wide /etc/ld.so.preload). Zero extra library dependencies beyond
+ * libc/libdl, zero static RGBA BSS bloat, and immediately inert inside
+ * system daemons, shells, python, gptokeyb, and kplayer itself.
  *
  * Graphics hooks:
  *   - SDL_RenderPresent             (2D SDL2 games — software & GLES-backed)
- *   - SDL_GL_SwapWindow             (EmulationStation & SDL2 OpenGL ES / KMS-DRM)
+ *   - SDL_GL_SwapWindow             (SDL2 OpenGL ES / Wayland)
  *   - eglSwapBuffers                (RetroArch, Godot, Love2D, native EGL engines)
  *   - eglSwapBuffersWithDamageKHR   (EGL partial-damage compositors / Mali G31)
  *   - eglSwapBuffersWithDamageEXT   (EGL partial-damage compositors / Mali G31)
  *
- * Input isolation hooks (zero EVIOCGRAB conflicts, zero stuck keys in ES):
+ * Input isolation hooks (zero EVIOCGRAB conflicts, zero stuck keys):
  *   - SDL_PollEvent / SDL_WaitEvent / SDL_WaitEventTimeout / SDL_PeepEvents
  *   - SDL_JoystickGetButton / SDL_JoystickGetHat / SDL_JoystickGetAxis
  *   - SDL_GameControllerGetButton / SDL_GameControllerGetAxis
@@ -212,7 +212,7 @@ static bool kp_should_skip_process(void) {
             "ash",            "python3",        "python",       "systemd",
             "systemd-journal","systemd-udevd",  "systemd-logind","dbus-daemon",
             "pulseaudio",     "pipewire",       "pipewire-pulse", "wireplumber",
-            "pipewire-media-","jackd",          "alsaloop",       "oga_events",
+            "pipewire-media-","jackd",          "alsaloop",
             "gptokeyb",       "gptokeyb2",      "sshd",           "udevd",
             "cron",           "mpg123",         "ogg123",         "alsactl",
             "amixer",         "alsamixer",      "pactl",          "wpctl",

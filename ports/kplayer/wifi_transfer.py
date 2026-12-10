@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Local LAN Wi-Fi File Transfer server for KPlayer R36S (v2.1.7+).
+"""Local LAN Wi-Fi File Transfer server for KPlayer ARCH R (v0.0.1).
 
 Serves a clean mobile-friendly web page on the console's local network so the
 user can upload music, videos, PDFs, playlists (.m3u), or IPTV lists straight

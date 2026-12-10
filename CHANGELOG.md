@@ -1,83 +1,19 @@
-# Changelog
+# Changelog — KPlayer ARCH R
 
-## v2.2.1 — Suporte Nativo ao Arch R & Tema Automático Oceano Profundo
+## v0.0.1 — Edição Inicial Dedicada ao Arch R
 
-- **Detecção Automática do Arch R e Tema Inicial `Oceano Profundo` (`ports/KPlayer.sh`, `source/kplayer.c`, `source/onboarding.h`):**
-  - Detecção confiável do **Arch R** via `CFW_NAME`, `mod_ArchR.txt`, `/etc/os-release` e `archr-launcher` (sem falsos positivos em outras distros).
-  - Na primeira inicialização em sistemas Arch R (sem `settings.cfg` prévio), ativa automaticamente o tema **Oceano Profundo**, mantendo total liberdade para o usuário escolher e salvar qualquer outro tema depois.
-- **Compatibilidade Técnica com Arch R (`ports/KPlayer.sh`, `source/kplayer.c`, `source/storage.h`, `source/music_browser.h`, `source/file_manager.h`, `source/bg_miniplayer.h`):**
-  - Descoberta automática do PortMaster em `/storage/roms/ports/PortMaster`, carregamento de `mod_ArchR.txt`, camada `/usr/lib/compat` no `LD_LIBRARY_PATH` e resolução dinâmica de `VLC_PLUGIN_PATH` (`/usr/lib/vlc/plugins` no Arch Linux ARM vs `/usr/lib/aarch64-linux-gnu/vlc/plugins` no Debian/dArkOS).
-  - Saída de áudio do motor libVLC dinâmica (`pulse` via PipeWire/`pipewire-pulse` no Arch R com fallback seguro para `alsa`), preservando `SDL_VIDEODRIVER=wayland` e limpeza de saída segura sob Sway/Wayland.
-  - Suporte nativo ao armazenamento `/storage/roms` (músicas, vídeos, ports, PdfCraft, diagnóstico de disco e atalhos rápidos do Gerenciador de Arquivos) e reconhecimento de `archr-launcher` no daemon do Mini-Player (`ports/kplayer/system_inject.py` e `ports/kplayer/bg_audio.py`).
-
-## v2.2.0 — 6 Idiomas (PT-BR, EN, ES, RU, FR, DE), Correções Regionais & IPTV-Org Multi-Idiomas
-
-- **Suporte Completo a 6 Idiomas (`source/i18n.h`, `source/onboarding.h`, `source/kplayer.c`, `src/i18n.ts`, `src/App.tsx`, `src/components/OptionsMenu.tsx`):**
-  - Adicionados os idiomas **Русский (Russo)**, **Français (Francês)** e **Deutsch (Alemão)** completos no app nativo R36S e na Preview Web, com seletor 2×3 na tela inicial e menu dedicado nas Opções.
-  - Revisão completa e correções de tradução em **English (Inglês)** e **Español (Espanhol)** em telas de navegação, Placar ao Vivo, Rádio, IPTV, Opções e Termos de Uso.
-- **Adaptação Automática do Idioma para a sua Região (`source/i18n.h`, `source/radio.h`, `source/iptv.h`, `ports/kplayer/iptv_fetch.py`, `server.ts`, `src/i18n.ts`):**
-  - Detecção automática do idioma inicial de acordo com a região do navegador/sistema (`navigator.languages` na Web e `LC_ALL`/`LANG` no R36S na primeira abertura), mantendo escolha manual salva.
-  - **Rádio Online regional:** a primeira aba adapta país e estações ao idioma ativo (`Brasil`, `USA`, `España`, `Россия`, `France`, `Deutschland`).
-  - **IPTV-Org (`index.m3u`) multi-idiomas + Brasil (Saimo):** prioriza os canais no idioma da sua região no topo da lista de `Idiomas de TV`, mantendo todos os idiomas de TV suportados e a lista brasileira **Saimo** preservada na categoria Brasil.
-
-## v2.1.9 — Smart Life QR Code (Região US) no Próprio App & Correção Definitiva do Mini-Player (`L3 + R3`)
-
-- **Casa Smart Exclusiva por QR Code Smart Life — Região US (`source/tuya.h`, `ports/kplayer/tuya_ctl.py`, `src/components/SmartHomeScreen.tsx`, `server.ts`):**
-  - Removido completamente todo o código legado de API Tuya Cloud OpenAPI (`TUYA_CLIENT_ID`/`SECRET`/`UID`), `tuya.cfg`, descoberta UDP 6666/6667, TCP 6668 e cadastro manual por IP/LAN.
-  - Login oficial **somente por QR Code do Smart Life** fixado na **região US (`apigw.tuyaus.com`)**, com o **Código do Usuário** digitado diretamente dentro do app (teclado virtual nativo no R36S e campo integrado na Preview Web) e salvo automaticamente em `tuya_user.txt` (`0600`).
-  - Corrigida a derivação de chave AES-128-GCM / HMAC-SHA256 (`tuya_sharing_secret`), cabeçalhos `GET` sem `Content-Type`, renovação automática de token expirado e fallback `/v1.0/m/life/ha/access/devices` para listar todos os dispositivos da conta após o login.
-- **Correção Definitiva do Mini-Player Nativo (`L3 + R3`) no R36S (`source/kp_overlay.c`, `source/bg_miniplayer.h`, `source/onboarding.h`, `source/kplayer.c`, `ports/kplayer/bg_audio.py`, `ports/kplayer/system_inject.py`, `ports/kplayer/updater.py`):**
-  - **Áudio restaurado com o motor estável da v2.1.7:** removido `--aout=alsa,pulse,any` (que fazia a libVLC 3.x cair em `adummy` mudo) em favor de `--aout=pulse` / `--aout=alsa` direto com fallback automático para `alsa`, `ipc_key_add_uid false` no `dmix` (evitando erro `EBUSY` entre `root` e `ark`), detecção correta de PulseAudio/PipeWire sob `sudo` e queda condicional de privilégios apenas quando há servidor Pulse/PipeWire.
-  - **Aviso Experimental Obrigatório antes de abrir/injetar:** alerta explícito informando que o recurso está em teste, pode causar erros no aparelho e que quem não puder fazer backup do SD não deve prosseguir (uso por conta e risco).
-  - **Reinicialização Automática ao Injetar e ao Desativar:** ao confirmar a injeção do Mini-Player no sistema inteiro, o R36S reinicia automaticamente para já iniciar com o Mini-Player ativo; ao desativar, reinicia novamente para restaurar o sistema limpo.
-  - Mini-Player não fecha mais quando a fila tem 0 faixas (busca automática em `/roms/bgmusic`, `/roms/music`, `/roms/musicas`, `/roms/midias` e SD2), lê `SDL_GAMECONTROLLERCONFIG_FILE`/`gamecontrollerdb.txt` e mantém `/usr/local/lib/libkp_overlay.so` sempre sincronizado.
-
-## v2.1.8 — Casa Smart (Tuya / Smart Life QR Code), Notícias & Placar Unificados, IPTV +18 & Players Aprimorados
-
-- **Nova Utilidade Casa Smart — Tuya Smart / Smart Life (`source/tuya.h`, `ports/kplayer/tuya_ctl.py`, `src/components/SmartHomeScreen.tsx`, `server.ts`):**
-  - Login oficial via **QR Code** com o **Código do Usuário** do app Smart Life / Tuya Smart (`Conta e Segurança → Código do Usuário`), exibindo QR Code ISO-18004 escaneável e polling automático de confirmação (tokens armazenados apenas no servidor/console com permissão `0600`).
-  - Descoberta local via Wi-Fi LAN (`UDP 6666/6667`) + suporte a Tuya Cloud OpenAPI v2.0 e controle completo de dispositivos (ligar/desligar, brilho, temperatura de cor, cores RGB, temperatura alvo do ar-condicionado, canais individuais e timer de desligamento).
-- **Notícias & Placar da Bola Unificados (`source/news.h`, `source/football.h`, `src/components/NewsScreen.tsx`, `src/components/PlacarDaBolaScreen.tsx`):**
-  - Unificados em um único acesso no menu principal (`Notícias & Placar`), alternando instantaneamente entre manchetes e placar ao vivo com **`L1`/`R1`**, abrindo espaço no grid principal para a nova utilidade **Casa Smart**.
-- **Seção +18 nas Opções do IPTV com PornHub & XVideos (`ports/kplayer/iptv_fetch.py`, `source/iptv.h`, `src/components/IptvScreen.tsx`):**
-  - Movida exclusivamente para as **Opções do IPTV** (fora das Opções Gerais), com aviso prévio + PIN de 4 direções no gamepad e seletor dedicado entre **PornHub** e **XVideos**.
-- **Mini-Player (`L3 + R3`) Estabilizado & Players de Vídeo Aprimorados (`source/kp_overlay.c`, `source/bg_miniplayer.h`, `source/kplayer.c`, `src/components/VideoPlayer.tsx`):**
-  - Eliminados piscadas e conflitos com o EmulationStation preservando o áudio contínuo no player, além de barra de controles rápida, loop A-B, bloqueio de tela, velocidade, zoom, histórico de exibição, favoritos no topo, Transferência Wi-Fi por QR Code, Playlists `.m3u` e Diagnóstico do sistema.
-
-## v2.1.7 — Mini-Player Nativo nos Ports & Injeção no Sistema Inteiro do R36S (`L3 + R3`)
-
-- **Mini-Player KPlayer Nativo Sempre Disponível nos Ports (`source/file_manager.h`, `source/kplayer.c`, `ports/kplayer/bg_audio.py`):**
-  - Ao abrir qualquer script `.sh` ou executável pelo **Gerenciador de Arquivos (`Arquivos`)**, escolha diretamente entre **`Executar com Mini-Player KPlayer (L3 + R3)`** (opção padrão, sempre pronta) ou **`Executar sem Mini-Player (padrão)`** (define `KPLAYER_DISABLE_OVERLAY=1` e executa limpo sem o Mini-Player), mantendo **`Abrir no Editor de Texto`** para scripts `.sh`.
-- **Injeção Persistente no Sistema Inteiro (`SELECT → Opções → Mini-Player no Sistema Inteiro`, `ports/kplayer/system_inject.py`, `source/kp_overlay.c`, `source/bg_miniplayer.h`):**
-  - Novo script seguro e 100% reversível **`system_inject.py`** controlado exclusivamente pelas opções do KPlayer:
-    - Desativa a música de fundo do EmulationStation com backup prévio (`es_settings.cfg`, serviços BGM e silenciamento de áudio do ES), sem jamais alterar `gamelist.xml`.
-    - Instala `libkp_overlay.so` (validado ELF e seguro para boot/preload) em `/usr/local/lib/libkp_overlay.so` + `/etc/ld.so.preload` + `/etc/profile.d/kplayer-miniplayer.sh` e serviço persistente `kplayer-miniplayer.service` (com fallback em `/etc/rc.local`), mantendo o Mini-Player KPlayer nativo no console inteiro mesmo após reiniciar o R36S.
-    - Coordena automaticamente com a interface principal do KPlayer via `/dev/shm/kplayer-main.lock` e sincroniza a playlist/tema ao sair.
-    - Só pode ser desativado dentro do próprio **KPlayer → `SELECT → Opções → Mini-Player no Sistema Inteiro`**, removendo completamente a injeção e restaurando a música original do EmulationStation.
-- **Preview Web Atualizada para v2.1.7 (`src/App.tsx`, `src/components/FileManagerScreen.tsx`, `src/components/OptionsMenu.tsx`, `src/components/GameTrainerOverlay.tsx`, `server.ts`):**
-  - Escolha direta com/sem Mini-Player no Gerenciador de Arquivos, opção **`Mini-Player no Sistema Inteiro`** integrada a `/api/system-miniplayer` e demonstração interativa alternando entre **Port / Jogo** e **EmulationStation (Sistema Injetado)**.
-
-## v2.1.6 — Mini-Player Visual KPlayer no Jogo (`L3 + R3`) & Fluxo Estável de Áudio em Jogos
-
-- **Mini-Player no Jogo (`L3 + R3`) Redesenhado com a Identidade Visual do KPlayer (`source/kp_overlay_shared.h`):**
-  - Visual fiel ao KPlayer: painel arredondado com gradiente escuro tingido pelo tema ativo, linha superior de destaque, emblema de disco de vinil **`K`**, cabeçalho **`K PLAYER · MINI-PLAYER`**, card arredondado **`TOCANDO AGORA`** com mini-equalizador animado e 5 cards de ação com borda e barra lateral de foco na cor do tema (`TOCAR / PAUSAR`, `PRÓXIMA MÚSICA/RÁDIO`, `VOLTAR MÚSICA/RÁDIO`, `VOLUME DO ÁUDIO`, `OCULTAR MENU`).
-- **Fluxo Estável de Áudio em Jogos Restaurado (`source/kplayer.c`, `ports/KPlayer.sh`, `ports/kplayer/bg_audio.py`, `source/bg_miniplayer.h`):**
-  - Ative em **`SELECT → Opções → Áudio em jogos (Teste prévio)`** e abra seus jogos ou scripts `.sh` diretamente pelo **Gerenciador de Arquivos (`Arquivos`)** com sua música ou rádio online tocando em segundo plano (`./kplayer --bg-audio` + `libkp_overlay.so` via código de saída `43`).
-  - Ao fechar o jogo, o áudio em segundo plano encerra limpo e o KPlayer retorna automaticamente.
-  - **Demonstração Interativa na Preview Web (`Demo Mini-Player (L3+R3)`):** Exibe o novo Mini-Player visual KPlayer diretamente sobre o jogo em execução com botões virtuais `L3`/`R3`.
-
-## v2.1.5 — Mini-Player Flutuante (`L3 + R3`) & Preview Interativo
-
-- **Novo Combo de Ativação (`L3 + R3`) e Menu em 5 Ações (`source/bg_miniplayer.h`, `source/kp_overlay.c`):**
-  - Clique nos dois analógicos ao mesmo tempo (`leftstick` + `rightstick` via `SDL_GAMECONTROLLERCONFIG` ou `BTN_THUMBL` + `BTN_THUMBR` via `EVIOCGKEY`, além de `F8` no teclado) para abrir ou ocultar o Mini-Player sobre jogos KMS/DRM, OpenGL ES 2.0 ou SDL2 sem interferir nos controles da partida.
-  - Navegação completa: **`↑`/`↓`** move o cursor entre as 5 ações, **`←`/`→`** ajusta o volume (`10%–100%`) ou troca faixa, **`B`/`START`** confirma, **`R2`/`L2`** troca de faixa instantaneamente de qualquer linha e **`A`** ou **`L3 + R3`** oculta o menu.
-  - Demonstração interativa na Preview Web com botões virtuais `L3`/`R3`.
-
-## v2.1.4 — Base Estável R36S: Mini-Player no Jogo (`SELECT + R2`), Áudio em Jogos & Leitor de PDF Compatível com PdfCraft R36S
-
-- **Mini-Player no Jogo Aprimorado (`libkp_overlay.so` + `EVIOCGKEY`):**
-  - **Overlay Real Sobre Jogos KMS/DRM, OpenGL ES 2.0 e SDL2 (`source/kp_overlay.c` → `ports/kplayer/libkp_overlay.so`):** Preload ultraleve sem dependências extras que intercepta `SDL_RenderPresent`, `SDL_GL_SwapWindow` e `eglSwapBuffers` com preservação completa de estado GLES2/SDL2 (com fallback automático para `/dev/fb0`).
-  - **Controles R36S Imunes ao `gptokeyb` (`source/bg_miniplayer.h`):** Leitura direta do estado de hardware via `EVIOCGKEY`/`EVIOCGABS` + mapeamento exato por `SDL_GAMECONTROLLERCONFIG` e `EVIOCGBIT` (`odroidgo3_joypad` / `GO-Super Gamepad`), reconexão automática e debounce anti-repique.
-  - **Fila Completa de Músicas (`source/kplayer.c`):** Carrega automaticamente todas as músicas da pasta e da biblioteca em cache para que `R2` (próxima), `L2` (anterior) e avanço automático funcionem em toda a playlist.
-- **Leitor de PDF Compatível com `PdfCraft R36S` (`kaiaum01/PdfReader-R36s`):** Suporte nativo a `.pdf` no Gerenciador de Arquivos com protocolo `serve` JSON IPC (`pdfcraft-core.aarch64`), integração com `PdfCraft.sh`, PDFs com senha, zoom (`X`), páginas (`L1`/`R1`) e modo texto (`Y`).
-- **Base Completa Mantida:** Músicas e Vídeos com `.LRC` e 10 visualizadores, Gerenciador de Arquivos completo (raiz `/`, 7-Zip oficial ARM64 com senha, Editor de Texto, execução `.sh`/ELF, playlists `.m3u8` e rádios), Rádio Online, IPTV, Notícias, Placar da Bola, Clima Open-Meteo, 14 Temas, Sons das Teclas e Auto-Update R36S.
+- **Arquitetura Nativa para Arch R (`ports/KPlayer.sh`, `ports/KPlayer (Beta).sh`, `source/kplayer.c`, `source/kp_overlay.c`):**
+  - Remoção completa de todas as dependências, caminhos e injeções legadas do dArkOS / Debian / EmulationStation / `/etc/ld.so.preload` / `oga_events`.
+  - Suporte nativo ao Wayland (`sway`) via `SDL_VIDEODRIVER=wayland` quando `WAYLAND_DISPLAY` está definido (sem forçar `kmsdrm`) e escala adaptativa para `640×480` (R36S), `720×720` (R36 Plus) e `1024×768` (RG43V PRO).
+  - Descoberta do PortMaster em `/storage/roms/ports/PortMaster` com suporte a `mod_ArchR.txt` e áudio dinâmico PipeWire / PulseAudio / ALSA.
+- **libVLC Autocontido no Port (`$GAMEDIR/lib/vlc/plugins`):**
+  - Prioriza os plugins locais empacotados junto ao port (`VLC_PLUGIN_PATH="$GAMEDIR/lib/vlc/plugins"` e `VLC_DATA_PATH="$GAMEDIR/share/vlc"`), com fallback apenas para `/usr/lib/vlc/plugins`.
+- **Respeito Total ao Sistema Arch R (`/etc` e `/usr` intocados):**
+  - Removida toda escrita em `/etc/ld.so.preload`, serviços systemd globais e arquivos de sistema do host.
+  - Mini-Player (`L3 + R3`) preservado de forma limpa nos ports lançados pelo Gerenciador de Arquivos (`./kplayer --bg-audio` + `libkp_overlay.so`), com alternância em **`SELECT → Opções → Mini-Player nos ports (L3+R3)`**.
+- **Pastas de Mídia, Modo Distro e Atualizador Desligável (`source/music_browser.h`, `source/iptv.h`, `source/updater.h`, `tools/package_release.py`):**
+  - Leitura nativa de `/roms/music` e `/roms/mplayer` além de `/roms(2)/bgmusic`, `/roms(2)/videos` e `/storage/roms/*`.
+  - Suporte a `-DKPLAYER_DISTRO_EDITION` e `--distro` (`KPlayer-v0.0.1-ArchR-Distro.zip`) para imagens do sistema sem catálogos prontos de IPTV, mantendo IPTV do Usuário e Radio-Browser.
+  - Suporte a `KPLAYER_DISABLE_UPDATER=1` e ao arquivo marcador `kplayer/packaged`, exibindo `"Atualizado pelo sistema"` no menu de atualizações.
+- **Tema Automático & Recursos Preservados (`source/themes.h`, `source/onboarding.h`):**
+  - Ativação automática do tema **Oceano Profundo** na primeira inicialização (com troca livre entre todos os 18 temas), 6 idiomas com adaptação regional, 10 visualizadores WMP, Rádio Online, IPTV + EPG, Notícias & Placar, Clima Open-Meteo, Casa Smart (Smart Life QR Code US), Leitor de PDF (`PdfCraft`), Editor de Texto, 7-Zip (`7zzs`) e Transferência Wi-Fi.

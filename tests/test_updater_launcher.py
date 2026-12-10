@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests verifying stable KPlayer.sh launcher restoration, v2.1.7 native port handoff + system injector, and never touching gamelist.xml."""
+"""Tests verifying stable KPlayer.sh launcher restoration, v0.0.1 Arch R native port handoff + system guard, and never touching gamelist.xml."""
 from pathlib import Path
 import importlib.util
 import tempfile
@@ -13,14 +13,13 @@ SPEC.loader.exec_module(updater)
 
 
 class UpdaterLauncherTest(unittest.TestCase):
-    def test_kplayer_sh_supports_v217_bg_audio_handoff_and_system_inject(self) -> None:
+    def test_kplayer_sh_supports_bg_audio_handoff_and_archr_guard(self) -> None:
         sh = (BASE / "ports/KPlayer.sh").read_text(encoding="utf-8")
         self.assertIn(f'KPLAYER_VERSION="{updater.CURRENT_FALLBACK}"', sh)
         self.assertIn('"$result" -eq 43', sh)
         self.assertNotIn('"$result" -eq 44', sh)
         self.assertIn("bg_audio.py", sh)
         self.assertIn("pdf_ops.py", sh)
-        self.assertIn("system_inject.py", sh)
         self.assertIn('KPLAYER_DISABLE_OVERLAY="1"', sh)
         self.assertIn("/dev/shm/kplayer-main.lock", sh)
         self.assertTrue((BASE / "ports/kplayer/bg_audio.py").is_file())
@@ -31,22 +30,22 @@ class UpdaterLauncherTest(unittest.TestCase):
         self.assertNotIn("kplayer/tuya.cfg", updater.PRESERVE_PREFIXES)
         self.assertNotIn("kplayer/tuya_devices.json", updater.PRESERVE_PREFIXES)
 
-    def test_restores_stable_kplayer_sh_cleans_broken_v208_and_never_touches_xml(self) -> None:
+    def test_restores_stable_kplayer_sh_cleans_versioned_leftovers_and_never_touches_xml(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             ports = Path(tmp) / "ports"
             gamedir = ports / "kplayer"
             gamedir.mkdir(parents=True)
 
-            # Simulate a broken v2.0.8 installation where KPlayer.sh was replaced by KPlayer v2.0.8.sh
-            broken_sh = ports / "KPlayer v2.0.8.sh"
+            # Simulate an old versioned launcher left alongside KPlayer.sh
+            broken_sh = ports / "KPlayer v0.0.0.sh"
             broken_sh.write_text(
-                '#!/bin/bash\n# KPlayer v2.0.8 - dArkOS\nKPLAYER_VERSION="2.0.8"\necho old\n',
+                '#!/bin/bash\n# KPlayer v0.0.0 - Legacy\nKPLAYER_VERSION="0.0.0"\necho old\n',
                 encoding="utf-8",
             )
-            # Bundled fresh template from the v2.1.7 update package
+            # Bundled fresh template from the v0.0.1 Arch R package
             tmpl = gamedir / "KPlayer.sh.tmpl"
             tmpl.write_text(
-                '#!/bin/bash\n# KPlayer v2.1.7 - dArkOS / Debian 13 ARM64 / PortMaster\nKPLAYER_VERSION="2.1.7"\nexec bash "$script_dir/KPlayer.sh"\n',
+                '#!/bin/bash\n# KPlayer ARCH R v0.0.1 - Arch R / Wayland / PipeWire / PortMaster\nKPLAYER_VERSION="0.0.1"\nexec bash "$script_dir/KPlayer.sh"\n',
                 encoding="utf-8",
             )
 
@@ -54,7 +53,7 @@ class UpdaterLauncherTest(unittest.TestCase):
             gamelist = ports / "gamelist.xml"
             gamelist.write_text(existing_xml, encoding="utf-8")
 
-            res = updater.ensure_stable_launcher(ports, gamedir, "2.1.7")
+            res = updater.ensure_stable_launcher(ports, gamedir, "0.0.1")
             self.assertIsNotNone(res)
 
             stable_sh = ports / "KPlayer.sh"
@@ -62,8 +61,8 @@ class UpdaterLauncherTest(unittest.TestCase):
             self.assertFalse(broken_sh.exists())
 
             sh_text = stable_sh.read_text(encoding="utf-8")
-            self.assertIn('KPLAYER_VERSION="2.1.7"', sh_text)
-            self.assertIn("# KPlayer v2.1.7", sh_text)
+            self.assertIn('KPLAYER_VERSION="0.0.1"', sh_text)
+            self.assertIn("# KPlayer ARCH R v0.0.1", sh_text)
             self.assertIn('exec bash "$script_dir/KPlayer.sh"', sh_text)
 
             # Confirm gamelist.xml is 100% untouched byte-for-byte
@@ -80,33 +79,33 @@ class UpdaterLauncherTest(unittest.TestCase):
             ports = Path(tmp) / "ports"
             gamedir = ports / "kplayer"
             gamedir.mkdir(parents=True)
-            (gamedir / "installed-version.txt").write_text("2.1.7\n", encoding="utf-8")
+            (gamedir / "installed-version.txt").write_text("0.0.1\n", encoding="utf-8")
             (gamedir / "favorites.txt").write_text("fav-track\n", encoding="utf-8")
             (gamedir / "news.cfg").write_text("api_key=local-test\n", encoding="utf-8")
 
             buf = io.BytesIO()
             with zipfile.ZipFile(buf, "w") as zf:
-                zf.writestr("KPlayer.sh", '#!/bin/bash\n# KPlayer v2.1.7\nKPLAYER_VERSION="2.1.7"\n')
-                zf.writestr("kplayer/changelog.txt", "KPlayer v2.1.7 test\n")
+                zf.writestr("KPlayer.sh", '#!/bin/bash\n# KPlayer ARCH R v0.0.1\nKPLAYER_VERSION="0.0.1"\n')
+                zf.writestr("kplayer/changelog.txt", "KPlayer ARCH R v0.0.1 test\n")
                 zf.writestr("kplayer/favorites.txt", "SHOULD-NOT-OVERWRITE\n")
                 zf.writestr("kplayer/news.cfg", "SHOULD-NOT-OVERWRITE\n")
             zip_bytes = buf.getvalue()
             zip_sha = hashlib.sha256(zip_bytes).hexdigest()
 
             fake_info = {
-                "currentVersion": "2.1.7",
-                "latestVersion": "2.1.7",
-                "nextExpectedVersion": "2.1.8",
+                "currentVersion": "0.0.1",
+                "latestVersion": "0.0.1",
+                "nextExpectedVersion": "0.0.2",
                 "updateAvailable": False,
-                "repository": "kaiaum01/KPlayer",
+                "repository": "Douglas1590/KPlayer-ARCH-R-",
                 "branch": "main",
                 "source": "github",
                 "error": "",
                 "notes": ["Reinstall test"],
                 "r36s": {
-                    "filename": "KPlayer-v2.1.7-R36S.zip",
-                    "path": "updates/v2.1.7/KPlayer-v2.1.7-R36S.zip",
-                    "url": "https://raw.githubusercontent.com/kaiaum01/KPlayer/main/updates/v2.1.7/KPlayer-v2.1.7-R36S.zip",
+                    "filename": "KPlayer-v0.0.1-ArchR.zip",
+                    "path": "updates/v0.0.1/KPlayer-v0.0.1-ArchR.zip",
+                    "url": "https://raw.githubusercontent.com/Douglas1590/KPlayer-ARCH-R-/main/updates/v0.0.1/KPlayer-v0.0.1-ArchR.zip",
                     "sha256": zip_sha,
                 },
             }
@@ -132,7 +131,7 @@ class UpdaterLauncherTest(unittest.TestCase):
                 with mock.patch.object(updater, "urlopen_with_retry", return_value=_FakeResp(zip_bytes)):
                     rc_force = updater.apply_update(gamedir, force=True)
                 self.assertEqual(rc_force, 42)
-                self.assertEqual((gamedir / "changelog.txt").read_text(encoding="utf-8"), "KPlayer v2.1.7 test\n")
+                self.assertEqual((gamedir / "changelog.txt").read_text(encoding="utf-8"), "KPlayer ARCH R v0.0.1 test\n")
                 self.assertEqual((gamedir / "favorites.txt").read_text(encoding="utf-8"), "fav-track\n")
                 self.assertEqual((gamedir / "news.cfg").read_text(encoding="utf-8"), "api_key=local-test\n")
 
@@ -151,11 +150,10 @@ class UpdaterLauncherTest(unittest.TestCase):
         self.assertIn("libamem_plugin.so", sh)
 
         sys_inj = (BASE / "ports/kplayer/system_inject.py").read_text(encoding="utf-8")
-        self.assertIn("/storage/roms/ports/PortMaster", sys_inj)
         self.assertIn("archr-launcher", sys_inj)
-        self.assertIn("/usr/lib/vlc/plugins", sys_inj)
-        self.assertIn("/usr/lib/compat", sys_inj)
-        self.assertIn("/var/run/0-runtime-dir/pulse/native", sys_inj)
+        self.assertIn("/etc/ld.so.preload", sys_inj)
+        self.assertIn("install_system_miniplayer", sys_inj)
+        self.assertIn("bg_audio.py", sys_inj)
 
         vlc_sh = (BASE / "tools/build_libvlc_arm64.sh").read_text(encoding="utf-8")
         self.assertIn("libvmem_plugin.so", vlc_sh)
@@ -179,12 +177,12 @@ class UpdaterLauncherTest(unittest.TestCase):
         beta_sh = (BASE / "ports/KPlayer (Beta).sh").read_text(encoding="utf-8")
         self.assertIn('export SDL_VIDEODRIVER="wayland"', beta_sh)
         self.assertIn("VLC_DATA_PATH", beta_sh)
-        self.assertIn("IS_ARCHR", beta_sh)
+        self.assertIn('export KPLAYER_CFW="archr"', beta_sh)
 
         with tempfile.TemporaryDirectory() as tmp:
             gamedir = Path(tmp) / "kplayer"
             gamedir.mkdir(parents=True)
-            (gamedir / "installed-version.txt").write_text("2.2.1\n", encoding="utf-8")
+            (gamedir / "installed-version.txt").write_text("0.0.1\n", encoding="utf-8")
 
             with mock.patch.dict("os.environ", {"KPLAYER_DISABLE_UPDATER": "1"}, clear=False):
                 self.assertTrue(updater.is_updater_disabled(gamedir))

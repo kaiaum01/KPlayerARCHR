@@ -1,6 +1,6 @@
 #!/bin/bash
 # Cross-compiles patched libvlc.so.5, libvlccore.so.9, and self-contained core VLC 3.0.23 plugins
-# for ARM64 R36S (dArkOS / Arch R). Never bundles GPU/Wayland/X11/EGL/GLES/GBM/Vulkan libs.
+# for ARM64 Arch R (R36S / R36 Plus / RG43V PRO). Never bundles GPU/Wayland/X11/EGL/GLES/GBM/Vulkan libs.
 set -euo pipefail
 
 base="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
