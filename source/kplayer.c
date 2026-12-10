@@ -139,87 +139,9 @@ static void refresh_device_display(void) {
 }
 static libvlc_instance_t *engine;
 static libvlc_media_player_t *player;
-/* Optional SDL2 audio output bridge for libVLC amem (Arch R PipeWire fallback) */
-static pthread_mutex_t kp_amem_mutex = PTHREAD_MUTEX_INITIALIZER;
-static SDL_AudioDeviceID kp_amem_dev = 0;
-static bool kp_amem_active = false;
-static bool kp_amem_subsys_tried = false;
-
-static void kp_amem_open_locked(void) {
-  if (kp_amem_dev != 0) return;
-  if (!SDL_InitSubSystem || !SDL_OpenAudioDevice || !SDL_QueueAudio ||
-      !SDL_PauseAudioDevice || !SDL_CloseAudioDevice)
-    return;
-  if (!kp_amem_subsys_tried) {
-    kp_amem_subsys_tried = true;
-    (void)SDL_InitSubSystem(SDL_INIT_AUDIO);
-  }
-  SDL_AudioSpec want, have;
-  memset(&want, 0, sizeof(want));
-  want.freq = 44100;
-  want.format = AUDIO_S16SYS;
-  want.channels = 2;
-  want.samples = 1024;
-  kp_amem_dev = SDL_OpenAudioDevice(NULL, 0, &want, &have, 0);
-  if (kp_amem_dev != 0)
-    SDL_PauseAudioDevice(kp_amem_dev, 0);
-}
-
-static void kp_amem_play(void *data, const void *samples, unsigned count, int64_t pts) {
-  (void)data;
-  (void)pts;
-  if (!samples || count == 0) return;
-  pthread_mutex_lock(&kp_amem_mutex);
-  kp_amem_open_locked();
-  if (kp_amem_dev != 0 && SDL_QueueAudio) {
-    Uint32 bytes = (Uint32)(count * 2u * sizeof(int16_t));
-    (void)SDL_QueueAudio(kp_amem_dev, samples, bytes);
-  }
-  pthread_mutex_unlock(&kp_amem_mutex);
-}
-
-static void kp_amem_pause(void *data, int64_t pts) {
-  (void)data;
-  (void)pts;
-  pthread_mutex_lock(&kp_amem_mutex);
-  if (kp_amem_dev != 0 && SDL_PauseAudioDevice)
-    SDL_PauseAudioDevice(kp_amem_dev, 1);
-  pthread_mutex_unlock(&kp_amem_mutex);
-}
-
-static void kp_amem_resume(void *data, int64_t pts) {
-  (void)data;
-  (void)pts;
-  pthread_mutex_lock(&kp_amem_mutex);
-  if (kp_amem_dev != 0 && SDL_PauseAudioDevice)
-    SDL_PauseAudioDevice(kp_amem_dev, 0);
-  pthread_mutex_unlock(&kp_amem_mutex);
-}
-
-static void kp_amem_flush(void *data, int64_t pts) {
-  (void)data;
-  (void)pts;
-  pthread_mutex_lock(&kp_amem_mutex);
-  if (kp_amem_dev != 0 && SDL_ClearQueuedAudio)
-    SDL_ClearQueuedAudio(kp_amem_dev);
-  pthread_mutex_unlock(&kp_amem_mutex);
-}
-
-static void kp_amem_drain(void *data) {
-  (void)data;
-}
-
-static void kp_amem_shutdown(void) {
-  pthread_mutex_lock(&kp_amem_mutex);
-  if (kp_amem_dev != 0) {
-    if (SDL_PauseAudioDevice) SDL_PauseAudioDevice(kp_amem_dev, 1);
-    if (SDL_ClearQueuedAudio) SDL_ClearQueuedAudio(kp_amem_dev);
-    if (SDL_CloseAudioDevice) SDL_CloseAudioDevice(kp_amem_dev);
-    kp_amem_dev = 0;
-  }
-  kp_amem_active = false;
-  pthread_mutex_unlock(&kp_amem_mutex);
-}
+static uint32_t kp_audio_start_tick = 0;
+static bool kp_audio_ff_checked = false;
+#include "pcm_audio.h"
 static volatile sig_atomic_t running = 1;
 static unsigned char *fontdata;
 static stbtt_fontinfo font;
@@ -541,7 +463,6 @@ static bool playlist_file(const char *s) {
 }
 static bool home_layout_inverted = false;
 static bool bg_audio_preview = false;
-static bool adult_section_unlocked = false;
 static bool tutorial_done = false;
 static bool tutorial_from_options = false;
 static char seen_version[32] = "";
@@ -980,10 +901,13 @@ static void stop_media(void) {
   playing_radio = false;
   playing_iptv = false;
   playing_news_video = false;
+  kp_audio_start_tick = 0;
+  kp_audio_ff_checked = false;
+  kp_ffmpeg_stop();
   if (player)
     libvlc_media_player_stop(player);
-  if (kp_amem_active)
-    kp_amem_flush(NULL, 0);
+  kp_amem_release_device();
+  kp_amem_reset_counters();
   pthread_mutex_lock(&video.mutex);
   video.ready = false;
   pthread_mutex_unlock(&video.mutex);
@@ -1019,29 +943,23 @@ static void video_show_toast(const char *msg) {
 static void play_path(const char *path) {
   radio_cancel_retries();
   resume_pending_ms = -1;
-  if (!engine || !player) {
-    notify(tr("Motor de mídia indisponível neste sistema"));
-    return;
-  }
   char saved[PATH_MAX];
   snprintf(saved, sizeof(saved), "%s", path);
-  libvlc_media_t *m = libvlc_media_new_path(engine, saved);
-  if (!m) {
-    notify(tr("Não foi possível abrir a mídia"));
-    return;
-  }
-  stop_media();
-  sfx_release_device();
-  snprintf(current_path, sizeof(current_path), "%s", saved);
   const char *name = strrchr(saved, '/');
   name = name ? name + 1 : saved;
+  bool is_aud = audio_file(name);
+
+  stop_media();
+  sfx_release_device();
+
+  snprintf(current_path, sizeof(current_path), "%s", saved);
   snprintf(media_name, sizeof(media_name), "%.511s", name);
   snprintf(title, sizeof(title), "%.511s", name);
   char *dot = strrchr(title, '.');
   if (dot)
     *dot = 0;
   artist[0] = album[0] = 0;
-  playing_audio = audio_file(name);
+  playing_audio = is_aud;
   media_sample_rate = media_channels = media_bitrate_kbps = 0;
   media_ui_read_file_info(saved);
   load_lyrics(saved);
@@ -1049,13 +967,47 @@ static void play_path(const char *path) {
   apply_local_metadata(saved);
   plain_scroll = 0;
   queue_selected = queue_index;
+
+  if (!engine || !player) {
+    if (is_aud && kp_ffmpeg_start(saved, 0)) {
+      active = true;
+      mode = 4;
+      osd_until = SDL_GetTicks() + 3500;
+      show_osd = true;
+      return;
+    }
+    notify(tr("Motor de mídia indisponível neste sistema"));
+    return;
+  }
+
+  libvlc_media_t *m = libvlc_media_new_path(engine, saved);
+  if (!m) {
+    if (is_aud && kp_ffmpeg_start(saved, 0)) {
+      active = true;
+      mode = 4;
+      osd_until = SDL_GetTicks() + 3500;
+      show_osd = true;
+      return;
+    }
+    notify(tr("Não foi possível abrir a mídia"));
+    return;
+  }
   libvlc_media_player_set_media(player, m);
   libvlc_media_release(m);
   if (libvlc_media_player_play(player) < 0) {
+    if (is_aud && kp_ffmpeg_start(saved, 0)) {
+      active = true;
+      mode = 4;
+      osd_until = SDL_GetTicks() + 3500;
+      show_osd = true;
+      return;
+    }
     notify(tr("Falha ao iniciar. Consulte log.txt"));
     return;
   }
   active = true;
+  kp_audio_start_tick = SDL_GetTicks();
+  kp_audio_ff_checked = false;
   meta_pending = true;
   meta_deadline = SDL_GetTicks() + 8000;
   meta_next = 0;
@@ -1230,6 +1182,7 @@ static const KpTheme themes[] = {
   {"Meia-noite Neon",  {11,11,26,255},   {19,19,42,255},   {31,31,66,255},   {242,248,255,255}, {166,178,214,255}, {45,212,191,255},  {122,134,172,255}, KP_STYLE_ORIGINAL, {11,11,26,255}},
   {"Retrô Game Boy",   {155,188,15,255}, {139,172,15,255}, {122,156,16,255}, {15,56,15,255},    {40,86,36,255},    {15,56,15,255},    {48,98,48,255},    KP_STYLE_ORIGINAL, {155,188,15,255}},
   {"Oceano Profundo",  {7,19,32,255},    {12,31,52,255},   {20,46,74,255},   {240,249,255,255}, {158,192,220,255}, {56,189,248,255},  {114,150,180,255}, KP_STYLE_ORIGINAL, {7,19,32,255}},
+  {"Arch R",           {11,15,20,255},   {17,22,28,255},   {28,34,43,255},   {240,244,248,255}, {154,167,184,255}, {30,137,255,255},  {107,120,138,255}, KP_STYLE_ORIGINAL, {255,255,255,255}},
   /* 4 secret redesigned UI themes (unlocked via UP, UP, DOWN, DOWN, L1, R1)
    * Exact palettes from public/kplayer-ui-previews.html */
   {"Console Blade",    {12,14,19,255},   {21,25,34,255},   {28,33,45,255},   {244,246,250,255}, {143,153,173,255}, {29,185,84,255},   {100,110,130,255}, KP_STYLE_BLADE,    {5,17,9,255}},
@@ -1238,8 +1191,9 @@ static const KpTheme themes[] = {
   {"Cinema Glass",     {8,8,12,255},     {20,20,28,255},   {32,32,44,255},   {248,247,250,255}, {167,163,180,255}, {225,29,72,255},   {120,116,136,255}, KP_STYLE_CINEMA,   {255,255,255,255}}
 };
 #define THEME_COUNT ((int)(sizeof(themes) / sizeof(themes[0])))
-#define PUBLIC_THEME_COUNT 14
+#define PUBLIC_THEME_COUNT 15
 #define THEME_OCEANO_PROFUNDO 13
+#define THEME_ARCHR 14
 static bool secret_themes_unlocked = false;
 static int visible_theme_count(void) {
   return secret_themes_unlocked ? THEME_COUNT : PUBLIC_THEME_COUNT;
@@ -1249,7 +1203,7 @@ static void apply_theme(int index) {
   int max_t = visible_theme_count();
   if (index < 0 || index >= max_t) index = 0;
   theme_index = index;
-  kp_sprite_palette = (index == 16) ? 2 : index;
+  kp_sprite_palette = (index == 17) ? 2 : index;
   const KpTheme *t = &themes[index];
   bg = t->background; panel = t->panel_color; elevated = t->raised;
   textc = t->text; muted = t->secondary; accent = t->highlight; dim = t->subdued;
@@ -1440,12 +1394,8 @@ static const int opt_video_ids[] = {0, 1, 2, 3, 81, 88, 4, 14, 15, -98};
 static const int opt_music_ids[] = {12, 16, 7, 13, 85, 86, 87, 81, 4, 14, 0, 25, 15, -98};
 #define OPT_MUSIC_COUNT ((int)(sizeof(opt_music_ids) / sizeof(opt_music_ids[0])))
 
-/* TV / IPTV contextual options ONLY (Seção +18 & PIN live strictly here) */
-#ifdef KPLAYER_DISTRO_EDITION
-static const int opt_iptv_ids[] = {50, 51, 52, 53, 54, 6, -98};
-#else
-static const int opt_iptv_ids[] = {50, 51, 52, 53, 54, 28, 29, 6, -98};
-#endif
+/* TV / IPTV contextual options ONLY (user links only) */
+static const int opt_iptv_ids[] = {50, 51, 53, 54, 6, -98};
 #define OPT_IPTV_COUNT ((int)(sizeof(opt_iptv_ids) / sizeof(opt_iptv_ids[0])))
 
 /* Radio contextual options ONLY */
@@ -1538,9 +1488,9 @@ static void changelog_ensure_loaded(void) {
   if (changelog_count == 0) {
     static const char *const builtin[] = {
         "Suporte nativo ao Arch R (Wayland/Sway, PipeWire, PortMaster mod_ArchR e armazenamento em /storage/roms).",
-        "Deteccao automatica do Arch R ativando o tema Oceano Profundo na primeira inicializacao (mantendo liberdade para trocar depois).",
+        "Deteccao automatica do Arch R ativando o tema oficial Arch R como principal na primeira inicializacao (mantendo liberdade para trocar depois).",
         "Deteccao automatica de plugins VLC (/usr/lib/vlc/plugins e /usr/lib/compat) e saida de audio dinamica PipeWire/ALSA.",
-        "Suporte a 6 idiomas (Portugues BR, English, Espanol, Russo, Frances e Alemao) com adaptacao regional e IPTV-Org + Brasil Saimo.",
+        "Suporte a 6 idiomas (Portugues BR, English, Espanol, Russo, Frances e Alemao) com adaptacao regional e IPTV por links do usuario.",
         "Mini-Player nativo (L3 + R3), Casa Smart via QR Code Smart Life e Gerenciador de Arquivos atualizados para /storage/roms e /roms.",
     };
     int n = (int)(sizeof(builtin) / sizeof(builtin[0]));
@@ -1641,7 +1591,13 @@ static int opt_current_list(const int **out_ids) {
   case OPT_SEC_THEME: {
     static int opt_theme_ids[THEME_COUNT + 1];
     int vc = visible_theme_count();
-    for (int i = 0; i < vc; i++) opt_theme_ids[i] = 1000 + i;
+    int pos = 0;
+    if (THEME_ARCHR < vc)
+      opt_theme_ids[pos++] = 1000 + THEME_ARCHR;
+    for (int i = 0; i < vc; i++) {
+      if (i != THEME_ARCHR)
+        opt_theme_ids[pos++] = 1000 + i;
+    }
     opt_theme_ids[vc] = -99;
     *out_ids = opt_theme_ids;
     return vc + 1;
@@ -1698,8 +1654,6 @@ static const char *opt_label_for(int id) {
   case 25: return "Protetor de tela";
   case 26: return "Sons das teclas";
   case 27: return "Mini-Player nos ports (L3+R3)";
-  case 28: return "Seção +18";
-  case 29: return "PIN da Seção +18 (4 direções)";
   case 30: return "Abrir aplicativo de Clima";
   case 31: return "Usar localização do meu IP";
   case 32: return "Pesquisar cidade manualmente";
@@ -1717,15 +1671,10 @@ static const char *opt_label_for(int id) {
     if (armed) return "CONFIRMAR: Reinstalar mesma versão agora";
     return "Reinstalar mesma versão (com aviso)";
   }
-#ifdef KPLAYER_DISTRO_EDITION
-  case 50: return "Pesquisar na IPTV do Usuário";
-#else
-  case 50: return "Pesquisar canais / séries / filmes";
-#endif
+  case 50: return "Pesquisar nos meus links";
   case 51: return "Limpar pesquisa IPTV";
-  case 52: return "Alternar aba IPTV";
-  case 53: return "Atualizar listas e EPG";
-  case 54: return "Adicionar URL M3U (Usuário)";
+  case 53: return "Atualizar meus links";
+  case 54: return "Adicionar link / URL";
   case 60: return "Favoritar estação atual";
   case 61: return "Categoria de rádio";
   case 62: return "Atualizar estações";
@@ -1755,6 +1704,8 @@ static void opt_value_for(int id, char *value, size_t cap) {
     int tidx = id - 1000;
     if (tidx >= PUBLIC_THEME_COUNT)
       snprintf(value, cap, "%s", tidx == theme_index ? "Ativo • NOVA UI" : "NOVA UI");
+    else if (tidx == THEME_ARCHR)
+      snprintf(value, cap, "%s", tidx == theme_index ? "Ativo • Principal" : "Principal");
     else if (tidx == theme_index)
       snprintf(value, cap, "%s", "Ativo");
     return;
@@ -1865,14 +1816,6 @@ static void opt_value_for(int id, char *value, size_t cap) {
     snprintf(value, cap, "%s",
              bg_audio_preview ? "Ativo (--bg-audio)" : "Escolher ao abrir port");
     break;
-  case 28:
-    snprintf(value, cap, "%s",
-             adult_section_unlocked ? "Desbloqueado" : "Bloqueado");
-    break;
-  case 29:
-    snprintf(value, cap, "%s",
-             adult_pin_enabled ? "Ativo (B alterar)" : "Desativado (B ativar)");
-    break;
   case 80:
     snprintf(value, cap, "%s",
              sleep_action == 1 ? "Desligar console" : "Pausar reprodução");
@@ -1934,9 +1877,6 @@ static void opt_value_for(int id, char *value, size_t cap) {
     break;
   case 51:
     snprintf(value, cap, iptv_search_query[0] ? "Limpar filtro" : "Sem filtro");
-    break;
-  case 52:
-    snprintf(value, cap, "%s", iptv_source_label(iptv_source));
     break;
   case 53:
     snprintf(value, cap, "Atualizar");
@@ -2160,7 +2100,7 @@ static void draw_options(void) {
       text_x = 70;
     } else if (id >= 1000 && id < 1000 + THEME_COUNT) {
       int tidx = id - 1000;
-      bool is_light = (tidx == 2 || tidx == 3 || tidx == 12 || tidx == 16);
+      bool is_light = (tidx == 2 || tidx == 3 || tidx == 12 || tidx == 17);
       SDL_Color dot_c = is_light ? themes[tidx].background : themes[tidx].highlight;
       fill_circle(48, y + 20, 8, dot_c);
       ring(48, y + 20, 9, 8, focus ? accent : hairline());
@@ -2331,34 +2271,6 @@ static void change_option(int dir) {
                ? "Mini-Player automático nos ports ativado (L3 + R3)"
                : "Escolha manual ao abrir ports pelo Gerenciador");
     break;
-  case 28:
-#ifndef KPLAYER_DISTRO_EDITION
-    if (!adult_section_unlocked) {
-      open_stream_notice(18, 2);
-    } else {
-      adult_section_unlocked = false;
-      iptv_adult_provider = 0;
-      if (iptv_source == 4) iptv_source = 0;
-      save_settings();
-      notify("Seção +18 bloqueada e oculta do IPTV");
-    }
-#else
-    notify("Recurso desativado nesta edição");
-#endif
-    break;
-  case 29:
-#ifndef KPLAYER_DISTRO_EDITION
-    if (dir < 0 && adult_pin_enabled) {
-      adult_pin_enabled = false;
-      save_settings();
-      notify("PIN da Seção +18 desativado");
-    } else {
-      kp_pin_open_set(2);
-    }
-#else
-    notify("Recurso desativado nesta edição");
-#endif
-    break;
   case 80:
     sleep_action = (sleep_action + 1) % 2;
     save_settings();
@@ -2465,10 +2377,6 @@ static void change_option(int dir) {
     iptv_clear_search();
     mode = 8;
     break;
-  case 52:
-    iptv_search_query[0] = 0;
-    iptv_switch_source(dir >= 0 ? 1 : -1);
-    break;
   case 53:
     iptv_refresh_current();
     mode = 8;
@@ -2522,13 +2430,33 @@ static void change_option(int dir) {
   menu_dirty = true;
 }
 static void toggle_pause(void) {
-  if (!active || !player)
+  if (!active)
+    return;
+  if (kp_ff_active) {
+    paused = !paused;
+    kp_ffmpeg_set_pause(paused);
+    return;
+  }
+  if (!player)
     return;
   paused = !paused;
   libvlc_media_player_set_pause(player, paused);
+  if (kp_amem_active) {
+    if (paused) kp_amem_pause(NULL, 0);
+    else kp_amem_resume(NULL, 0);
+  }
 }
 static void seek_media(long long delta) {
-  if (!active || !player || !libvlc_media_player_is_seekable(player))
+  if (!active)
+    return;
+  if (kp_ff_active && playing_audio && current_path[0]) {
+    long long t = now_ms() + delta, len = duration_ms();
+    if (t < 0) t = 0;
+    if (len > 0 && t >= len) t = len - 1;
+    (void)kp_ffmpeg_start(current_path, t);
+    return;
+  }
+  if (!player || !libvlc_media_player_is_seekable(player))
     return;
   long long t = now_ms() + delta, len = duration_ms();
   if (t < 0)
@@ -2645,13 +2573,6 @@ static void key(SDL_Keycode k, bool repeat) {
     return;
   }
   ui_anim_kick(320);
-  if (kp_pin_modal_mode != KP_PIN_MODE_NONE) {
-    if (!repeat) {
-      sfx_play_for_key(k);
-      kp_pin_handle_key(k);
-    }
-    return;
-  }
   if (!repeat || k == SDLK_UP || k == SDLK_DOWN || k == SDLK_LEFT || k == SDLK_RIGHT)
     sfx_play_for_key(k);
   /* Secret unlock code: UP, UP, DOWN, DOWN, L1 (q), R1 (e) */
@@ -2751,19 +2672,6 @@ static void key(SDL_Keycode k, bool repeat) {
   }
   if (mode == 10) {
     if (k == SDLK_RETURN && !repeat) {
-#ifndef KPLAYER_DISTRO_EDITION
-      if (stream_notice_target == 18) {
-        if (adult_pin_enabled) {
-          kp_pin_open_unlock(stream_notice_return);
-        } else {
-          adult_section_unlocked = true;
-          save_settings();
-          mode = stream_notice_return;
-          notify("Seção +18 desbloqueada no serviço de IPTV");
-        }
-        return;
-      }
-#endif
       stream_notice_accepted = true;
       if (stream_notice_target == 7)
         radio_open();
@@ -2771,11 +2679,7 @@ static void key(SDL_Keycode k, bool repeat) {
         iptv_open();
     } else if (k == SDLK_m && !repeat) {
       open_terms(10);
-#ifndef KPLAYER_DISTRO_EDITION
-      terms_page = (stream_notice_target == 18) ? 4 : 1;
-#else
       terms_page = 1;
-#endif
     } else if (k == SDLK_BACKSPACE && !repeat) {
       mode = stream_notice_return;
     }
@@ -3188,8 +3092,8 @@ static void save_settings(void) {
           "KPLAYER_SETTINGS 2\nfit %d\nloop %d\nrate %.2f\ntheme %d\n"
           "location %d\nrepeat %d\nshuffle %d\ndisplay %d\n"
           "home_inv %d\ntutorial %d\nss_sec %d\nss_viz %d\nss_clock %d\nss_lyrics %d\n"
-          "seen_ver %s\nui_sfx %d\nbg_audio %d\nadult_18 %d\n"
-          "sleep_act %d\nbrightness %d\nadult_pin_on %d\nadult_pin_h %llu\n"
+          "seen_ver %s\nui_sfx %d\nbg_audio %d\n"
+          "sleep_act %d\nbrightness %d\n"
           "secret_themes %d\n",
           fit, loop_video, rate, theme_index,
           network_location_enabled ? 1 : 0, repeat_mode,
@@ -3197,9 +3101,8 @@ static void save_settings(void) {
           home_layout_inverted ? 1 : 0, tutorial_done ? 1 : 0,
           ss_timeout_idx, ss_viz_style, ss_show_clock ? 1 : 0, ss_show_lyrics ? 1 : 0,
           seen_version[0] ? seen_version : "-", ui_sfx_enabled ? 1 : 0,
-          bg_audio_preview ? 1 : 0, adult_section_unlocked ? 1 : 0,
-          sleep_action, kp_hw_brightness_pct, adult_pin_enabled ? 1 : 0,
-          (unsigned long long)adult_pin_hash, secret_themes_unlocked ? 1 : 0);
+          bg_audio_preview ? 1 : 0,
+          sleep_action, kp_hw_brightness_pct, secret_themes_unlocked ? 1 : 0);
   if (fclose(f) == 0)
     rename("settings.tmp", "settings.cfg");
 }
@@ -3208,7 +3111,7 @@ static void load_settings(void) {
   FILE *f = fopen("settings.cfg", "r");
   if (!f) {
     if (is_archr_system)
-      apply_theme(THEME_OCEANO_PROFUNDO);
+      apply_theme(THEME_ARCHR);
     return;
   }
   char line[160];
@@ -3219,10 +3122,10 @@ static void load_settings(void) {
                                 saved_tutorial = 0, saved_ss_sec = 1,
                                 saved_ss_viz = 0, saved_ss_clock = 1,
                                 saved_ss_lyrics = 1, saved_ui_sfx = 1,
-                                saved_bg_audio = 0, saved_adult_18 = 0,
+                                saved_bg_audio = 0, ignored_adult_18 = 0,
                                 saved_sleep_act = 0, saved_brightness = 100,
-                                saved_pin_on = 0, saved_secret_themes = 0;
-  unsigned long long saved_pin_h = 0;
+                                ignored_pin_on = 0, saved_secret_themes = 0;
+  unsigned long long ignored_pin_h = 0;
   float r;
   bool valid = false;
   if (fgets(line, sizeof(line), f)) {
@@ -3242,11 +3145,11 @@ static void load_settings(void) {
       if (valid && fscanf(f, "\nseen_ver %31s", saved_seen) != 1) saved_seen[0] = 0;
       if (valid && fscanf(f, "\nui_sfx %d", &saved_ui_sfx) != 1) saved_ui_sfx = 1;
       if (valid && fscanf(f, "\nbg_audio %d", &saved_bg_audio) != 1) saved_bg_audio = 0;
-      if (valid && fscanf(f, "\nadult_18 %d", &saved_adult_18) != 1) saved_adult_18 = 0;
+      if (valid) (void)fscanf(f, "\nadult_18 %d", &ignored_adult_18);
       if (valid && fscanf(f, "\nsleep_act %d", &saved_sleep_act) != 1) saved_sleep_act = 0;
       if (valid && fscanf(f, "\nbrightness %d", &saved_brightness) != 1) saved_brightness = 100;
-      if (valid && fscanf(f, "\nadult_pin_on %d", &saved_pin_on) != 1) saved_pin_on = 0;
-      if (valid && fscanf(f, "\nadult_pin_h %llu", &saved_pin_h) != 1) saved_pin_h = 0;
+      if (valid) (void)fscanf(f, "\nadult_pin_on %d", &ignored_pin_on);
+      if (valid) (void)fscanf(f, "\nadult_pin_h %llu", &ignored_pin_h);
       if (valid && fscanf(f, "\nsecret_themes %d", &saved_secret_themes) != 1) saved_secret_themes = 0;
     } else
       valid = sscanf(line, "%d %d %d %f", &legacy_setting, &ft, &loop, &r) == 4;
@@ -3267,15 +3170,8 @@ static void load_settings(void) {
     ss_show_lyrics = saved_ss_lyrics != 0;
     ui_sfx_enabled = saved_ui_sfx != 0;
     bg_audio_preview = saved_bg_audio == 1;
-#ifdef KPLAYER_DISTRO_EDITION
-    adult_section_unlocked = false;
-#else
-    adult_section_unlocked = saved_adult_18 == 1;
-#endif
     sleep_action = saved_sleep_act == 1 ? 1 : 0;
     kp_hw_set_brightness_pct(saved_brightness);
-    adult_pin_enabled = saved_pin_on == 1;
-    adult_pin_hash = (uint64_t)saved_pin_h;
     secret_themes_unlocked = (saved_secret_themes == 1) || (saved_theme >= PUBLIC_THEME_COUNT);
     if (saved_seen[0] && strcmp(saved_seen, "-") != 0)
       snprintf(seen_version, sizeof(seen_version), "%.31s", saved_seen);
@@ -3587,6 +3483,7 @@ int main(int argc, char **argv) {
     SDL_Quit();
     return 1;
   }
+  apply_theme(THEME_ARCHR);
   if (preview) {
     preview_mode = true;
     if (argc > 3) {
@@ -3601,7 +3498,12 @@ int main(int argc, char **argv) {
     for (int i = 0; i < 5; i++)
       items[total++] =
           (Item){strdup(names[i]), strdup(names[i]), i < 2, 32500000};
-    if (!strcmp(argv[1], "--preview-splash")) {
+    if (!strcmp(argv[1], "--preview-intro")) {
+      int lw = 0, lh = 0;
+      SDL_Texture *itex = kp_load_intro_logo_texture(&lw, &lh);
+      draw_intro_frame(itex, lw, lh, 1.35f, 2.90f);
+      if (itex) SDL_DestroyTexture(itex);
+    } else if (!strcmp(argv[1], "--preview-splash")) {
       splash_visual_progress = 0.72f;
       draw_boot_splash_frame(0.72f, "Preparando rádios, IPTV e Placar da Bola", 42, 0.0f);
     } else if (!strcmp(argv[1], "--preview-welcome"))
@@ -3726,26 +3628,50 @@ int main(int argc, char **argv) {
     return ok ? 0 : 1;
   }
   if (vlc_loaded) {
+    const char *vpath = getenv("VLC_PLUGIN_PATH");
+    char p_pulse[PATH_MAX], p_alsa[PATH_MAX], p_amem[PATH_MAX];
+    const char *vbase = (vpath && vpath[0]) ? vpath : "./lib/vlc/plugins";
+    snprintf(p_pulse, sizeof(p_pulse), "%.800s/audio_output/libpulse_plugin.so", vbase);
+    snprintf(p_alsa, sizeof(p_alsa), "%.800s/audio_output/libalsa_plugin.so", vbase);
+    snprintf(p_amem, sizeof(p_amem), "%.800s/audio_output/libamem_plugin.so", vbase);
+    bool has_pulse = access(p_pulse, F_OK) == 0;
+    bool has_alsa = access(p_alsa, F_OK) == 0;
+    bool has_amem = access(p_amem, F_OK) == 0;
+
     const char *env_aout = getenv("KPLAYER_AOUT");
-    const char *aout_arg = "--aout=alsa";
-    bool use_amem = false;
-    if (env_aout && !strcmp(env_aout, "pulse"))
+    const char *aout_arg = "--aout=amem";
+    bool use_amem = true;
+    if (env_aout && !strcmp(env_aout, "pulse") && has_pulse) {
       aout_arg = "--aout=pulse";
-    else if (env_aout && !strcmp(env_aout, "amem")) {
+      use_amem = false;
+    } else if (env_aout && !strcmp(env_aout, "alsa") && has_alsa) {
+      aout_arg = "--aout=alsa";
+      use_amem = false;
+    } else if (env_aout && !strcmp(env_aout, "amem") && has_amem) {
       aout_arg = "--aout=amem";
       use_amem = true;
+    } else if (has_pulse && getenv("PULSE_SERVER")) {
+      aout_arg = "--aout=pulse";
+      use_amem = false;
+    } else if (has_amem) {
+      aout_arg = "--aout=amem";
+      use_amem = true;
+    } else if (has_alsa) {
+      aout_arg = "--aout=alsa";
+      use_amem = false;
     }
+
     const char *args[] = {"--no-xlib", "--no-video-title-show", "--quiet",
                           aout_arg};
     engine = libvlc_new(4, args);
-    if (!engine && strcmp(aout_arg, "--aout=alsa") != 0) {
-      args[3] = "--aout=alsa";
-      use_amem = false;
-      engine = libvlc_new(4, args);
-    }
-    if (!engine) {
+    if (!engine && strcmp(aout_arg, "--aout=amem") != 0 && has_amem) {
       args[3] = "--aout=amem";
       use_amem = true;
+      engine = libvlc_new(4, args);
+    }
+    if (!engine && strcmp(aout_arg, "--aout=alsa") != 0 && has_alsa) {
+      args[3] = "--aout=alsa";
+      use_amem = false;
       engine = libvlc_new(4, args);
     }
     if (!engine) {
@@ -3767,12 +3693,22 @@ int main(int argc, char **argv) {
         load_equalizer_api();
         libvlc_video_set_callbacks(player, lock_video, unlock_video, NULL, NULL);
         libvlc_video_set_format_callbacks(player, format_video, cleanup_video);
-        if (use_amem && p_libvlc_audio_set_callbacks && p_libvlc_audio_set_format) {
-          libvlc_audio_set_format(player, "S16N", 44100, 2);
+        if (use_amem && p_libvlc_audio_set_callbacks &&
+            (p_libvlc_audio_set_format_callbacks || p_libvlc_audio_set_format)) {
+          if (p_libvlc_audio_set_format_callbacks)
+            libvlc_audio_set_format_callbacks(player, kp_amem_setup, kp_amem_cleanup);
+          else
+            libvlc_audio_set_format(player, "S16N", 44100, 2);
           libvlc_audio_set_callbacks(player, kp_amem_play, kp_amem_pause,
                                      kp_amem_resume, kp_amem_flush, kp_amem_drain, NULL);
+          if (p_libvlc_audio_set_volume_callback)
+            libvlc_audio_set_volume_callback(player, kp_amem_set_volume_cb);
           kp_amem_active = true;
         }
+        fprintf(stderr, "Audio: aout=%s amem=%d pulse_so=%d alsa_so=%d decoders=%d\n",
+                use_amem ? "amem" : args[3], kp_amem_active ? 1 : 0,
+                has_pulse ? 1 : 0, has_alsa ? 1 : 0,
+                kp_vlc_has_audio_decoders() ? 1 : 0);
       }
     }
   } else {
@@ -3784,6 +3720,15 @@ int main(int argc, char **argv) {
        : (!tutorial_done ? 12
        : (strcmp(seen_version, KPLAYER_VERSION) != 0 ? 14 : 3));
   load_favorites();
+  kp_audio_ensure_subsys();
+  fprintf(stderr, "SDL2 audio driver: %s (ok=%d)\n", kp_audio_driver_active,
+          kp_audio_subsys_ok ? 1 : 0);
+  if (!getenv("KPLAYER_SKIP_INTRO")) run_intro_video();
+  if (!running) {
+    kp_amem_shutdown();
+    SDL_Quit();
+    return 0;
+  }
   run_boot_splash();
   sfx_set_boot_ready(true);
   weather_boot_refresh();
@@ -3829,7 +3774,29 @@ int main(int argc, char **argv) {
     }
     radio_poll_play();
     radio_retry_tick();
-    if (active && player) {
+    if (active && kp_ff_active) {
+      if (!playing_radio && (int32_t)(frame - resume_next_save) >= 0) {
+        save_resume();
+        resume_next_save = frame + 10000;
+      }
+      if (kp_ff_ended) {
+        kp_ffmpeg_stop();
+        if (playing_radio) {
+          active = false;
+          playing_radio = false;
+          paused = false;
+          radio_schedule_retry();
+          mode = 7;
+        } else if (repeat_mode == 1) {
+          play_path(current_path);
+        } else if (playing_audio && queue_advance(1, true)) {
+          play_path(queue_paths[queue_index]);
+        } else {
+          stop_media();
+          mode = 3;
+        }
+      }
+    } else if (active && player) {
       if (playing_radio) radio_update_nowplaying();
       if (resume_pending_ms >= 0) {
         if ((int32_t)(SDL_GetTicks() - resume_deadline) >= 0) resume_pending_ms = -1;
@@ -3850,19 +3817,36 @@ int main(int argc, char **argv) {
       }
       update_metadata();
       libvlc_state_t state = libvlc_media_player_get_state(player);
+      if (state == libvlc_Playing && playing_audio && !playing_iptv && !playing_news_video &&
+          kp_amem_active && !kp_audio_ff_checked && kp_audio_start_tick != 0 &&
+          (int32_t)(frame - kp_audio_start_tick) >= 1400) {
+        kp_audio_ff_checked = true;
+        if (kp_amem_frames_total == 0 && !kp_vlc_has_audio_decoders() &&
+            kp_find_ffmpeg_bin() && current_path[0]) {
+          long long cur_pos = libvlc_media_player_get_time(player);
+          libvlc_media_player_stop(player);
+          (void)kp_ffmpeg_start(current_path, cur_pos > 0 ? cur_pos : 0);
+        }
+      }
       if (playing_radio && state == libvlc_Playing) radio_note_playing();
       else if (playing_radio) radio_stable_since = 0;
       if (state == libvlc_Error) {
-        bool was_iptv = playing_iptv;
-        bool was_news = playing_news_video;
-        bool was_radio = playing_radio;
-        if (was_radio) { active = false; playing_radio = false; paused = false; radio_schedule_retry(); }
-        else stop_media();
-        notify(tr("Falha na reprodução. Consulte log.txt"));
-        if (was_radio)
-          mode = 7;
-        else if (was_news) mode = 15;
-        else if (was_iptv) mode = 8;
+        if (playing_audio && !playing_iptv && !playing_news_video &&
+            !kp_vlc_has_audio_decoders() && kp_find_ffmpeg_bin() &&
+            kp_ffmpeg_start(current_path, 0)) {
+          kp_audio_ff_checked = true;
+        } else {
+          bool was_iptv = playing_iptv;
+          bool was_news = playing_news_video;
+          bool was_radio = playing_radio;
+          if (was_radio) { active = false; playing_radio = false; paused = false; radio_schedule_retry(); }
+          else stop_media();
+          notify(tr("Falha na reprodução. Consulte log.txt"));
+          if (was_radio)
+            mode = 7;
+          else if (was_news) mode = 15;
+          else if (was_iptv) mode = 8;
+        }
       } else if (state == libvlc_Ended) {
         if (playing_radio) {
           active = false;
@@ -3937,7 +3921,6 @@ int main(int argc, char **argv) {
       draw_tuya();
     else
       draw_menu();
-    kp_pin_draw_modal();
     ui_trans_overlay();
     SDL_RenderPresent(renderer);
     uint32_t elapsed = SDL_GetTicks() - frame;

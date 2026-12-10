@@ -50,7 +50,6 @@ import io.kplayer.android.data.AudioTrack
 import io.kplayer.android.data.FootballMatch
 import io.kplayer.android.data.IptvCategory
 import io.kplayer.android.data.IptvChannel
-import io.kplayer.android.data.IptvSource
 import io.kplayer.android.data.MediaScanner
 import io.kplayer.android.data.NetworkRepository
 import io.kplayer.android.data.RadioStation
@@ -117,7 +116,6 @@ class MainActivity : ComponentActivity() {
             var radioStations by remember { mutableStateOf<List<RadioStation>>(emptyList()) }
             var radioLoading by remember { mutableStateOf(false) }
 
-            var iptvSource by remember { mutableStateOf(IptvSource.CANAIS) }
             var iptvCategories by remember { mutableStateOf<List<IptvCategory>>(emptyList()) }
             var iptvSelectedCat by remember { mutableStateOf<IptvCategory?>(null) }
             var iptvItems by remember { mutableStateOf<List<IptvChannel>>(emptyList()) }
@@ -145,13 +143,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            fun loadIptvCats(src: IptvSource, refresh: Boolean = false) {
-                iptvSource = src
+            fun loadIptvCats() {
                 iptvSelectedCat = null
                 iptvItems = emptyList()
                 scope.launch {
                     iptvLoading = true
-                    iptvCategories = NetworkRepository.fetchIptvCategories(src, userIptvPlaylists, refresh)
+                    iptvCategories = NetworkRepository.fetchIptvCategories(userIptvPlaylists)
                     iptvLoading = false
                 }
             }
@@ -185,7 +182,7 @@ class MainActivity : ComponentActivity() {
                 }
                 currentTab = tab
                 if (tab == AndroidTab.RADIO && radioStations.isEmpty()) loadRadio(radioCategory)
-                if (tab == AndroidTab.IPTV && iptvCategories.isEmpty()) loadIptvCats(iptvSource)
+                if (tab == AndroidTab.IPTV && iptvCategories.isEmpty()) loadIptvCats()
                 if (tab == AndroidTab.FOOTBALL && footballMatches.isEmpty()) loadFootball()
             }
 
@@ -246,7 +243,7 @@ class MainActivity : ComponentActivity() {
                             val pending = noticeTarget!!
                             TransparencyNoticeScreen(
                                 palette = palette,
-                                targetLabel = if (pending == AndroidTab.IPTV) "IPTV — Fontes Abertas" else "Rádio Online — Fontes Abertas",
+                                targetLabel = if (pending == AndroidTab.IPTV) "IPTV — Meus Links" else "Rádio Online — Fontes Abertas",
                                 onContinue = {
                                     noticeAccepted = true
                                     prefs.edit().putBoolean("transparency_accepted", true).apply()
@@ -336,19 +333,17 @@ class MainActivity : ComponentActivity() {
 
                                         AndroidTab.IPTV -> IptvPortraitScreen(
                                             palette = palette,
-                                            source = iptvSource,
                                             categories = iptvCategories,
                                             items = iptvItems,
                                             selectedCategory = iptvSelectedCat,
                                             loading = iptvLoading,
                                             gridColumns = gridColumns,
                                             bottomInsetDp = if (isWide) 96 else 148,
-                                            onSelectSource = { loadIptvCats(it) },
                                             onSelectCategory = { cat ->
                                                 iptvSelectedCat = cat
                                                 scope.launch {
                                                     iptvLoading = true
-                                                    iptvItems = NetworkRepository.fetchIptvItems(iptvSource, cat.id, userIptvPlaylists)
+                                                    iptvItems = NetworkRepository.fetchIptvItems(cat.id, userIptvPlaylists)
                                                     iptvLoading = false
                                                 }
                                             },
@@ -363,12 +358,12 @@ class MainActivity : ComponentActivity() {
                                                     val parsed = NetworkRepository.fetchUserPlaylistFromUrl(url)
                                                     if (parsed.isNotEmpty()) {
                                                         userIptvPlaylists["Minha Lista (${parsed.size})"] = parsed
-                                                        loadIptvCats(IptvSource.USUARIO)
+                                                        loadIptvCats()
                                                     }
                                                     iptvLoading = false
                                                 }
                                             },
-                                            onRefresh = { loadIptvCats(iptvSource, refresh = true) },
+                                            onRefresh = { loadIptvCats() },
                                         )
 
                                         AndroidTab.RADIO -> RadioPortraitScreen(

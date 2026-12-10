@@ -113,7 +113,10 @@ int main(void) {
   assert(unlink(iptv_file) == 0);
   assert(unlink(radio_file) == 0 && unlink(radio_asx) == 0 && unlink(radio_m3u) == 0);
   assert(rmdir(radio_dir) == 0);
-  /* Exercise unlimited category-by-category IPTV & series workers without network. */
+  /* Exercise user-links-only IPTV workers, URL entry, and virtual keyboard without network. */
+  assert(iptv_source_count() == 1);
+  assert(iptv_is_user_source(0) && !iptv_is_canais_source(0) && !iptv_is_adult_source(0));
+  assert(!strcmp(iptv_source_slug(0), "usuario"));
   char test_cwd[PATH_MAX], fetch_dir[] = "/tmp/kplayer-iptv-XXXXXX";
   assert(getcwd(test_cwd, sizeof(test_cwd)) && mkdtemp(fetch_dir));
   assert(chdir(fetch_dir) == 0 && mkdir("iptv", 0755) == 0 && mkdir("iptv_usuario", 0755) == 0);
@@ -122,11 +125,13 @@ int main(void) {
         "if [ \"$KP_TEST_FAIL\" = 1 ]; then exit 1; fi\n"
         "cmd=$2\n"
         "if [ \"$cmd\" = categories ]; then\n"
-        "  printf 'all\\tTodos os canais\\t2\\ngrp:ESPORTES\\tESPORTES\\t2\\n' > \"$4\"\n"
+        "  if [ \"$3\" != usuario ]; then exit 1; fi\n"
+        "  printf 'all\\tTodos os canais\\t2\\ngrp:Meus Links\\tMeus Links\\t2\\n' > \"$4\"\n"
         "elif [ \"$cmd\" = list ]; then\n"
-        "  printf '#EXTM3U\\n#EXTINF:-1 tvg-id=\"series:T:1:Série • 2025 • 18 eps\" group-title=\"Séries em alta\",Terra da Máfia\\nkplayer-series://T/1\\n#EXTINF:-1 tvg-id=\"Canal\" group-title=\"ESPORTES\",Canal Teste\\nhttps://example.org/live.m3u8\\n' > \"$5\"\n"
-        "elif [ \"$cmd\" = episodes ]; then\n"
-        "  printf '#EXTM3U\\n#EXTINF:-1 tvg-id=\"Série • T01E01 • DUB\" group-title=\"Temporada 1\",Terra da Máfia — T01E01\\nhttps://example.org/ep1.mp4\\n' > \"$6\"\n"
+        "  if [ \"$3\" != usuario ]; then exit 1; fi\n"
+        "  printf '#EXTM3U\\n#EXTINF:-1 tvg-id=\"Link\" group-title=\"Meus Links\",Canal Teste\\nhttps://example.org/live.m3u8\\n#EXTINF:-1 group-title=\"Meus Links\",Filme Direto\\nhttps://example.org/video.mp4\\n' > \"$5\"\n"
+        "elif [ \"$cmd\" = user-add-url ]; then\n"
+        "  printf '%s\\n' \"$3\" > iptv/.added-url.txt\n"
         "fi\n", rf);
   fclose(rf); assert(chmod("python3", 0755) == 0);
   const char *old_path = getenv("PATH");
@@ -136,39 +141,26 @@ int main(void) {
   IptvJobSpec *sp = calloc(1, sizeof(*sp));
   assert(sp);
   sp->job = IPTV_JOB_CATS; sp->source = 0;
-  snprintf(sp->out_path, sizeof(sp->out_path), "iptv/.cats-canais.tsv");
+  snprintf(sp->out_path, sizeof(sp->out_path), "iptv/.cats-usuario.tsv");
   iptv_job_worker(sp);
-  assert(iptv_fetch_ok && iptv_read_categories_tsv("iptv/.cats-canais.tsv") == 2);
-  assert(!strcmp(iptv_cats[1].id, "grp:ESPORTES") && iptv_cats[1].count == 2);
-#ifndef KPLAYER_DISTRO_EDITION
+  assert(iptv_fetch_ok && iptv_read_categories_tsv("iptv/.cats-usuario.tsv") == 2);
+  assert(!strcmp(iptv_cats[1].id, "grp:Meus Links") && iptv_cats[1].count == 2);
   sp = calloc(1, sizeof(*sp));
   assert(sp);
-  sp->job = IPTV_JOB_ITEMS; sp->source = 2;
-  snprintf(sp->arg1, sizeof(sp->arg1), "shelf:Séries em alta");
+  sp->job = IPTV_JOB_ITEMS; sp->source = 0;
+  snprintf(sp->arg1, sizeof(sp->arg1), "all");
   snprintf(sp->out_path, sizeof(sp->out_path), "iptv/.items-current.m3u8");
   iptv_job_worker(sp);
   assert(iptv_fetch_ok);
   int dyn_n = iptv_read_list_dyn("iptv/.items-current.m3u8", &iptv_channels, &iptv_cap);
-  assert(dyn_n == 2 && !strcmp(iptv_channels[0].name, "Terra da Máfia"));
-  char sltr[16] = "", ssh[32] = "";
-  assert(iptv_parse_series_id(&iptv_channels[0], sltr, sizeof(sltr), ssh, sizeof(ssh)));
-  assert(!strcmp(sltr, "T") && !strcmp(ssh, "1"));
+  assert(dyn_n == 2 && !strcmp(iptv_channels[0].name, "Canal Teste"));
+  assert(!strcmp(iptv_channels[1].url, "https://example.org/video.mp4"));
   sp = calloc(1, sizeof(*sp));
   assert(sp);
-  sp->job = IPTV_JOB_EPISODES; sp->source = 2;
-  snprintf(sp->arg1, sizeof(sp->arg1), "T");
-  snprintf(sp->arg2, sizeof(sp->arg2), "1");
-  snprintf(sp->arg3, sizeof(sp->arg3), "Terra da Máfia");
-  snprintf(sp->out_path, sizeof(sp->out_path), "iptv/.episodes-current.m3u8");
+  sp->job = IPTV_JOB_ADD_URL; sp->source = 0;
+  snprintf(sp->arg1, sizeof(sp->arg1), "https://example.org/lista.m3u");
   iptv_job_worker(sp);
   assert(iptv_fetch_ok);
-  int ep_n = iptv_read_list_dyn("iptv/.episodes-current.m3u8", &iptv_episodes, &iptv_ep_cap);
-  assert(ep_n == 1 && !strcmp(iptv_episodes[0].group, "Temporada 1"));
-#else
-  assert(iptv_source_count() == 1);
-  assert(iptv_is_user_source(0) && !iptv_is_canais_source(0) && !iptv_is_adult_source(0));
-  assert(!strcmp(iptv_source_slug(0), "usuario"));
-#endif
   snprintf(iptv_kb_url, sizeof(iptv_kb_url), "https://");
   iptv_kb_append("tv.m3u8");
   assert(!strcmp(iptv_kb_url, "https://tv.m3u8"));
@@ -176,9 +168,9 @@ int main(void) {
   assert(!strcmp(iptv_kb_url, "https://tv.m3u"));
   if (saved_path) { assert(setenv("PATH", saved_path, 1) == 0); free(saved_path); }
   else unsetenv("PATH");
-  unlink("iptv/.cats-canais.tsv");
+  unlink("iptv/.cats-usuario.tsv");
   unlink("iptv/.items-current.m3u8");
-  unlink("iptv/.episodes-current.m3u8");
+  unlink("iptv/.added-url.txt");
   assert(rmdir("iptv") == 0 && rmdir("iptv_usuario") == 0 && unlink("python3") == 0);
   assert(chdir(test_cwd) == 0 && rmdir(fetch_dir) == 0);
   char original_dir[PATH_MAX], theme_dir[] = "/tmp/kplayer-theme-XXXXXX";
@@ -195,7 +187,7 @@ int main(void) {
   fclose(old_settings);
   load_settings();
   assert(theme_index == 0);
-  /* Arch R detection & first-boot Oceano Profundo theme activation (v2.2.1) */
+  /* Arch R detection & first-boot official Arch R theme activation */
   assert(kp_str_matches_archr("ArchR"));
   assert(kp_str_matches_archr("archr"));
   assert(kp_str_matches_archr("Arch R"));
@@ -210,15 +202,18 @@ int main(void) {
   assert(kp_detect_archr());
   load_settings();
   assert(is_archr_system);
-  assert(theme_index == THEME_OCEANO_PROFUNDO);
-  assert(!strcmp(themes[theme_index].name, "Oceano Profundo"));
-  assert(bg.r == 7 && accent.r == 56 && accent.g == 189 && accent.b == 248);
+  assert(theme_index == THEME_ARCHR);
+  assert(!strcmp(themes[theme_index].name, "Arch R"));
+  assert(bg.r == 11 && bg.g == 15 && bg.b == 20);
+  assert(panel.r == 17 && panel.g == 22 && panel.b == 28);
+  assert(accent.r == 30 && accent.g == 137 && accent.b == 255);
+  assert(accent_fg.r == 255 && accent_fg.g == 255 && accent_fg.b == 255);
   /* User manual theme change on Arch R must persist across restarts */
-  apply_theme(4);
+  apply_theme(THEME_OCEANO_PROFUNDO);
   save_settings();
   apply_theme(0);
   load_settings();
-  assert(is_archr_system && theme_index == 4);
+  assert(is_archr_system && theme_index == THEME_OCEANO_PROFUNDO);
   assert(unlink("settings.cfg") == 0);
   /* Verify /etc/os-release detection path and non-ArchR rejection */
   unsetenv("KPLAYER_CFW");
@@ -230,7 +225,7 @@ int main(void) {
   assert(setenv("KPLAYER_OS_RELEASE_PATH", "fake-os-release", 1) == 0);
   apply_theme(0);
   load_settings();
-  assert(is_archr_system && theme_index == THEME_OCEANO_PROFUNDO);
+  assert(is_archr_system && theme_index == THEME_ARCHR);
   osr = fopen("fake-os-release", "w");
   assert(osr);
   fputs("NAME=\"Arch Linux\"\nID=arch\nPRETTY_NAME=\"Arch Linux ARM\"\n", osr);
@@ -726,76 +721,39 @@ int main(void) {
   draw_tutorial();
   key(SDLK_BACKSPACE, false);
   assert(mode == 2 && opt_section == OPT_SEC_ROOT);
-  /* Verify Seção +18 (28) and PIN +18 (29) are NOT in General Options (opt_root_ids) */
+  /* Verify built-in catalog switcher (52) and +18/PIN options (28, 29) are removed */
+  assert(TERMS_COUNT == 4);
+  assert(iptv_source_count() == 1 && !strcmp(iptv_source_slug(0), "usuario"));
   for (int i = 0; i < OPT_ROOT_COUNT; i++) {
-    assert(opt_root_ids[i] != 28 && opt_root_ids[i] != 29);
+    assert(opt_root_ids[i] != 28 && opt_root_ids[i] != 29 && opt_root_ids[i] != 52);
   }
-#ifndef KPLAYER_DISTRO_EDITION
-  int idx_28_in_iptv = -1;
+  int idx_54_in_iptv = -1;
   for (int i = 0; i < OPT_IPTV_COUNT; i++) {
-    if (opt_iptv_ids[i] == 28) idx_28_in_iptv = i;
+    assert(opt_iptv_ids[i] != 28 && opt_iptv_ids[i] != 29 && opt_iptv_ids[i] != 52);
+    if (opt_iptv_ids[i] == 54) idx_54_in_iptv = i;
   }
-  assert(idx_28_in_iptv >= 0);
-  /* Verify Seção +18 (28) from IPTV Options: locked by default, requires Aviso Prévio +18, unlocks 5th IPTV tab */
-  assert(!adult_section_unlocked && iptv_source_count() == 4);
+  assert(idx_54_in_iptv >= 0);
   opt_enter_section(OPT_SEC_IPTV);
   assert(opt_section == OPT_SEC_IPTV);
   draw_options();
-  opt_cursor = idx_28_in_iptv;
+  opt_cursor = idx_54_in_iptv;
   opt_sync_option_id();
-  assert(option == 28);
+  assert(option == 54);
   key(SDLK_RETURN, false);
-  assert(mode == 10 && stream_notice_target == 18 && !adult_section_unlocked);
+  assert(mode == 8 && iptv_view == IPTV_VIEW_KEYBOARD);
+  draw_iptv();
+  /* Verify IPTV Transparency Notice jumps to page 1 (IPTV e Rádio) and returns cleanly */
+  mode = 10;
+  stream_notice_target = 8;
+  stream_notice_return = 2;
   draw_stream_notice();
-  /* A cancels and keeps +18 locked */
-  key(SDLK_BACKSPACE, false);
-  assert(mode == 2 && opt_section == OPT_SEC_IPTV && !adult_section_unlocked && iptv_source_count() == 4);
-  /* Open again, Y opens Terms page 5 (+18), A returns to notice, B confirms & unlocks */
-  key(SDLK_RIGHT, false);
-  assert(mode == 10 && stream_notice_target == 18);
   key(SDLK_m, false);
-  assert(mode == 6 && terms_page == TERMS_COUNT - 1 && terms_return == 10);
+  assert(mode == 6 && terms_page == 1 && terms_return == 10);
   draw_terms();
   key(SDLK_BACKSPACE, false);
-  assert(mode == 10 && stream_notice_target == 18);
-  key(SDLK_RETURN, false);
-  assert(mode == 2 && opt_section == OPT_SEC_IPTV && adult_section_unlocked && iptv_source_count() == 5);
-  /* Verify +18 tab opens PornHub / XVideos chooser and maps slugs accurately */
-  mode = 8;
-  iptv_source = 4;
-  iptv_view = IPTV_VIEW_CATS;
-  iptv_adult_provider = 0;
-  iptv_adult_prov_sel = 0;
-  draw_iptv();
-  iptv_key(SDLK_DOWN);
-  assert(iptv_adult_prov_sel == 1 && iptv_adult_provider == 0);
-  iptv_key(SDLK_UP);
-  assert(iptv_adult_prov_sel == 0 && iptv_adult_provider == 0);
-  iptv_adult_provider = 1;
-  assert(!strcmp(iptv_source_slug(4), "adult18"));
-  iptv_key(SDLK_BACKSPACE);
-  assert(iptv_adult_provider == 0 && mode == 8);
-  iptv_adult_provider = 2;
-  assert(!strcmp(iptv_source_slug(4), "xvideos"));
-  iptv_key(SDLK_BACKSPACE);
-  assert(iptv_adult_provider == 0 && mode == 8);
-  mode = 2;
-  opt_enter_section(OPT_SEC_IPTV);
-  opt_cursor = idx_28_in_iptv;
-  opt_sync_option_id();
-  assert(option == 28);
-  /* Toggling again immediately locks +18 and hides 5th tab */
-  key(SDLK_RIGHT, false);
-  assert(mode == 2 && !adult_section_unlocked && iptv_source_count() == 4);
-#else
-  assert(TERMS_COUNT == 4);
-  for (int i = 0; i < OPT_IPTV_COUNT; i++) {
-    assert(opt_iptv_ids[i] != 28 && opt_iptv_ids[i] != 29);
-  }
-  assert(!adult_section_unlocked && iptv_source_count() == 1);
-  opt_enter_section(OPT_SEC_IPTV);
-  draw_options();
-#endif
+  assert(mode == 10 && stream_notice_target == 8);
+  key(SDLK_BACKSPACE, false);
+  assert(mode == 2);
   /* Return to General Options root and verify penultimate is Verificar atualizacoes (19) and last is Sair (8) */
   opt_enter_section(OPT_SEC_ROOT);
   assert(opt_root_ids[OPT_ROOT_COUNT - 2] == 19);
@@ -1308,24 +1266,29 @@ int main(void) {
       unlink(t_panel_cfg);
     }
 
-    /* v2.1.7 Native upgrades: 4-direction Gamepad PIN, Watch History, Playlists, IPTV Favorites & New Screens */
+    /* Native upgrades: Legacy settings tolerance, Watch History, Playlists, IPTV Favorites & Screens */
     {
-      /* 1. Salted 4-direction Gamepad PIN hash & verification */
-      int def_code[4] = {1, 1, 2, 2};
-      int alt_code[4] = {1, 4, 2, 3};
-      uint64_t h1 = kp_pin_hash_seq(def_code);
-      uint64_t h2 = kp_pin_hash_seq(alt_code);
-      assert(h1 != 0 && h1 == kp_pin_default_hash() && h1 != h2);
-      adult_pin_hash = h2;
-      assert(kp_pin_hash_seq(alt_code) == adult_pin_hash);
-      assert(kp_pin_hash_seq(def_code) != adult_pin_hash);
-
-      /* 2. Multi-video Watch History persistence */
+      /* 1. Legacy settings.cfg with removed adult_18 / adult_pin_* keys loads cleanly without corrupting later options */
       char wh_tmp[] = "/tmp/kplayer-wh-XXXXXX";
       assert(mkdtemp(wh_tmp));
       char saved_wd[PATH_MAX];
       assert(getcwd(saved_wd, sizeof(saved_wd)) != NULL);
       assert(chdir(wh_tmp) == 0);
+      FILE *leg = fopen("settings.cfg", "w");
+      assert(leg);
+      fputs("KPLAYER_SETTINGS 2\nfit 0\nloop 0\nrate 1.00\ntheme 0\nlocation 0\nrepeat 0\nshuffle 0\n"
+            "display 0\nhome_inv 0\ntutorial 1\nss_sec 1\nss_viz 0\nss_clock 1\nss_lyrics 1\n"
+            "seen_ver 0.0.1\nui_sfx 1\nbg_audio 0\nadult_18 1\nsleep_act 1\nbrightness 70\n"
+            "adult_pin_on 1\nadult_pin_h 123456\nsecret_themes 0\n",
+            leg);
+      fclose(leg);
+      sleep_action = 0;
+      kp_hw_set_brightness_pct(100);
+      load_settings();
+      assert(sleep_action == 1 && kp_hw_brightness_pct == 70);
+      unlink("settings.cfg");
+
+      /* 2. Multi-video Watch History persistence */
       kp_wh_loaded = false;
       kp_wh_count = 0;
       kp_wh_record("/roms/movies/filme_a.mp4", 125000, 3600000);
@@ -1381,7 +1344,7 @@ int main(void) {
       unlink("watch_history.cfg");
       assert(chdir(saved_wd) == 0 && rmdir(wh_tmp) == 0);
 
-      /* 5. Smoke-render upgraded Video HUD (dock + A-B loop + lock), Wi-Fi, Diagnostics, Playlists & PIN modal */
+      /* 5. Smoke-render upgraded Video HUD (dock + A-B loop + lock), Wi-Fi, Diagnostics & Playlists */
       show_osd = true;
       video_dock_idx = 2;
       video_ab_a = 10000;
@@ -1397,9 +1360,6 @@ int main(void) {
       draw_wifi_transfer();
       draw_diagnostics();
       draw_playlists_picker();
-      kp_pin_open_unlock(mode);
-      kp_pin_draw_modal();
-      kp_pin_modal_mode = KP_PIN_MODE_NONE;
 
       /* 6. Unified Notícias & Placar L1/R1 switching + Casa Smart (Tuya IoT) smoke test */
       mode = 15;

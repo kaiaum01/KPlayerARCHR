@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { getVisibleThemes, KP_THEMES, PUBLIC_THEME_COUNT } from './themes';
+import { DEFAULT_THEME_INDEX, getVisibleThemes, KP_THEMES, PUBLIC_THEME_COUNT } from './themes';
 import { detectRegionalLanguage, getRegionForLanguage, LANGUAGE_NAMES, TERMS_PAGES, tr } from './i18n';
 import type {
   AppUpdateStatus,
@@ -67,9 +67,7 @@ import { RedesignedHomeView, RedesignedMusicView } from './components/Redesigned
 import { BootSplashScreen, type BootPreloadStatus } from './components/BootSplashScreen';
 import { AndroidPlayerApp } from './components/AndroidPlayerApp';
 import {
-  DEFAULT_ADULT_PIN_HASH,
   DiagnosticsScreen,
-  GamepadPinModal,
   SavedPlaylistsModal,
   ScreenOffCurtain,
   WifiTransferScreen,
@@ -85,8 +83,8 @@ const APP_VERSION = '0.0.1';
 const DEFAULT_CHANGELOG_NOTES: string[] = [
   'KPlayer ARCH R v0.0.1: build dedicada para Arch R (aarch64, Wayland/Sway, PipeWire/ALSA e PortMaster em /storage/roms/ports/PortMaster).',
   'Plugins libVLC autocontidos no port ($GAMEDIR/lib/vlc/plugins) + leitura nativa de /roms/music, /roms/mplayer, bgmusic e videos.',
-  'Preservação total do sistema Arch R: nenhuma escrita em /etc ou /usr, Mini-Player (L3+R3) nativo nos ports (--bg-audio) e tema Oceano Profundo automático.',
-  'Suporte completo mantido: 6 idiomas, IPTV-Org + Brasil Saimo, Rádio Online, Notícias & Placar, Clima Open-Meteo, Casa Smart, PDF e Wi-Fi Transfer.',
+  'Preservação total do sistema Arch R: nenhuma escrita em /etc ou /usr, Mini-Player (L3+R3) nativo nos ports (--bg-audio) e tema oficial Arch R como principal.',
+  'Suporte completo mantido: 6 idiomas, IPTV por links do usuário (.m3u / .m3u8 / URLs), Rádio Online, Notícias & Placar, Clima Open-Meteo, Casa Smart, PDF e Wi-Fi Transfer.',
 ];
 
 const TRAINER_DEMO_FALLBACK_TRACKS = [
@@ -181,9 +179,18 @@ export default function App() {
   );
   const [themeIndex, setThemeIndex] = useState<number>(() => {
     const unlocked = loadStorage('kp_secret_themes', false);
-    const saved = loadStorage('kp_theme', 0);
     const max = unlocked ? KP_THEMES.length : PUBLIC_THEME_COUNT;
-    return typeof saved === 'number' && saved >= 0 && saved < max ? saved : 0;
+    try {
+      if (!localStorage.getItem('kp_archr_theme_default_v1')) {
+        localStorage.setItem('kp_archr_theme_default_v1', '1');
+        localStorage.setItem('kp_theme', JSON.stringify(DEFAULT_THEME_INDEX));
+        return DEFAULT_THEME_INDEX;
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    const saved = loadStorage('kp_theme', DEFAULT_THEME_INDEX);
+    return typeof saved === 'number' && saved >= 0 && saved < max ? saved : DEFAULT_THEME_INDEX;
   });
   const secretCodeBufRef = useRef<R36SButton[]>([]);
   const secretCodeLastTsRef = useRef<number>(0);
@@ -251,16 +258,6 @@ export default function App() {
   const [bgAudioPreview, setBgAudioPreview] = useState<boolean>(() =>
     loadStorage('kp_bg_audio_preview', false)
   );
-  const [adultSectionUnlocked, setAdultSectionUnlocked] = useState<boolean>(() =>
-    loadStorage('kp_adult_unlocked', false)
-  );
-  const [adultPinEnabled, setAdultPinEnabled] = useState<boolean>(() =>
-    loadStorage('kp_adult_pin_on', false)
-  );
-  const [adultPinHash, setAdultPinHash] = useState<string>(() =>
-    loadStorage('kp_adult_pin_hash', DEFAULT_ADULT_PIN_HASH)
-  );
-  const [pinModalMode, setPinModalMode] = useState<'verify' | 'set' | null>(null);
   const [brightnessPct, setBrightnessPct] = useState<number>(() =>
     Math.max(20, Math.min(100, loadStorage('kp_brightness', 100)))
   );
@@ -299,9 +296,6 @@ export default function App() {
   }, [bgAudioPreview]);
   useEffect(() => {
     try {
-      localStorage.setItem('kp_adult_unlocked', JSON.stringify(adultSectionUnlocked));
-      localStorage.setItem('kp_adult_pin_on', JSON.stringify(adultPinEnabled));
-      localStorage.setItem('kp_adult_pin_hash', JSON.stringify(adultPinHash));
       localStorage.setItem('kp_brightness', JSON.stringify(brightnessPct));
       localStorage.setItem('kp_sleep_action', JSON.stringify(sleepAction));
       localStorage.setItem('kp_auto_ducking', JSON.stringify(autoDucking));
@@ -311,9 +305,6 @@ export default function App() {
       // Ignore storage quota errors
     }
   }, [
-    adultSectionUnlocked,
-    adultPinEnabled,
-    adultPinHash,
     brightnessPct,
     sleepAction,
     autoDucking,
@@ -386,8 +377,8 @@ export default function App() {
     [secretThemesUnlocked]
   );
   const effectiveThemeIndex =
-    themeIndex >= 0 && themeIndex < visibleThemes.length ? themeIndex : 0;
-  const theme = visibleThemes[effectiveThemeIndex] ?? KP_THEMES[0];
+    themeIndex >= 0 && themeIndex < visibleThemes.length ? themeIndex : DEFAULT_THEME_INDEX;
+  const theme = visibleThemes[effectiveThemeIndex] ?? KP_THEMES[DEFAULT_THEME_INDEX] ?? KP_THEMES[0];
 
   // Screen navigation — always starts on animated boot splash screen every time player turns on
   const [screen, setScreen] = useState<ScreenMode>('boot');
@@ -402,7 +393,7 @@ export default function App() {
     }
   });
   const [pendingStreamTarget, setPendingStreamTarget] = useState<
-    'radio' | 'iptv' | 'adult18' | 'miniplayer_install' | 'miniplayer_uninstall' | 'miniplayer_demo'
+    'radio' | 'iptv' | 'miniplayer_install' | 'miniplayer_uninstall' | 'miniplayer_demo'
   >('iptv');
   const [noticeReturn, setNoticeReturn] = useState<ScreenMode>('home');
   const [dashFocus, setDashFocus] = useState(0);
@@ -945,7 +936,7 @@ export default function App() {
         setBootProgress((p) => Math.max(p, 68));
       });
 
-      const iptvTask = fetch(`/api/iptv/categories?source=canais&lang=${bootRegion.apiLang}`)
+      const iptvTask = fetch(`/api/iptv/categories?source=usuario&lang=${bootRegion.apiLang}`)
         .then((r) => (r.ok ? r.json() : { totalCount: 0 }))
         .then((d: { totalCount?: number }) => Number(d.totalCount ?? 0))
         .catch(() => 0)
@@ -1660,12 +1651,6 @@ export default function App() {
   );
 
   const acceptStreamNotice = useCallback(() => {
-    if (pendingStreamTarget === 'adult18') {
-      setAdultSectionUnlocked(true);
-      setScreen(noticeReturn);
-      notify('Seção +18 desbloqueada! A aba +18 agora aparece no serviço de IPTV.');
-      return;
-    }
     if (pendingStreamTarget === 'miniplayer_install') {
       setBgAudioPreview(true);
       void fetch('/api/system-miniplayer', {
@@ -2000,11 +1985,6 @@ export default function App() {
         return;
       }
 
-      if (pinModalMode) {
-        if (btn === 'A') setPinModalMode(null);
-        return;
-      }
-
       if (playlistsModalOpen) {
         if (btn === 'A') setPlaylistsModalOpen(false);
         return;
@@ -2229,7 +2209,7 @@ export default function App() {
           pendingStreamTarget !== 'miniplayer_demo'
         ) {
           setTermsReturn('notice');
-          setTermsPage(pendingStreamTarget === 'adult18' ? 4 : 1);
+          setTermsPage(1);
           setScreen('terms');
         }
         return;
@@ -2473,7 +2453,6 @@ export default function App() {
       trainerDemoStepTrack,
       trainerDemoTogglePlay,
       screenOffActive,
-      pinModalMode,
       playlistsModalOpen,
       stepBrightness,
       secretThemesUnlocked,
@@ -2651,7 +2630,7 @@ export default function App() {
               trainerDemoActive
                 ? {
                     backgroundColor: theme.accent,
-                    color: theme.bg,
+                    color: theme.accentFg ?? theme.bg,
                     boxShadow: `0 0 12px ${rgbToRgba(theme.accent, 0.4)}`,
                   }
                 : {
@@ -2670,12 +2649,12 @@ export default function App() {
             onClick={() => setShowR36sModal(true)}
             style={{
               backgroundColor: theme.accent,
-              color: theme.bg,
+              color: theme.accentFg ?? theme.bg,
               boxShadow: `0 0 12px ${rgbToRgba(theme.accent, 0.35)}`,
             }}
             className="px-2.5 py-1 rounded-md text-xs font-bold hover:brightness-110 transition-all cursor-pointer whitespace-nowrap"
           >
-            ⬇ Pacote R36S (.zip)
+            ⬇ Pacote Arch R (.zip)
           </button>
           <button
             type="button"
@@ -2698,7 +2677,7 @@ export default function App() {
                     onClick={() => setAndroidDisplayMode(mode.id)}
                     style={
                       active
-                        ? { backgroundColor: theme.accent, color: theme.bg }
+                        ? { backgroundColor: theme.accent, color: theme.accentFg ?? theme.bg }
                         : undefined
                     }
                     className={`px-2 py-0.5 rounded text-[11px] font-bold whitespace-nowrap cursor-pointer transition-colors ${
@@ -2726,7 +2705,7 @@ export default function App() {
                       onClick={() => setR36sDisplayMode(mode.id)}
                       style={
                         active
-                          ? { backgroundColor: theme.accent, color: theme.bg }
+                          ? { backgroundColor: theme.accent, color: theme.accentFg ?? theme.bg }
                           : undefined
                       }
                       className={`px-2 py-0.5 rounded text-[11px] font-bold whitespace-nowrap cursor-pointer transition-colors ${
@@ -2983,7 +2962,7 @@ export default function App() {
                               chosen
                                 ? {
                                     backgroundColor: theme.accent,
-                                    color: theme.bg,
+                                    color: theme.accentFg ?? theme.bg,
                                     boxShadow: `0 0 12px ${rgbToRgba(theme.accent, 0.42)}`,
                                   }
                                 : {
@@ -3129,7 +3108,7 @@ export default function App() {
                       { btn: 'A', kb: 'Backspace / X', desc: 'Voltar à tela anterior ou fechar menu' },
                       { btn: 'X', kb: 'Espaço / C', desc: 'Clima completo (Início), trocar abas ou ocultar OSD' },
                       { btn: 'Y', kb: 'M / V', desc: 'Atualizar listas, trocar cidade ou Opções no início' },
-                      { btn: 'L1 / R1', kb: 'Q / E', desc: 'Pesquisar (TV/Séries/Vídeos) ou trocar faixa' },
+                      { btn: 'L1 / R1', kb: 'Q / E', desc: 'Pesquisar (TV/Vídeos) ou trocar faixa' },
                       { btn: 'START', kb: 'P', desc: 'Pausar / retomar reprodução rapidamente' },
                       { btn: 'SELECT', kb: 'Tab / O', desc: 'Abrir opções da tela atual e atualizações' },
                     ].map((cmd) => (
@@ -3175,7 +3154,7 @@ export default function App() {
                     }}
                     style={{
                       backgroundColor: theme.accent,
-                      color: theme.bg,
+                      color: theme.accentFg ?? theme.bg,
                       boxShadow: `0 0 18px ${rgbToRgba(theme.accent, 0.35)}`,
                     }}
                     className="mt-3 w-full py-2.5 rounded-xl text-[14px] font-extrabold cursor-pointer hover:brightness-110 transition-all shrink-0"
@@ -3270,7 +3249,7 @@ export default function App() {
                       onClick={handleDismissChangelog}
                       style={{
                         backgroundColor: theme.accent,
-                        color: theme.bg,
+                        color: theme.accentFg ?? theme.bg,
                         boxShadow: `0 0 18px ${rgbToRgba(theme.accent, 0.35)}`,
                       }}
                       className="mt-3 w-full py-2.5 rounded-xl text-[14px] font-extrabold cursor-pointer hover:brightness-110 transition-all shrink-0"
@@ -3345,9 +3324,8 @@ export default function App() {
               </div>
             )}
 
-            {/* ==================== TRANSPARENCY / +18 / MINI-PLAYER EXPERIMENTAL NOTICE ==================== */}
+            {/* ==================== TRANSPARENCY / MINI-PLAYER NOTICE ==================== */}
             {screen === 'notice' && (() => {
-              const isAdultNotice = pendingStreamTarget === 'adult18';
               const isMpInstall = pendingStreamTarget === 'miniplayer_install';
               const isMpUninstall = pendingStreamTarget === 'miniplayer_uninstall';
               const isMpDemo = pendingStreamTarget === 'miniplayer_demo';
@@ -3363,8 +3341,6 @@ export default function App() {
                         ? 'DESATIVAR MINI-PLAYER'
                         : isMpNotice
                         ? 'AVISO EXPERIMENTAL'
-                        : isAdultNotice
-                        ? 'AVISO PRÉVIO +18'
                         : tr('TRANSPARÊNCIA', language)
                     }
                     location={locationLabel}
@@ -3379,8 +3355,6 @@ export default function App() {
                             ? 'Mini-Player Global (Em Teste)'
                             : isMpInstall
                             ? 'Ativar Mini-Player no Sistema'
-                            : isAdultNotice
-                            ? 'Desbloquear Seção +18'
                             : tr('Aviso de Transparência', language)}
                         </h2>
                         <div style={{ color: theme.muted }} className="text-[11px] @min-[540px]:text-[11.5px] mt-0.5 truncate">
@@ -3388,8 +3362,6 @@ export default function App() {
                             ? 'Reverte os arquivos injetados e reinicia o aparelho automaticamente'
                             : isMpNotice
                             ? 'Recurso experimental em teste — leia o aviso de backup e risco antes de continuar'
-                            : isAdultNotice
-                            ? 'Leia atentamente o aviso prévio e os termos antes de desbloquear no IPTV'
                             : tr('Antes de acessar Rádio Online ou IPTV', language)}
                         </div>
                       </div>
@@ -3411,8 +3383,6 @@ export default function App() {
                           ? 'REINICIAR'
                           : isMpNotice
                           ? 'EM TESTE · RISCO'
-                          : isAdultNotice
-                          ? '+18 RESTRITO'
                           : pendingStreamTarget === 'iptv'
                           ? 'IPTV'
                           : tr('Rádio Online', language)}
@@ -3471,38 +3441,15 @@ export default function App() {
                             </p>
                           </div>
                         </div>
-                      ) : isAdultNotice ? (
-                        <div className="space-y-2.5">
-                          <div>
-                            <div style={{ color: theme.accent }} className="text-[12.5px] font-bold">
-                              1. Conteúdo adulto exclusivo para maiores de 18 anos
-                            </div>
-                            <p style={{ color: theme.text }} className="text-[12px] @min-[540px]:text-[12.5px] leading-[1.52] mt-0.5">
-                              Ao desbloquear, você declara ter 18 anos ou mais e concorda em exibir a aba +18 junto ao serviço de IPTV (com escolha entre PornHub e XVideos). Esta seção vem bloqueada por padrão e pode ser bloqueada novamente a qualquer momento nas Opções do IPTV.
-                            </p>
-                          </div>
-
-                          <div
-                            style={{ borderTop: `1px solid ${rgbToRgba(theme.text, 0.08)}` }}
-                            className="pt-2"
-                          >
-                            <div style={{ color: theme.accent }} className="text-[12.5px] font-bold">
-                              2. APIs externas (Derfirm/pornhub-api e xvideos_api) e Termos de Uso
-                            </div>
-                            <p style={{ color: theme.text }} className="text-[12px] @min-[540px]:text-[12.5px] leading-[1.52] mt-0.5">
-                              Os vídeos são consultados via APIs públicas externas compatíveis com Derfirm/pornhub-api e xvideos_api. O K PLAYER atua apenas como reprodutor, não hospeda conteúdo próprio e não possui afiliação com provedores de terceiros.
-                            </p>
-                          </div>
-                        </div>
                       ) : (
                         <div className="space-y-2.5">
                           <div>
                             <div style={{ color: theme.accent }} className="text-[12.5px] font-bold">
-                              1. {tr('Fontes abertas e agregadores públicos', language)}
+                              1. {tr('Fontes abertas e links do usuário', language)}
                             </div>
                             <p style={{ color: theme.text }} className="text-[12px] @min-[540px]:text-[12.5px] leading-[1.52] mt-0.5">
                               {tr(
-                                'Todos os dados de IPTV e Rádio são obtidos de agregadores públicos da internet e fontes abertas (como Radio-Browser e catálogos web públicos). O KPlayer é apenas um reprodutor e não hospeda nem transmite conteúdo próprio.',
+                                'No IPTV você reproduz apenas os links e listas adicionados por você. A Rádio Online consulta o diretório aberto Radio-Browser e suas rádios locais. O KPlayer não hospeda nem distribui catálogos próprios.',
                                 language
                               )}
                             </p>
@@ -3541,8 +3488,6 @@ export default function App() {
                             ? 'B • Abrir demonstração'
                             : isMpInstall
                             ? 'B • Ativar Mini-Player nos ports'
-                            : isAdultNotice
-                            ? 'B • Tenho +18 e aceito (Desbloquear)'
                             : `B • ${tr('Concordo e continuar', language)}`}
                         </button>
                         {!isMpNotice && (
@@ -3550,7 +3495,7 @@ export default function App() {
                             type="button"
                             onClick={() => {
                               setTermsReturn('notice');
-                              setTermsPage(isAdultNotice ? 4 : 1);
+                              setTermsPage(1);
                               setScreen('terms');
                             }}
                             style={{
@@ -3560,7 +3505,7 @@ export default function App() {
                             }}
                             className="py-2 px-3 rounded-xl text-[11.5px] font-bold cursor-pointer hover:brightness-110 transition-all"
                           >
-                            Y • {isAdultNotice ? 'Ler Termos +18' : tr('Ler termos completos', language)}
+                            Y • {tr('Ler termos completos', language)}
                           </button>
                         )}
                         <button
@@ -3572,7 +3517,7 @@ export default function App() {
                           }}
                           className="py-2 px-3 rounded-xl text-[11.5px] font-bold cursor-pointer hover:brightness-110 transition-all"
                         >
-                          A • {isMpNotice || isAdultNotice ? 'Cancelar' : tr('Voltar', language)}
+                          A • {isMpNotice ? 'Cancelar' : tr('Voltar', language)}
                         </button>
                       </div>
                     </div>
@@ -3598,10 +3543,10 @@ export default function App() {
                         : [
                             {
                               key: 'B',
-                              label: isAdultNotice ? 'Tenho +18 e desbloquear' : tr('Concordo e continuar', language),
+                              label: tr('Concordo e continuar', language),
                             },
-                            { key: 'Y', label: isAdultNotice ? 'Termos +18' : tr('Termos de uso', language) },
-                            { key: 'A', label: isAdultNotice ? 'Manter bloqueado' : tr('Voltar', language) },
+                            { key: 'Y', label: tr('Termos de uso', language) },
+                            { key: 'A', label: tr('Voltar', language) },
                           ]
                     }
                   />
@@ -3852,7 +3797,7 @@ export default function App() {
                         spriteCol: 4,
                         tag: tr('TV Online', language),
                         name: tr('IPTV', language),
-                        desc: tr('Canais ao vivo', language),
+                        desc: tr('Meus Links e Playlists', language),
                       },
                       {
                         kind: 'news',
@@ -4253,7 +4198,7 @@ export default function App() {
                             </div>
                           </div>
                           <span
-                            style={{ backgroundColor: theme.accent, color: theme.bg }}
+                            style={{ backgroundColor: theme.accent, color: theme.accentFg ?? theme.bg }}
                             className="px-3 py-1.5 rounded-xl text-[11.5px] font-extrabold shrink-0"
                           >
                             X • Configurar
@@ -4534,7 +4479,7 @@ export default function App() {
                           onClick={() => (libSearchQuery ? setLibSearchQuery('') : fileInputRef.current?.click())}
                           style={{
                             backgroundColor: theme.accent,
-                            color: theme.bg,
+                            color: theme.accentFg ?? theme.bg,
                             boxShadow: `0 0 16px ${rgbToRgba(theme.accent, 0.4)}`,
                           }}
                           className="mt-4 px-5 py-2 rounded-full text-[13.5px] font-bold cursor-pointer"
@@ -5361,7 +5306,7 @@ export default function App() {
               );
             })()}
 
-            {/* ==================== IPTV (CANAIS, FILMES, SÉRIES & USUÁRIO) ==================== */}
+            {/* ==================== IPTV (LINKS E LISTAS DO USUÁRIO) ==================== */}
             {screen === 'iptv' && (
               <IptvScreen
                 ref={iptvRef}
@@ -5371,7 +5316,6 @@ export default function App() {
                 locationLabel={locationLabel}
                 toast={toast}
                 notify={notify}
-                adultSectionUnlocked={adultSectionUnlocked}
                 onBackHome={() => setScreen('home')}
                 onPlayItem={playIptvItem}
               />
@@ -5628,8 +5572,6 @@ export default function App() {
                 screensaverShowLyrics={screensaverShowLyrics}
                 uiSfxEnabled={uiSfxEnabled}
                 bgAudioPreview={bgAudioPreview}
-                adultSectionUnlocked={adultSectionUnlocked}
-                adultPinEnabled={adultPinEnabled}
                 brightnessPct={brightnessPct}
                 sleepAction={sleepAction}
                 savedPlaylistsCount={savedPlaylists.length}
@@ -5669,23 +5611,6 @@ export default function App() {
                       ? 'Mini-Player nos ports (L3+R3): Ativo (--bg-audio)'
                       : 'Mini-Player nos ports: Escolher ao abrir port'
                   );
-                }}
-                onToggleAdultSection={() => {
-                  if (!adultSectionUnlocked) {
-                    if (adultPinEnabled) {
-                      setPinModalMode('verify');
-                    } else {
-                      setPendingStreamTarget('adult18');
-                      setNoticeReturn('options');
-                      setScreen('notice');
-                    }
-                  } else {
-                    setAdultSectionUnlocked(false);
-                    notify('Seção +18 bloqueada e oculta do IPTV');
-                  }
-                }}
-                onConfigureAdultPin={() => {
-                  setPinModalMode('set');
                 }}
                 onStepBrightness={(delta) => {
                   const next = Math.max(20, Math.min(100, brightnessPct + delta));
@@ -5762,9 +5687,6 @@ export default function App() {
                 }}
                 onIptvSearch={() => {
                   window.setTimeout(() => iptvRef.current?.focusSearch(), 40);
-                }}
-                onIptvCycleSource={() => {
-                  window.setTimeout(() => iptvRef.current?.cycleSource(), 40);
                 }}
                 onIptvRefresh={() => {
                   window.setTimeout(() => iptvRef.current?.refreshCurrent(), 40);
@@ -5902,28 +5824,6 @@ export default function App() {
                   notify(`Exportado ${pl.name}.m3u`);
                 }}
                 onClose={() => setPlaylistsModalOpen(false)}
-              />
-            )}
-
-            {pinModalMode && (
-              <GamepadPinModal
-                theme={theme}
-                mode={pinModalMode}
-                expectedHash={adultPinHash}
-                onSuccess={(newHash) => {
-                  if (pinModalMode === 'set' && newHash) {
-                    setAdultPinHash(newHash);
-                    setAdultPinEnabled(true);
-                    setPinModalMode(null);
-                    notify('PIN da Seção +18 definido e ativado');
-                  } else {
-                    setPinModalMode(null);
-                    setPendingStreamTarget('adult18');
-                    setNoticeReturn('options');
-                    setScreen('notice');
-                  }
-                }}
-                onCancel={() => setPinModalMode(null)}
               />
             )}
 
@@ -6199,11 +6099,11 @@ export default function App() {
                 <li>
                   Abra <strong className="text-zinc-100">Ports → KPlayer</strong> pelo{' '}
                   <code className="text-zinc-100">archr-launcher</code>. O tema{' '}
-                  <strong className="text-sky-400">Oceano Profundo</strong> é ativado automaticamente na primeira inicialização.
+                  <strong className="text-[#1e89ff]">Arch R</strong> é ativado automaticamente como tema principal na primeira inicialização.
                 </li>
               </ol>
               <p className="text-[11px] text-zinc-400 pt-1">
-                Inclui binário ARM64 nativo v0.0.1 para Arch Linux ARM (aarch64 / Wayland / PipeWire) + 6 idiomas com adaptação regional + IPTV-Org + Brasil Saimo + Casa Smart + Mini-Player nos ports (L3 + R3) + Transferência Wi-Fi + Leitor de PDF, Editor de Texto e 7-Zip.
+                Inclui binário ARM64 nativo v0.0.1 para Arch Linux ARM (aarch64 / Wayland / PipeWire) + 6 idiomas com adaptação regional + IPTV por links do usuário (.m3u / .m3u8) + Casa Smart + Mini-Player nos ports (L3 + R3) + Transferência Wi-Fi + Leitor de PDF, Editor de Texto e 7-Zip.
               </p>
             </div>
 
@@ -6211,7 +6111,7 @@ export default function App() {
               <a
                 href="/api/r36s/download"
                 download="KPlayer-v0.0.1-ArchR.zip"
-                style={{ backgroundColor: theme.accent, color: theme.bg }}
+                style={{ backgroundColor: theme.accent, color: theme.accentFg ?? theme.bg }}
                 className="flex-1 py-2.5 px-4 rounded-xl text-center text-sm font-extrabold hover:brightness-110 transition-all"
               >
                 ⬇ Baixar KPlayer-v0.0.1-ArchR.zip
@@ -6294,7 +6194,7 @@ export default function App() {
               <ul className="list-disc list-inside space-y-1 text-zinc-300">
                 <li>Se adapta automaticamente a celulares (retrato e paisagem), dobráveis, tablets e telas grandes — alternando entre Barra Inferior, Trilho Lateral, grades multi-coluna e Now Playing em 2 painéis.</li>
                 <li>Player de música com disco/capa grande, letras sincronizadas (.LRC) com toque para avançar, fila, equalizador de hardware e timer de sono.</li>
-                <li>Vídeos locais e streams HLS via Media3 ExoPlayer, IPTV desbloqueado (Canais · Filmes · Séries · Usuário), Rádio Online, Placar da Bola e os mesmos 7 temas + Aviso de Transparência.</li>
+                <li>Vídeos locais e streams HLS via Media3 ExoPlayer, IPTV com seus próprios links (.m3u / .m3u8 / URLs diretas), Rádio Online, Placar da Bola e os mesmos temas + Aviso de Transparência.</li>
               </ul>
               <p className="text-[11px] text-zinc-400 pt-1">
                 O projeto nativo está em <code className="text-zinc-200">android/</code> e é compilado automaticamente no GitHub Actions gerando <code className="text-zinc-200">KPlayer-v2.0.4-Android.apk</code> e publicando a Release lado a lado com o pacote principal do R36S.
@@ -6308,7 +6208,7 @@ export default function App() {
                   setShowAndroidModal(false);
                   setEditionView('android');
                 }}
-                style={{ backgroundColor: theme.accent, color: theme.bg }}
+                style={{ backgroundColor: theme.accent, color: theme.accentFg ?? theme.bg }}
                 className="flex-1 py-2.5 px-4 rounded-xl text-center text-sm font-extrabold hover:brightness-110 transition-all cursor-pointer"
               >
                 Abrir Preview Android Adaptativo

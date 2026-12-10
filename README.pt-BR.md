@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Central de mídia portátil nativa para Arch R (Arch Linux ARM / Wayland / PortMaster — C + SDL2 + libVLC ARM64)</strong><br />
-  Músicas e Vídeos (.LRC) · Arquivos + PDF (PdfCraft) + Editor + .sh + 7-Zip · Mini-Player nos Ports (L3+R3) · 10 Visualizadores · 18 Temas · Rádio · IPTV + EPG · Notícias · Clima · Casa Smart · Placar
+  Músicas e Vídeos (.LRC) · Arquivos + PDF (PdfCraft) + Editor + .sh + 7-Zip · Mini-Player nos Ports (L3+R3) · 10 Visualizadores · 18 Temas · Rádio · IPTV (Seus Links) · Notícias · Clima · Casa Smart · Placar
 </p>
 
 <p align="center">
@@ -32,12 +32,12 @@
   - Tema **Oceano Profundo** ativado automaticamente na primeira inicialização (trocável a qualquer momento em Boas-Vindas ou `SELECT → Tema`).
 - **Pastas do Arch R + Modo Edição para Distribuição:**
   - Lê `/roms/music` e `/roms/mplayer` além de `/roms(2)/bgmusic`, `/roms(2)/videos` e `/storage/roms/*`.
-  - Suporta compilação com `-DKPLAYER_DISTRO_EDITION` e empacotamento `python3 tools/package_release.py --distro` (`KPlayer-v0.0.1-ArchR-Distro.zip`) sem catálogos prontos de IPTV, mantendo **IPTV do Usuário** e **Rádio pelo Radio-Browser**.
+  - Suporta compilação com `-DKPLAYER_DISTRO_EDITION` e empacotamento `python3 tools/package_release.py --distro` (`KPlayer-v0.0.1-ArchR-Distro.zip`), mantendo apenas **Links do Usuário no IPTV** (sem catálogos prontos) e **Rádio pelo Radio-Browser**.
   - Suporta `KPLAYER_DISABLE_UPDATER=1` ou arquivo marcador `kplayer/packaged`, exibindo `"Atualizado pelo sistema"` nas Opções quando empacotado pela distro.
 - **Mini-Player nos Ports (`L3 + R3`) Sem Injeção no Sistema:**
   - Ao abrir qualquer `.sh` ou executável pelo **Gerenciador de Arquivos (`Arquivos`)**, escolha entre **`Executar com Mini-Player KPlayer (L3 + R3)`** (`./kplayer --bg-audio` + `libkp_overlay.so`) ou **`Executar sem Mini-Player (padrão)`** (`KPLAYER_DISABLE_OVERLAY=1`). Ajuste a preferência em **`SELECT → Opções → Mini-Player nos ports (L3+R3)`**.
 - **Todos os Recursos do KPlayer Preservados:**
-  - **6 Idiomas** (PT-BR, EN, ES, RU, FR, DE) com adaptação regional, **18 Temas**, **10 Visualizadores WMP**, **Gerenciador de Arquivos** (leitor de PDF `PdfCraft`, Editor de Texto, **7-Zip `7zzs`**), **Rádio Online**, **IPTV + EPG**, **Notícias & Placar da Bola**, **Clima Open-Meteo (`X`)**, **Casa Smart (Smart Life QR Code US)**, **Transferência Wi-Fi**, **Diagnóstico & Backups** e **Auto-Update (`updates/`)**.
+  - **6 Idiomas** (PT-BR, EN, ES, RU, FR, DE) com adaptação regional, **18 Temas**, **10 Visualizadores WMP**, **Gerenciador de Arquivos** (leitor de PDF `PdfCraft`, Editor de Texto, **7-Zip `7zzs`**), **Rádio Online**, **IPTV por Links do Usuário**, **Notícias & Placar da Bola**, **Clima Open-Meteo (`X`)**, **Casa Smart (Smart Life QR Code US)**, **Transferência Wi-Fi**, **Diagnóstico & Backups** e **Auto-Update (`updates/`)**.
 
 ---
 
@@ -80,7 +80,7 @@ Veja o mapa completo tela por tela em [docs/CONTROLS.md](docs/CONTROLS.md).
 
 ## Transparência, Fontes Abertas e Licenças
 
-- **Agregadores Públicos e Liberdade do Usuário:** todos os dados de IPTV e Rádio Online vêm de agregadores públicos ou fontes abertas (como **Radio-Browser**). O KPlayer atua apenas como reprodutor, não hospeda conteúdo, exibe um **Aviso de Transparência** antes de entrar em streaming e garante liberdade total para usar seus próprios links e listas. Leia **[TERMS.md](TERMS.md)**.
+- **Liberdade do Usuário e Fontes Abertas:** o IPTV funciona apenas com os links e playlists inseridos pelo usuário (sem catálogos prontos) e a Rádio Online usa o diretório aberto **Radio-Browser**. O KPlayer atua apenas como reprodutor, não hospeda conteúdo e exibe um **Aviso de Transparência** antes de entrar em streaming. Leia **[TERMS.md](TERMS.md)**.
 - **Compilação e Empacotamento:** consulte [docs/BUILD.md](docs/BUILD.md).
 - **Licença:** código original sob **GPL-2.0-or-later** ([LICENSE](LICENSE)). VLC/libVLC, SDL2, stb e fontes seguem suas licenças em [THIRD_PARTY.md](THIRD_PARTY.md) e `ports/kplayer/licencas/`.
 - Projeto independente, sem afiliação com VideoLAN, PortMaster, Open-Meteo ou SofaScore.

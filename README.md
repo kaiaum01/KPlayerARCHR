@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Native Portable Media Center for Arch R (Arch Linux ARM / Wayland / PortMaster — C + SDL2 + libVLC ARM64)</strong><br />
-  Music &amp; Videos (.LRC) · File Manager + PDF (PdfCraft) + Editor + .sh + 7-Zip · In-Port Mini-Player (L3+R3) · 10 Visualizers · 18 Themes · Radio · IPTV + EPG · News · Weather · Smart Home · Placar
+  Music &amp; Videos (.LRC) · File Manager + PDF (PdfCraft) + Editor + .sh + 7-Zip · In-Port Mini-Player (L3+R3) · 10 Visualizers · 18 Themes · Radio · User IPTV · News · Weather · Smart Home · Placar
 </p>
 
 <p align="center">
@@ -32,11 +32,11 @@
   - Automatically activates the **Oceano Profundo** theme on first launch while preserving user choice afterward.
 - **Arch R Media Paths + Built-In Distro Edition Option:**
   - Reads `/roms/music` and `/roms/mplayer` alongside `/roms(2)/bgmusic`, `/roms(2)/videos`, and `/storage/roms/*`.
-  - Supports `-DKPLAYER_DISTRO_EDITION` / `python3 tools/package_release.py --distro` to build `KPlayer-v0.0.1-ArchR-Distro.zip` without third-party IPTV catalogs (keeping User IPTV and Radio-Browser), plus `KPLAYER_DISABLE_UPDATER=1` or `kplayer/packaged` for system-packaged updates.
+  - Supports `-DKPLAYER_DISTRO_EDITION` / `python3 tools/package_release.py --distro` to build `KPlayer-v0.0.1-ArchR-Distro.zip` and `KPLAYER_DISABLE_UPDATER=1` or `kplayer/packaged` for system-packaged updates. IPTV works strictly with user-provided links and playlists (`iptv_usuario/` or on-screen keyboard).
 - **In-Port Mini-Player (`L3 + R3`) Without System Injection:**
   - Launch any `.sh` or executable via **Files (`Arquivos`)** with `./kplayer --bg-audio` + `libkp_overlay.so` (`L3 + R3`) or cleanly without it (`KPLAYER_DISABLE_OVERLAY=1`). Toggle automatic prompt/in-port mode under **`SELECT → Opções → Mini-Player nos ports (L3+R3)`**.
 - **Full KPlayer Feature Set Preserved:**
-  - **6 Languages** (PT-BR, EN, ES, RU, FR, DE) with regional adaptation, **18 Themes**, **10 WMP Visualizers**, **File Manager** (`PdfCraft` PDF reader, Text Editor, official `7zzs` 7-Zip), **Online Radio**, **IPTV + EPG**, **News & Placar da Bola**, **Open-Meteo Weather (`X`)**, **Smart Home (Smart Life US QR Code)**, **Wi-Fi Transfer**, **Diagnostics & Backups**, and **Auto-Updater (`updates/`)**.
+  - **6 Languages** (PT-BR, EN, ES, RU, FR, DE) with regional adaptation, **18 Themes**, **10 WMP Visualizers**, **File Manager** (`PdfCraft` PDF reader, Text Editor, official `7zzs` 7-Zip), **Online Radio**, **User IPTV Links & Playlists**, **News & Placar da Bola**, **Open-Meteo Weather (`X`)**, **Smart Home (Smart Life US QR Code)**, **Wi-Fi Transfer**, **Diagnostics & Backups**, and **Auto-Updater (`updates/`)**.
 
 ---
 
@@ -79,7 +79,7 @@ See [docs/CONTROLS.md](docs/CONTROLS.md) for the complete screen-by-screen contr
 
 ## Transparency, Open Sources & Licenses
 
-- **Public Aggregators & User Freedom:** All IPTV and Online Radio listings come from public internet aggregators or open sources (such as **Radio-Browser**). KPlayer acts strictly as a media player, hosts no media content, displays a **Transparency Notice** before streaming sections, and lets you add your own links/playlists anytime. Read **[TERMS.md](TERMS.md)**.
+- **User Freedom & Open Sources:** IPTV includes no built-in catalogs and exclusively plays links/playlists added by the user, while Online Radio queries the open community directory **Radio-Browser**. KPlayer acts strictly as a media player, hosts no media content, and displays a **Transparency Notice** before streaming sections. Read **[TERMS.md](TERMS.md)**.
 - **Build & Packaging:** See [docs/BUILD.md](docs/BUILD.md).
 - **License:** Original KPlayer code is licensed under **GPL-2.0-or-later** ([LICENSE](LICENSE)). VLC/libVLC, SDL2, stb, and bundled fonts retain their licenses in [THIRD_PARTY.md](THIRD_PARTY.md) and `ports/kplayer/licencas/`.
 - Independent project — not affiliated with VideoLAN, PortMaster, Open-Meteo, or SofaScore.

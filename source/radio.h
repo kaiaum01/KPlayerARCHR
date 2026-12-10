@@ -675,24 +675,6 @@ static void *radio_play_worker(void *unused) {
   libvlc_media_t *media = (engine && player) ? libvlc_media_new_location(engine, station.url) : NULL;
   bool success = false;
   if (media) {
-    if (p_libvlc_media_add_option) {
-      const char *adult_ref = NULL;
-      if (strstr(station.url, ".phncdn.com/") || strstr(station.url, ".pornhub.com/")) {
-        adult_ref = ":http-referrer=https://www.pornhub.com/";
-      } else if (strstr(station.url, ".xvideos-cdn.com/") ||
-                 strstr(station.url, ".xvideos.com/") ||
-                 strstr(station.url, ".xnxx-cdn.com/")) {
-        adult_ref = ":http-referrer=https://www.xvideos.com/";
-      }
-      if (adult_ref) {
-        p_libvlc_media_add_option(media, adult_ref);
-        p_libvlc_media_add_option(
-            media,
-            ":http-user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-            "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36");
-        p_libvlc_media_add_option(media, ":network-caching=2500");
-      }
-    }
     libvlc_media_player_stop(player);
     libvlc_media_player_set_media(player, media);
     libvlc_media_release(media);
@@ -710,11 +692,30 @@ static void *radio_play_worker(void *unused) {
 /* Called only on the SDL thread. The worker exclusively owns the player
  * while busy; the event loop skips player APIs until it has finished. */
 static void radio_start_async(RadioStation station) {
+  sfx_release_device();
+  kp_ffmpeg_stop();
+  kp_amem_release_device();
+  kp_amem_reset_counters();
   if (!engine || !player) {
+    if (!station.is_iptv && !station.is_news_video && kp_find_ffmpeg_bin() &&
+        kp_ffmpeg_start(station.url, 0)) {
+      active = true;
+      playing_audio = playing_radio = true;
+      playing_iptv = false;
+      playing_news_video = false;
+      paused = false;
+      radio_current_station = station;
+      snprintf(current_path, sizeof(current_path), "%s", station.url);
+      snprintf(media_name, sizeof(media_name), "%s", station.name);
+      snprintf(title, sizeof(title), "%s", station.name);
+      snprintf(artist, sizeof(artist), "%s", station.tags[0] ? station.tags : station.country);
+      snprintf(album, sizeof(album), "%s", tr("Rádio Online"));
+      radio_register_click(station.uuid);
+      return;
+    }
     notify(tr("Motor de mídia indisponível neste sistema"));
     return;
   }
-  sfx_release_device();
   active = false;
   playing_radio = false;
   playing_iptv = false;

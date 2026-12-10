@@ -2269,39 +2269,49 @@ static const char *bg_mp_probe_alsa_device(void) {
 
 static void bg_mp_pick_fallback_aout(bool started_pulse, int stage,
                                      const char **out_aout, const char **out_dev) {
+  const char *vpath = getenv("VLC_PLUGIN_PATH");
+  const char *vbase = (vpath && vpath[0]) ? vpath : "./lib/vlc/plugins";
+  char p_pulse[PATH_MAX], p_alsa[PATH_MAX], p_amem[PATH_MAX];
+  snprintf(p_pulse, sizeof(p_pulse), "%.800s/audio_output/libpulse_plugin.so", vbase);
+  snprintf(p_alsa, sizeof(p_alsa), "%.800s/audio_output/libalsa_plugin.so", vbase);
+  snprintf(p_amem, sizeof(p_amem), "%.800s/audio_output/libamem_plugin.so", vbase);
+  bool has_pulse = access(p_pulse, F_OK) == 0;
+  bool has_alsa = access(p_alsa, F_OK) == 0;
+  bool has_amem = access(p_amem, F_OK) == 0;
+
   if (started_pulse) {
-    if (stage == 0) {
+    if (stage == 0 && has_amem) {
+      *out_aout = "amem";
+      *out_dev = "";
+    } else if (stage <= 1 && has_alsa) {
       *out_aout = "alsa";
       *out_dev = bg_mp_probe_alsa_device();
-    } else if (stage == 1) {
+    } else if (stage == 2 && has_alsa) {
       *out_aout = "alsa";
       *out_dev = "plug:kp_dmix";
-    } else if (stage == 2) {
-      *out_aout = "alsa";
-      *out_dev = "plug:dmix";
-    } else if (stage == 3) {
-      *out_aout = "auto";
+    } else if (stage == 3 && has_amem) {
+      *out_aout = "amem";
       *out_dev = "";
     } else {
-      *out_aout = "alsa";
-      *out_dev = "plughw:0,0";
+      *out_aout = "auto";
+      *out_dev = "";
     }
   } else {
-    if (stage == 0) {
+    if (stage == 0 && has_amem) {
+      *out_aout = "amem";
+      *out_dev = "";
+    } else if (stage == 1 && has_pulse) {
       *out_aout = "pulse";
       *out_dev = "";
-    } else if (stage == 1) {
+    } else if (stage == 2 && has_alsa) {
       *out_aout = "alsa";
       *out_dev = "plug:kp_dmix";
-    } else if (stage == 2) {
-      *out_aout = "alsa";
-      *out_dev = "plug:dmix";
-    } else if (stage == 3) {
-      *out_aout = "auto";
-      *out_dev = "";
-    } else {
+    } else if (stage == 3 && has_alsa) {
       *out_aout = "alsa";
       *out_dev = "plughw:0,0";
+    } else {
+      *out_aout = has_amem ? "amem" : "auto";
+      *out_dev = "";
     }
   }
 }
@@ -2312,6 +2322,9 @@ static void bg_mp_apply_volume(libvlc_media_player_t *mp, int volume_pct) {
   if (!mp) return;
   if (volume_pct < 0) volume_pct = 0;
   if (volume_pct > 100) volume_pct = 100;
+  if (kp_amem_active) {
+    kp_amem_set_volume_cb(NULL, (float)volume_pct / 100.0f, volume_pct == 0);
+  }
   if (volume_pct == 0) {
     if (p_libvlc_audio_set_mute) {
       (void)libvlc_audio_set_mute(mp, 1);
@@ -2731,6 +2744,33 @@ static void bg_mp_play_current(libvlc_instance_t *inst, libvlc_media_player_t *m
             is_radio ? "RADIO" : "MUSICA", idx + 1, cnt, title ? title : "");
 }
 
+static bool bg_mp_attach_amem(libvlc_media_player_t *mp, const char *aout, int volume_pct) {
+  if (!mp || !aout || strcmp(aout, "amem") != 0) {
+    kp_amem_release_device();
+    kp_amem_active = false;
+    return false;
+  }
+  if (!p_SDL_OpenAudioDevice) (void)load_sdl();
+  if (!p_SDL_OpenAudioDevice || !p_libvlc_audio_set_callbacks ||
+      (!p_libvlc_audio_set_format_callbacks && !p_libvlc_audio_set_format)) {
+    kp_amem_active = false;
+    return false;
+  }
+  (void)kp_audio_ensure_subsys();
+  kp_amem_reset_counters();
+  kp_amem_set_volume_cb(NULL, (float)volume_pct / 100.0f, volume_pct == 0);
+  if (p_libvlc_audio_set_format_callbacks)
+    libvlc_audio_set_format_callbacks(mp, kp_amem_setup, kp_amem_cleanup);
+  else
+    libvlc_audio_set_format(mp, "S16N", 44100, 2);
+  libvlc_audio_set_callbacks(mp, kp_amem_play, kp_amem_pause, kp_amem_resume,
+                             kp_amem_flush, kp_amem_drain, NULL);
+  if (p_libvlc_audio_set_volume_callback)
+    libvlc_audio_set_volume_callback(mp, kp_amem_set_volume_cb);
+  kp_amem_active = true;
+  return true;
+}
+
 static libvlc_instance_t *bg_mp_create_vlc_for(const char *aout, const char *alsa_dev_override) {
   libvlc_instance_t *inst = NULL;
   if (aout && !strcmp(aout, "auto")) {
@@ -2742,7 +2782,16 @@ static libvlc_instance_t *bg_mp_create_vlc_for(const char *aout, const char *als
     };
     return libvlc_new((int)(sizeof(args) / sizeof(args[0])), args);
   }
-  if (aout && !strcmp(aout, "pulse")) {
+  if (aout && !strcmp(aout, "amem")) {
+    const char *args[] = {
+        "--no-video",
+        "--no-xlib",
+        "--aout=amem",
+        "--network-caching=1500",
+        "--file-caching=500",
+    };
+    inst = libvlc_new((int)(sizeof(args) / sizeof(args[0])), args);
+  } else if (aout && !strcmp(aout, "pulse")) {
     const char *args[] = {
         "--no-video",
         "--no-xlib",
@@ -2770,7 +2819,6 @@ static libvlc_instance_t *bg_mp_create_vlc_for(const char *aout, const char *als
       inst = libvlc_new((int)(sizeof(args) / sizeof(args[0])), args);
     }
     if (!inst) {
-      /* Exact match with KPlayer main player (source/kplayer.c --aout=alsa) */
       const char *simple_args[] = {
           "--no-video",
           "--no-xlib",
@@ -2797,10 +2845,11 @@ static libvlc_instance_t *bg_mp_create_vlc_for(const char *aout, const char *als
 }
 
 static bool bg_mp_rebuild_vlc(libvlc_instance_t **inst_io, libvlc_media_player_t **mp_io,
-                              const char *aout, const char *alsa_dev) {
+                              const char *aout, const char *alsa_dev, int volume_pct) {
   libvlc_instance_t *new_inst = bg_mp_create_vlc_for(aout, alsa_dev);
   if (!new_inst) return false;
-  libvlc_set_user_agent(new_inst, "KPlayer-ArchR/0.0.1 (Background)", "KPlayer-ArchR/0.0.1");
+  libvlc_set_user_agent(new_inst, "KPlayer-ArchR/" KPLAYER_VERSION " (Background)",
+                        "KPlayer-ArchR/" KPLAYER_VERSION);
   libvlc_media_player_t *new_mp = libvlc_media_player_new(new_inst);
   if (!new_mp) {
     libvlc_release(new_inst);
@@ -2815,8 +2864,10 @@ static bool bg_mp_rebuild_vlc(libvlc_instance_t **inst_io, libvlc_media_player_t
   }
   *inst_io = new_inst;
   *mp_io = new_mp;
-  bg_mp_log("bg_miniplayer: motor de audio trocado para aout=%s dev=%s",
-            aout ? aout : "alsa", (alsa_dev && alsa_dev[0]) ? alsa_dev : "default");
+  (void)bg_mp_attach_amem(new_mp, aout, volume_pct);
+  bg_mp_log("bg_miniplayer: motor de audio trocado para aout=%s dev=%s amem=%d",
+            aout ? aout : "alsa", (alsa_dev && alsa_dev[0]) ? alsa_dev : "default",
+            kp_amem_active ? 1 : 0);
   return true;
 }
 
@@ -2852,10 +2903,28 @@ static int bg_miniplayer_main(const char *json_path, pid_t game_pid) {
     return 1;
   }
 
+  const char *vpath = getenv("VLC_PLUGIN_PATH");
+  const char *vbase = (vpath && vpath[0]) ? vpath : "./lib/vlc/plugins";
+  char p_pulse[PATH_MAX], p_alsa[PATH_MAX], p_amem[PATH_MAX];
+  snprintf(p_pulse, sizeof(p_pulse), "%.800s/audio_output/libpulse_plugin.so", vbase);
+  snprintf(p_alsa, sizeof(p_alsa), "%.800s/audio_output/libalsa_plugin.so", vbase);
+  snprintf(p_amem, sizeof(p_amem), "%.800s/audio_output/libamem_plugin.so", vbase);
+  bool has_pulse = access(p_pulse, F_OK) == 0;
+  bool has_alsa = access(p_alsa, F_OK) == 0;
+  bool has_amem = access(p_amem, F_OK) == 0;
+
   const char *env_aout = getenv("KPLAYER_BG_AOUT");
-  const char *init_aout = (env_aout && env_aout[0]) ? env_aout : "alsa";
+  if (!env_aout || !env_aout[0]) env_aout = getenv("KPLAYER_AOUT");
+  const char *init_aout = has_amem ? "amem" : "alsa";
+  if (env_aout && !strcmp(env_aout, "pulse") && has_pulse) init_aout = "pulse";
+  else if (env_aout && !strcmp(env_aout, "amem") && has_amem) init_aout = "amem";
+  else if (env_aout && !strcmp(env_aout, "alsa") && has_alsa) init_aout = "alsa";
+  else if (has_pulse && getenv("PULSE_SERVER")) init_aout = "pulse";
+  else if (has_amem) init_aout = "amem";
+  else if (has_alsa) init_aout = "alsa";
+
   const char *probed_alsa = "default";
-  if (strcmp(init_aout, "pulse") != 0) {
+  if (strcmp(init_aout, "alsa") == 0) {
     probed_alsa = bg_mp_probe_alsa_device();
   }
   libvlc_instance_t *inst = bg_mp_create_vlc_for(init_aout, probed_alsa);
@@ -2866,7 +2935,8 @@ static int bg_miniplayer_main(const char *json_path, pid_t game_pid) {
     bg_mp_log_close();
     return 1;
   }
-  libvlc_set_user_agent(inst, "KPlayer-ArchR/0.0.1 (Background)", "KPlayer-ArchR/0.0.1");
+  libvlc_set_user_agent(inst, "KPlayer-ArchR/" KPLAYER_VERSION " (Background)",
+                        "KPlayer-ArchR/" KPLAYER_VERSION);
   libvlc_media_player_t *mp = libvlc_media_player_new(inst);
   if (!mp) {
     libvlc_release(inst);
@@ -2874,6 +2944,7 @@ static int bg_miniplayer_main(const char *json_path, pid_t game_pid) {
     bg_mp_log_close();
     return 1;
   }
+  (void)bg_mp_attach_amem(mp, init_aout, st->volume_pct);
 
   KpOverlayShared *shm = bg_mp_shm_open(st);
   BgEvdevSet ev;
@@ -2981,9 +3052,9 @@ static int bg_miniplayer_main(const char *json_path, pid_t game_pid) {
             bg_mp_fill_shared(shm, st);
           }
         }
-        /* Stop unconditionally even if paused so ALSA/Pulse device is always released for KPlayer */
         if (st->started) {
           libvlc_media_player_stop(mp);
+          kp_amem_release_device();
           st->started = false;
           st->paused = false;
         }
@@ -3114,8 +3185,10 @@ static int bg_miniplayer_main(const char *json_path, pid_t game_pid) {
               libvlc_media_release(cur_m);
             }
           }
-          bool silent_aout = (st->volume_pct > 0 && cur_vol < 0) ||
-                             (dec_audio >= 8 && played_abuf == 0);
+          bool amem_flowing = (kp_amem_active && kp_amem_frames_total > 0);
+          bool silent_aout = !amem_flowing &&
+                             ((st->volume_pct > 0 && cur_vol < 0) ||
+                              (dec_audio >= 8 && played_abuf == 0));
           if (silent_aout && aout_fail_stage < 5) {
             long long resume_ms = cur_is_radio ? 0 : (long long)libvlc_media_player_get_time(mp);
             if (resume_ms < 0) resume_ms = 0;
@@ -3125,7 +3198,7 @@ static int bg_miniplayer_main(const char *json_path, pid_t game_pid) {
             const char *next_dev = "default";
             bg_mp_pick_fallback_aout(started_pulse, aout_fail_stage, &next_aout, &next_dev);
             aout_fail_stage++;
-            if (bg_mp_rebuild_vlc(&inst, &mp, next_aout, next_dev)) {
+            if (bg_mp_rebuild_vlc(&inst, &mp, next_aout, next_dev, st->volume_pct)) {
               playing_since_ms = 0;
               playing_vol_applied = false;
               aout_health_checked = false;
@@ -3133,8 +3206,8 @@ static int bg_miniplayer_main(const char *json_path, pid_t game_pid) {
               vol_sync_ticks = 30;
             }
           } else {
-            bg_mp_log("bg_miniplayer: audio ativo verificado (vol=%d%%, dec=%d, played=%d)",
-                      cur_vol, dec_audio, played_abuf);
+            bg_mp_log("bg_miniplayer: audio ativo verificado (vol=%d%%, dec=%d, played=%d, amem=%llu)",
+                      cur_vol, dec_audio, played_abuf, (unsigned long long)kp_amem_frames_total);
           }
         }
       } else if (vstate == libvlc_Ended) {
@@ -3174,7 +3247,7 @@ static int bg_miniplayer_main(const char *json_path, pid_t game_pid) {
           const char *next_dev = "default";
           bg_mp_pick_fallback_aout(started_pulse, aout_fail_stage, &next_aout, &next_dev);
           aout_fail_stage++;
-          if (bg_mp_rebuild_vlc(&inst, &mp, next_aout, next_dev)) {
+          if (bg_mp_rebuild_vlc(&inst, &mp, next_aout, next_dev, st->volume_pct)) {
             err_retry_count = 0;
           }
         }
@@ -3345,6 +3418,7 @@ static int bg_miniplayer_main(const char *json_path, pid_t game_pid) {
   libvlc_media_player_stop(mp);
   libvlc_media_player_release(mp);
   libvlc_release(inst);
+  kp_amem_shutdown();
   free(st);
   bg_mp_log_close();
   return 0;

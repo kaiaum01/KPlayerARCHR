@@ -26,8 +26,6 @@ enum {
 static bool ui_sfx_enabled = true;
 static bool sfx_boot_ready = false;
 static SDL_AudioDeviceID sfx_device = 0;
-static bool sfx_subsys_tried = false;
-static bool sfx_subsys_ok = false;
 static bool sfx_buffers_ready = false;
 static int16_t sfx_pcm[SFX_COUNT][SFX_MAX_SAMPLES];
 static int sfx_samples[SFX_COUNT];
@@ -102,16 +100,13 @@ static void sfx_release_device(void) {
 
 static void sfx_ensure_open(void) {
   if (sfx_device != 0 || preview_mode || !sfx_boot_ready) return;
+  if (kp_amem_dev != 0 || kp_intro_dev != 0 || kp_ff_active) return;
   const char *drv = getenv("SDL_AUDIODRIVER");
   if (drv && !strcmp(drv, "dummy")) return;
   if (!SDL_InitSubSystem || !SDL_OpenAudioDevice || !SDL_QueueAudio ||
       !SDL_PauseAudioDevice || !SDL_CloseAudioDevice)
     return;
-  if (!sfx_subsys_tried) {
-    sfx_subsys_tried = true;
-    sfx_subsys_ok = (SDL_InitSubSystem(SDL_INIT_AUDIO) >= 0);
-  }
-  if (!sfx_subsys_ok) return;
+  if (!kp_audio_ensure_subsys()) return;
 
   sfx_build_buffers();
 
@@ -143,7 +138,8 @@ static void sfx_poll(uint32_t now, bool media_busy) {
 
 static void sfx_play(int id) {
   if (!sfx_boot_ready || !ui_sfx_enabled || preview_mode || active ||
-      playing_radio || playing_iptv || playing_news_video)
+      playing_radio || playing_iptv || playing_news_video ||
+      kp_amem_dev != 0 || kp_intro_dev != 0 || kp_ff_active)
     return;
   if (id < 0 || id >= SFX_COUNT) return;
   /* Never contend with libVLC audio while media or a stream is opening/buffering/playing */

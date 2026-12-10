@@ -387,136 +387,83 @@ while time.monotonic() < deadline:
                 self.assertIn("PdfCraft serve IPC", text_res["text"])
 
 
-class Adult18FetchTest(unittest.TestCase):
+class UserIptvLinkFetchTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.iptv_fetch = _load_module("kp_iptv_fetch", "ports/kplayer/iptv_fetch.py")
 
-    def test_video_id_and_url_allowlist(self) -> None:
+    def test_safe_url_validation(self) -> None:
         f = self.iptv_fetch
-        self.assertTrue(f.is_valid_adult_video_id("ph63a1b2c3d4e5f"))
-        self.assertTrue(f.is_valid_adult_video_id("65f1a2b3c4d5e"))
-        self.assertFalse(f.is_valid_adult_video_id("../etc/passwd"))
-        self.assertFalse(f.is_valid_adult_video_id("ab"))
-        self.assertFalse(f.is_valid_adult_video_id("id with space"))
+        self.assertTrue(f.is_safe_url("https://example.org/lista.m3u8"))
+        self.assertTrue(f.is_safe_url("http://stream.example.org:8080/live.mp4"))
+        self.assertFalse(f.is_safe_url("ftp://example.org/lista.m3u"))
+        self.assertFalse(f.is_safe_url("http://127.0.0.1/admin.m3u"))
+        self.assertFalse(f.is_safe_url("https://192.168.1.10/live.m3u8"))
+        self.assertFalse(f.is_safe_url("file:///etc/passwd"))
 
-        self.assertTrue(f.is_allowed_adult_url("https://www.pornhub.com/webmasters/categories"))
-        self.assertTrue(f.is_allowed_adult_url("https://cv-h.phncdn.com/hls/videos/test.m3u8"))
-        self.assertTrue(f.is_allowed_adult_url("https://www.xvideos.com/tags"))
-        self.assertTrue(f.is_allowed_adult_url("https://hls-cdn77.xvideos-cdn.com/videos/hls/test.m3u8"))
-        self.assertTrue(f.is_allowed_adult_url("https://thumb-cdn77.xnxx-cdn.com/thumb.jpg"))
-        self.assertFalse(f.is_allowed_adult_url("http://www.pornhub.com/webmasters/categories"))
-        self.assertFalse(f.is_allowed_adult_url("http://www.xvideos.com/tags"))
-        self.assertFalse(f.is_allowed_adult_url("https://127.0.0.1/admin"))
-        self.assertFalse(f.is_allowed_adult_url("https://evil.example.com/pornhub.com"))
-        self.assertFalse(f.is_allowed_adult_url("https://evil.example.com/xvideos.com"))
-        self.assertFalse(f.is_allowed_adult_url("file:///etc/passwd"))
-
-    def test_stream_picker_and_mocked_catalog(self) -> None:
+    def test_user_links_playlists_and_catalog_rejection(self) -> None:
         f = self.iptv_fetch
-        nested_html = (
-            'var flashvars_1 = {"mediaDefinitions":[{"format":"hls","quality":"480",'
-            '"videoUrl":"https://ee-h.phncdn.com/hls/480.m3u8"},{"format":"mp4","quality":[720,480],'
-            '"videoUrl":"https://www.pornhub.com/video/get_media?s=abc"}],"next":1};'
-        )
-        extracted = f._extract_json_array_after(nested_html, '"mediaDefinitions"')
-        parsed_defs = json.loads(extracted)
-        self.assertEqual(len(parsed_defs), 2)
-        self.assertEqual(f._pick_best_adult_stream(parsed_defs), "https://ee-h.phncdn.com/hls/480.m3u8")
-
-        picked = f._pick_best_adult_stream(
-            [
-                {"format": "mp4", "quality": "1080", "videoUrl": "https://ev.phncdn.com/1080.mp4"},
-                {"format": "mp4", "quality": "480", "videoUrl": "https://ev.phncdn.com/480.mp4"},
-                {"format": "mp4", "quality": [], "videoUrl": "https://www.pornhub.com/video/get_media?s=xyz"},
-                {"format": "mp4", "quality": "720", "videoUrl": "https://evil.example/720.mp4"},
-            ]
-        )
-        self.assertEqual(picked, "https://ev.phncdn.com/480.mp4")
-
-        mock_cats = json.dumps(
-            {
-                "categories": [
-                    {"id": "1", "category": "amateur"},
-                    {"id": "2", "category": "brazilian"},
-                ]
-            }
-        )
-        mock_videos = json.dumps(
-            {
-                "videos": [
-                    {
-                        "video_id": "ph1234567890",
-                        "title": "Sample Video",
-                        "duration": "12:34",
-                        "views": 54000,
-                        "rating": "92.5",
-                        "default_thumb": "https://ci.phncdn.com/thumb.jpg",
-                        "categories": [{"category": "brazilian"}],
-                    }
-                ]
-            }
-        )
         with tempfile.TemporaryDirectory() as tmp:
-            cat_out = Path(tmp) / "cats.tsv"
-            items_out = Path(tmp) / "items.m3u8"
-            with mock.patch.object(f, "_adult_http_get", return_value=mock_cats):
-                self.assertTrue(f.cmd_categories("adult18", cat_out, refresh=True))
-            cat_lines = cat_out.read_text(encoding="utf-8").splitlines()
-            self.assertTrue(any(line.startswith("ord:mostviewed:weekly\t") for line in cat_lines))
-            self.assertTrue(any(line.startswith("cat:brazilian\t") for line in cat_lines))
-
-            with mock.patch.object(f, "_adult_http_get", return_value=mock_videos):
-                self.assertTrue(f.cmd_list("adult18", "cat:brazilian", items_out, refresh=True))
-            m3u_text = items_out.read_text(encoding="utf-8")
-            self.assertIn("Sample Video", m3u_text)
-            self.assertIn("kplayer-adult://pornhub/ph1234567890", m3u_text)
-
-    def test_xvideos_catalog_parser_and_resolver(self) -> None:
-        f = self.iptv_fetch
-        mock_tags_html = (
-            '<li><a href="/tags/blonde"><b>blonde</b> <span class="navbadge">120,000</span></a></li>'
-            '<li><a href="/tags/anal"><b>anal</b> <span class="navbadge">250,000</span></a></li>'
-        )
-        mock_list_html = (
-            '<div id="video-thumb-omeakuv3672" class="thumb-block video">'
-            '<img data-src="https://thumb-cdn77.xvideos-cdn.com/t1.jpg" alt="Alt Title" />'
-            '<div class="title" title="XVideos Sample &amp; Demo">XVideos Sample</div>'
-            '<span class="duration">14 min</span>'
-            '<span class="views-count">1.2M</span>'
-            '<span class="video-hd-mark">1080p</span>'
-            '</div>'
-        )
-        mock_video_html = (
-            "<script>"
-            "html5player.setVideoTitle('XVideos Sample');"
-            "html5player.setVideoUrlLow('https://mp4-cdn77.xvideos-cdn.com/low.mp4');"
-            "html5player.setVideoUrlHigh('https://mp4-cdn77.xvideos-cdn.com/high.mp4');"
-            "html5player.setVideoHLS('https://hls-cdn77.xvideos-cdn.com/hls.m3u8');"
-            "</script>"
-        )
-        with tempfile.TemporaryDirectory() as tmp:
-            cat_out = Path(tmp) / "xv_cats.tsv"
-            items_out = Path(tmp) / "xv_items.m3u8"
-            res_out = Path(tmp) / "xv_stream.txt"
-            with mock.patch.object(f, "_adult_http_get", return_value=mock_tags_html):
-                self.assertTrue(f.cmd_categories("xvideos", cat_out, refresh=True))
-            cat_lines = cat_out.read_text(encoding="utf-8").splitlines()
-            self.assertTrue(any(line.startswith("xv:home\t") for line in cat_lines))
-            self.assertTrue(any(line.startswith("xv:tag:blonde\t") for line in cat_lines))
-
-            with mock.patch.object(f, "_adult_http_get", return_value=mock_list_html):
-                self.assertTrue(f.cmd_list("xvideos", "xv:best", items_out, refresh=True))
-            m3u_text = items_out.read_text(encoding="utf-8")
-            self.assertIn("XVideos Sample & Demo", m3u_text)
-            self.assertIn("kplayer-adult://xvideos/omeakuv3672", m3u_text)
-
-            with mock.patch.object(f, "_adult_http_get", return_value=mock_video_html):
-                self.assertTrue(f.cmd_resolve_adult("xvideos/omeakuv3672", res_out))
-            self.assertEqual(
-                res_out.read_text(encoding="utf-8").strip(),
-                "https://hls-cdn77.xvideos-cdn.com/hls.m3u8",
+            tmp_path = Path(tmp)
+            user_dir = tmp_path / "iptv_usuario"
+            cache_dir = tmp_path / "iptv/.cache"
+            playlists_file = user_dir / "playlists.txt"
+            local_m3u = user_dir / "meus_canais.m3u"
+            user_dir.mkdir(parents=True)
+            local_m3u.write_text(
+                '#EXTM3U\n'
+                '#EXTINF:-1 tvg-logo="https://example.org/logo.png" group-title="Esportes",Canal Local\n'
+                'https://example.org/esportes.m3u8\n',
+                encoding="utf-8",
             )
+
+            def _fake_fetch(url: str, *_args, **_kwargs) -> str:
+                if url.endswith("/remote.m3u"):
+                    return (
+                        '#EXTM3U\n'
+                        '#EXTINF:-1 group-title="Filmes",Filme Remoto\n'
+                        'https://cdn.example.org/filme.mp4\n'
+                    )
+                if url.endswith("/master.m3u8"):
+                    return '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=800000\nchunk.m3u8\n'
+                return ""
+
+            with (
+                mock.patch.object(f, "USER_DIR", user_dir),
+                mock.patch.object(f, "USER_PLAYLISTS_FILE", playlists_file),
+                mock.patch.object(f, "CACHE_DIR", cache_dir),
+                mock.patch.object(f, "fetch_text_cached", side_effect=_fake_fetch),
+            ):
+                self.assertTrue(f.cmd_user_add_url("https://example.org/remote.m3u", "Lista Remota"))
+                self.assertTrue(f.cmd_user_add_url("https://example.org/master.m3u8", "Live HLS"))
+                self.assertTrue(f.cmd_user_add_url("https://example.org/direto.mp4", "Video MP4"))
+                self.assertFalse(f.cmd_user_add_url("http://127.0.0.1/local.m3u"))
+
+                cats_out = tmp_path / "cats.tsv"
+                items_out = tmp_path / "items.m3u8"
+                self.assertTrue(f.cmd_categories("usuario", cats_out, refresh=True))
+                cats_text = cats_out.read_text(encoding="utf-8")
+                self.assertIn("all\tTodos os canais\t4", cats_text)
+                self.assertIn("grp:Esportes\tEsportes\t1", cats_text)
+                self.assertIn("grp:Filmes\tFilmes\t1", cats_text)
+                self.assertIn("grp:Links adicionados\tLinks adicionados\t2", cats_text)
+
+                self.assertTrue(f.cmd_list("usuario", "all", items_out, refresh=True))
+                items_text = items_out.read_text(encoding="utf-8")
+                self.assertIn("Canal Local", items_text)
+                self.assertIn("Filme Remoto", items_text)
+                self.assertIn("Live HLS", items_text)
+                self.assertIn("Video MP4", items_text)
+
+                # Legacy third-party catalog slugs must be rejected cleanly
+                for removed in ("canais", "filmes", "series", "adult18", "xvideos", "pornhub"):
+                    self.assertFalse(f.cmd_categories(removed, cats_out))
+                    self.assertFalse(f.cmd_list(removed, "all", items_out))
+
+                self.assertTrue(f.cmd_user_del_url("https://example.org/direto.mp4"))
+                meta_urls = [u for _, u in f.load_user_playlists_meta()]
+                self.assertNotIn("https://example.org/direto.mp4", meta_urls)
+                self.assertIn("https://example.org/remote.m3u", meta_urls)
 
 
 if __name__ == "__main__":

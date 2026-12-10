@@ -13,7 +13,7 @@
   - Mini-Player (`L3 + R3`) preservado de forma limpa nos ports lançados pelo Gerenciador de Arquivos (`./kplayer --bg-audio` + `libkp_overlay.so`), com alternância em **`SELECT → Opções → Mini-Player nos ports (L3+R3)`**.
 - **Pastas de Mídia, Modo Distro e Atualizador Desligável (`source/music_browser.h`, `source/iptv.h`, `source/updater.h`, `tools/package_release.py`):**
   - Leitura nativa de `/roms/music` e `/roms/mplayer` além de `/roms(2)/bgmusic`, `/roms(2)/videos` e `/storage/roms/*`.
-  - Suporte a `-DKPLAYER_DISTRO_EDITION` e `--distro` (`KPlayer-v0.0.1-ArchR-Distro.zip`) para imagens do sistema sem catálogos prontos de IPTV, mantendo IPTV do Usuário e Radio-Browser.
+  - Suporte a `-DKPLAYER_DISTRO_EDITION` e `--distro` (`KPlayer-v0.0.1-ArchR-Distro.zip`) e remoção completa de catálogos prontos de IPTV, mantendo exclusivamente **Links do Usuário (`.m3u` / `.m3u8` / streams diretos)** e Radio-Browser.
   - Suporte a `KPLAYER_DISABLE_UPDATER=1` e ao arquivo marcador `kplayer/packaged`, exibindo `"Atualizado pelo sistema"` no menu de atualizações.
 - **Tema Automático & Recursos Preservados (`source/themes.h`, `source/onboarding.h`):**
-  - Ativação automática do tema **Oceano Profundo** na primeira inicialização (com troca livre entre todos os 18 temas), 6 idiomas com adaptação regional, 10 visualizadores WMP, Rádio Online, IPTV + EPG, Notícias & Placar, Clima Open-Meteo, Casa Smart (Smart Life QR Code US), Leitor de PDF (`PdfCraft`), Editor de Texto, 7-Zip (`7zzs`) e Transferência Wi-Fi.
+  - Ativação automática do tema **Oceano Profundo** na primeira inicialização (com troca livre entre todos os 18 temas), 6 idiomas com adaptação regional, 10 visualizadores WMP, Rádio Online, IPTV por links do usuário, Notícias & Placar, Clima Open-Meteo, Casa Smart (Smart Life QR Code US), Leitor de PDF (`PdfCraft`), Editor de Texto, 7-Zip (`7zzs`) e Transferência Wi-Fi.

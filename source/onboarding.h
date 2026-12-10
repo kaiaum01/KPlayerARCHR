@@ -74,7 +74,7 @@ static void draw_welcome(void) {
       glow_rect(sx, sy, 156, 26, 13, accent, 2);
       rounded(sx, sy, 156, 26, 13, accent);
     }
-    centered(language_names[i], sx + 4, sy + 6, 148, 12, chosen ? bg : muted);
+    centered(language_names[i], sx + 4, sy + 6, 148, 12, chosen ? accent_fg : muted);
   }
 
   /* Row 1: Slim Theme color selector dots ("bolinhas" — 14 public themes, 18 when unlocked) */
@@ -96,7 +96,7 @@ static void draw_welcome(void) {
     int dcx = dot_start + i * dot_step;
     int dcy = 367;
     bool chosen = i == theme_index;
-    bool is_light = (i == 2 || i == 3 || i == 12 || i == 16);
+    bool is_light = (i == 2 || i == 3 || i == 12 || i == 17);
     SDL_Color outer = is_light ? themes[i].background : themes[i].highlight;
     SDL_Color inner = is_light ? themes[i].highlight : themes[i].background;
     if (chosen) {
@@ -113,34 +113,25 @@ static void draw_welcome(void) {
   centered(tr("Pressione B para continuar"), 20, 424, 600, 12,
            alpha(muted, hint_a));
 }
-#ifdef KPLAYER_DISTRO_EDITION
 #define TERMS_COUNT 4
-#else
-#define TERMS_COUNT 5
-#endif
 static bool stream_notice_accepted = false;
-static int stream_notice_target = 8; /* 7 = radio, 8 = iptv, 18 = adult +18 unlock */
+static int stream_notice_target = 8; /* 7 = radio, 8 = iptv */
 static int stream_notice_return = 3;
 static const char *terms_titles[TERMS_COUNT] = {
     "Sobre o aplicativo",
     "Transparência: IPTV e Rádio",
     "Seus arquivos e preferências",
     "Licenças e avisos"
-#ifndef KPLAYER_DISTRO_EDITION
-    ,
-    "Seção +18 (Opcional — API Externa)"
-#endif
 };
 static const char *terms_text[TERMS_COUNT] = {
     "K PLAYER é um reprodutor independente para suas músicas, vídeos, rádios e "
     "listas IPTV. O aplicativo não hospeda, armazena nem distribui conteúdo "
     "próprio. Use mídias que você tenha direito de acessar. A compatibilidade "
     "e o desempenho dependem do arquivo, dos codecs e do aparelho.",
-    "Todos os dados de IPTV e Rádio são retirados de agregadores públicos da "
-    "internet ou de fontes abertas (como Radio-Browser e playlists do usuário). "
-    "Você tem total direito de colocar seu próprio link ou arquivo "
-    "(.m3u/.m3u8 pelo teclado na tela ou em iptv_usuario/, e .pls/.m3u em "
-    "radios_usuario/), sempre com transparência.",
+    "O módulo IPTV reproduz exclusivamente os links e listas adicionados por "
+    "você (.m3u/.m3u8 pelo teclado na tela ou na pasta iptv_usuario/), sem "
+    "catálogos embutidos. Já a Rádio Online consulta o diretório aberto "
+    "Radio-Browser e seus arquivos em radios_usuario/.",
     "O explorador lê apenas as pastas dedicadas (/roms(2)/bgmusic, music, "
     "videos e mplayer) e suas pastas de playlists (iptv_usuario/ e "
     "radios_usuario/). Idioma, tema, opções e favoritos são salvos localmente. "
@@ -149,15 +140,6 @@ static const char *terms_text[TERMS_COUNT] = {
     "aplicáveis (GPL-2.0-or-later). O K PLAYER utiliza VLC/libVLC, SDL2, stb e "
     "fontes livres. As licenças estão na pasta licencas e o código-fonte "
     "acompanha o pacote. Sem afiliação com VideoLAN, PortMaster ou SofaScore."
-#ifndef KPLAYER_DISTRO_EDITION
-    ,
-    "A Seção +18 vem BLOQUEADA por padrão e só pode ser desbloqueada nas "
-    "Opções do IPTV por maiores de 18 anos após aceitar o aviso prévio. "
-    "Quando desbloqueada, exibe a aba +18 no IPTV com escolha entre PornHub "
-    "(Derfirm/pornhub-api) e XVideos (xvideos_api). O K PLAYER não hospeda, "
-    "modera nem se responsabiliza por conteúdo de terceiros; você pode "
-    "bloquear novamente a qualquer momento nas Opções do IPTV."
-#endif
 };
 static void draw_terms(void) {
   backdrop();
@@ -174,42 +156,6 @@ static void draw_terms(void) {
 }
 static void draw_stream_notice(void) {
   backdrop();
-#ifndef KPLAYER_DISTRO_EDITION
-  if (stream_notice_target == 18) {
-    draw_header("AVISO PRÉVIO +18");
-    label("Desbloquear Seção +18", 24, 56, 24, textc, 460);
-    const char *badge = "+18 RESTRITO";
-    int bw = (int)measure(badge, 11) + 22;
-    rounded(W - 24 - bw, 60, bw, 22, 11, alpha(accent, 42));
-    centered(badge, W - 24 - bw, 65, bw, 11, accent);
-    label("Leia atentamente antes de desbloquear no IPTV", 24, 86, 12, muted, 560);
-
-    panel_card(20, 108, 600, 316, 16);
-    label("1. Conteúdo adulto exclusivo para maiores de 18 anos", 36, 124, 14, accent, 568);
-    wrapped("Ao desbloquear, você declara ter 18 anos ou mais e concorda em exibir a aba +18 junto ao serviço de IPTV. Esta seção vem bloqueada por padrão e pode ser bloqueada novamente a qualquer momento nas Opções do IPTV.",
-            36, 148, 568, 13, 20, 4, textc);
-
-    rect(36, 240, 568, 1, alpha(textc, 24));
-    label("2. APIs externas (PornHub e XVideos) e Termos", 36, 252, 14, accent, 568);
-    wrapped("Ao entrar na aba +18 você escolhe entre PornHub (Derfirm/pornhub-api) ou XVideos (xvideos_api). O K PLAYER é apenas um reprodutor, não hospeda conteúdo próprio e não tem afiliação com terceiros.",
-            36, 276, 568, 13, 20, 4, textc);
-
-    rounded(36, 372, 272, 36, 12, accent);
-    centered("B  Tenho +18 e aceito", 36, 383, 272, 13, bg);
-    rounded(320, 372, 164, 36, 12, elevated);
-    centered("Y  Ler Termos", 320, 383, 164, 13, textc);
-    rounded(494, 372, 110, 36, 12, elevated);
-    centered("A  Cancelar", 494, 383, 110, 13, muted);
-
-    const FooterHint hints[] = {
-        {"B", "Tenho +18 e desbloquear"},
-        {"Y", "Termos +18"},
-        {"A", "Manter bloqueado"}};
-    footer_hints(hints, 3);
-    return;
-  }
-#endif
-
   draw_header(tr("TRANSPARÊNCIA"));
   label(tr("Aviso de Transparência"), 24, 56, 24, textc, 460);
   const char *badge = stream_notice_target == 8 ? "IPTV" : tr("Rádio Online");
@@ -219,8 +165,8 @@ static void draw_stream_notice(void) {
   label(tr("Antes de acessar Rádio Online ou IPTV"), 24, 86, 12, muted, 560);
 
   panel_card(20, 108, 600, 316, 16);
-  label(tr("1. Fontes abertas e agregadores públicos"), 36, 124, 14, accent, 568);
-  wrapped(tr("Todos os dados de IPTV e Rádio são retirados de agregadores públicos da internet ou de fontes abertas (Radio-Browser e catálogos web públicos). O KPlayer é apenas um reprodutor e não hospeda conteúdo próprio."),
+  label(tr("1. Reprodução de fontes abertas e links próprios"), 36, 124, 14, accent, 568);
+  wrapped(tr("No IPTV, o KPlayer reproduz apenas os links e listas adicionados por você. Na Rádio Online, usa o diretório comunitário Radio-Browser e seus arquivos pessoais. O KPlayer é apenas um reprodutor."),
           36, 148, 568, 13, 20, 4, textc);
 
   rect(36, 240, 568, 1, alpha(textc, 24));

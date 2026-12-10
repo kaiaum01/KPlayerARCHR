@@ -92,6 +92,16 @@ static __typeof__(SDL_ClearQueuedAudio) *p_SDL_ClearQueuedAudio;
 #define SDL_ClearQueuedAudio p_SDL_ClearQueuedAudio
 static __typeof__(SDL_GetQueuedAudioSize) *p_SDL_GetQueuedAudioSize;
 #define SDL_GetQueuedAudioSize p_SDL_GetQueuedAudioSize
+static __typeof__(SDL_AudioInit) *p_SDL_AudioInit;
+#define SDL_AudioInit p_SDL_AudioInit
+static __typeof__(SDL_AudioQuit) *p_SDL_AudioQuit;
+#define SDL_AudioQuit p_SDL_AudioQuit
+static __typeof__(SDL_GetNumAudioDrivers) *p_SDL_GetNumAudioDrivers;
+#define SDL_GetNumAudioDrivers p_SDL_GetNumAudioDrivers
+static __typeof__(SDL_GetAudioDriver) *p_SDL_GetAudioDriver;
+#define SDL_GetAudioDriver p_SDL_GetAudioDriver
+static __typeof__(SDL_GetCurrentAudioDriver) *p_SDL_GetCurrentAudioDriver;
+#define SDL_GetCurrentAudioDriver p_SDL_GetCurrentAudioDriver
 static __typeof__(libvlc_errmsg) *p_libvlc_errmsg;
 #define libvlc_errmsg p_libvlc_errmsg
 static __typeof__(libvlc_new) *p_libvlc_new;
@@ -293,7 +303,7 @@ static int load_sdl(void) {
     fprintf(stderr, "Símbolo ausente: SDL_SaveBMP_RW\n");
     return 0;
   }
-  /* Optional audio APIs for UI SFX: never fail startup if absent */
+  /* Optional audio APIs for UI SFX, amem playback & driver probing */
   *(void **)(&p_SDL_InitSubSystem) = dlsym(handle, "SDL_InitSubSystem");
   *(void **)(&p_SDL_OpenAudioDevice) = dlsym(handle, "SDL_OpenAudioDevice");
   *(void **)(&p_SDL_CloseAudioDevice) = dlsym(handle, "SDL_CloseAudioDevice");
@@ -301,6 +311,11 @@ static int load_sdl(void) {
   *(void **)(&p_SDL_QueueAudio) = dlsym(handle, "SDL_QueueAudio");
   *(void **)(&p_SDL_ClearQueuedAudio) = dlsym(handle, "SDL_ClearQueuedAudio");
   *(void **)(&p_SDL_GetQueuedAudioSize) = dlsym(handle, "SDL_GetQueuedAudioSize");
+  *(void **)(&p_SDL_AudioInit) = dlsym(handle, "SDL_AudioInit");
+  *(void **)(&p_SDL_AudioQuit) = dlsym(handle, "SDL_AudioQuit");
+  *(void **)(&p_SDL_GetNumAudioDrivers) = dlsym(handle, "SDL_GetNumAudioDrivers");
+  *(void **)(&p_SDL_GetAudioDriver) = dlsym(handle, "SDL_GetAudioDriver");
+  *(void **)(&p_SDL_GetCurrentAudioDriver) = dlsym(handle, "SDL_GetCurrentAudioDriver");
   return 1;
 }
 static __typeof__(libvlc_audio_get_track) *p_libvlc_audio_get_track;
@@ -322,6 +337,12 @@ static __typeof__(libvlc_audio_set_callbacks) *p_libvlc_audio_set_callbacks;
 #define libvlc_audio_set_callbacks p_libvlc_audio_set_callbacks
 static __typeof__(libvlc_audio_set_format) *p_libvlc_audio_set_format;
 #define libvlc_audio_set_format p_libvlc_audio_set_format
+static __typeof__(libvlc_audio_set_format_callbacks)
+    *p_libvlc_audio_set_format_callbacks;
+#define libvlc_audio_set_format_callbacks p_libvlc_audio_set_format_callbacks
+static __typeof__(libvlc_audio_set_volume_callback)
+    *p_libvlc_audio_set_volume_callback;
+#define libvlc_audio_set_volume_callback p_libvlc_audio_set_volume_callback
 static __typeof__(libvlc_media_get_stats) *p_libvlc_media_get_stats;
 #define libvlc_media_get_stats p_libvlc_media_get_stats
 static __typeof__(libvlc_get_version) *p_libvlc_get_version;
@@ -382,8 +403,14 @@ static __typeof__(libvlc_video_set_spu) *p_libvlc_video_set_spu;
 #define libvlc_video_set_spu p_libvlc_video_set_spu
 static int load_vlc(void) {
   const char *gdir = getenv("KPLAYER_GAMEDIR");
+  const char *prefer_sys = getenv("KPLAYER_PREFER_SYSTEM_VLC");
+  bool try_sys_first = (prefer_sys && !strcmp(prefer_sys, "1"));
   void *handle = NULL;
-  if (gdir && gdir[0]) {
+  if (try_sys_first) {
+    (void)dlopen("libvlccore.so.9", RTLD_NOW | RTLD_GLOBAL);
+    handle = dlopen("libvlc.so.5", RTLD_NOW | RTLD_GLOBAL);
+  }
+  if (!handle && gdir && gdir[0]) {
     char pcore[PATH_MAX], pvlc[PATH_MAX];
     snprintf(pcore, sizeof(pcore), "%s/lib/libvlccore.so.9", gdir);
     (void)dlopen(pcore, RTLD_NOW | RTLD_GLOBAL);
@@ -596,6 +623,10 @@ static int load_vlc(void) {
       dlsym(handle, "libvlc_audio_set_callbacks");
   *(void **)(&p_libvlc_audio_set_format) =
       dlsym(handle, "libvlc_audio_set_format");
+  *(void **)(&p_libvlc_audio_set_format_callbacks) =
+      dlsym(handle, "libvlc_audio_set_format_callbacks");
+  *(void **)(&p_libvlc_audio_set_volume_callback) =
+      dlsym(handle, "libvlc_audio_set_volume_callback");
   *(void **)(&p_libvlc_media_get_stats) =
       dlsym(handle, "libvlc_media_get_stats");
   return 1;

@@ -1,14 +1,17 @@
-K PLAYER — Pasta IPTV do Usuário
-=================================
+K PLAYER — Links e Listas IPTV do Usuário
+========================================
 
-Coloque aqui suas listas de TV/IPTV nos formatos .m3u, .m3u8 ou .txt
-(sem limite de canais — carregadas por categoria automaticamente).
+O KPlayer reproduz apenas links e listas informados por você.
 
-Você também pode adicionar links (URLs http:// ou https://) diretamente
-pelo teclado virtual dentro da aba "Usuário" no menu IPTV do K PLAYER.
-As URLs adicionadas pelo teclado são salvas automaticamente em:
-  ports/kplayer/iptv_usuario/playlists.txt
+1. Adicione qualquer link (URL http:// ou https:// de playlist .m3u/.m3u8 ou
+   stream direto) pelo teclado virtual dentro do menu IPTV do KPlayer.
+   Os links adicionados são salvos localmente em:
+     ports/kplayer/iptv_usuario/playlists.txt
 
-Formato opcional de playlists.txt (uma playlist por linha):
+2. Ou copie seus arquivos .m3u, .m3u8 ou .txt para esta pasta:
+     ports/kplayer/iptv_usuario/
+
+Formato opcional de playlists.txt (um link por linha):
   Minha Lista	https://exemplo.com/lista.m3u8
+  Meu Canal	https://exemplo.com/stream.m3u8
   https://exemplo.com/outra-lista.m3u

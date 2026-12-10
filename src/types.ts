@@ -62,7 +62,7 @@ export interface RadioStation {
   isUser?: boolean;
 }
 
-export type IptvSourceKey = 'canais' | 'filmes' | 'series' | 'usuario' | 'adult18' | 'xvideos';
+export type IptvSourceKey = 'usuario';
 
 export interface IptvCategory {
   id: string;

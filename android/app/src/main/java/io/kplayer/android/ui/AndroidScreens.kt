@@ -90,7 +90,6 @@ import io.kplayer.android.data.EqPreset
 import io.kplayer.android.data.FootballMatch
 import io.kplayer.android.data.IptvCategory
 import io.kplayer.android.data.IptvChannel
-import io.kplayer.android.data.IptvSource
 import io.kplayer.android.data.KPLAYER_TERMS_PAGES
 import io.kplayer.android.data.RadioStation
 import io.kplayer.android.data.RepeatMode
@@ -202,19 +201,19 @@ fun TransparencyNoticeScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(
-                text = "Todos os dados de IPTV e Rádio Online exibidos no KPlayer são obtidos de agregadores públicos da internet ou fontes abertas.",
+                text = "No IPTV você reproduz apenas links e listas adicionados por você. A Rádio Online consulta o diretório aberto Radio-Browser.",
                 color = palette.text,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
             )
             Text(
-                text = "O KPlayer atua apenas como reprodutor e não hospeda nenhum canal, filme, série ou estação própria.",
+                text = "O KPlayer atua apenas como reprodutor e não hospeda nem distribui catálogos próprios.",
                 color = palette.muted,
                 fontSize = 13.sp,
                 lineHeight = 19.sp,
             )
             Text(
-                text = "Você tem total direito e liberdade para inserir seu próprio link (.m3u / .m3u8) ou importar arquivos locais a qualquer momento.",
+                text = "Você tem total liberdade para inserir seu próprio link (.m3u / .m3u8 / stream direto) ou importar arquivos locais a qualquer momento.",
                 color = palette.accent,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -1247,14 +1246,12 @@ fun VideoAndIptvPlayerOverlay(
 @Composable
 fun IptvPortraitScreen(
     palette: KPlayerThemePalette,
-    source: IptvSource,
     categories: List<IptvCategory>,
     items: List<IptvChannel>,
     selectedCategory: IptvCategory?,
     loading: Boolean,
     gridColumns: Int = 1,
     bottomInsetDp: Int = 148,
-    onSelectSource: (IptvSource) -> Unit,
     onSelectCategory: (IptvCategory) -> Unit,
     onBackToCategories: () -> Unit,
     onPlayChannel: (IptvChannel) -> Unit,
@@ -1263,7 +1260,7 @@ fun IptvPortraitScreen(
 ) {
     var query by remember { mutableStateOf("") }
     var userUrlInput by remember { mutableStateOf("https://") }
-    var showAddUrl by remember { mutableStateOf(false) }
+    var showAddUrl by remember { mutableStateOf(true) }
 
     Column(
         modifier = Modifier
@@ -1285,7 +1282,7 @@ fun IptvPortraitScreen(
                 }
                 Column {
                     Text(
-                        text = selectedCategory?.name ?: "IPTV",
+                        text = selectedCategory?.name ?: "Meus Links IPTV",
                         color = palette.text,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
@@ -1293,17 +1290,15 @@ fun IptvPortraitScreen(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = if (selectedCategory != null) "${items.size} itens" else "Fontes abertas · Sem limite",
+                        text = if (selectedCategory != null) "${items.size} itens" else "Adicione links (.m3u / .m3u8 / stream direto)",
                         color = palette.muted,
                         fontSize = 12.sp,
                     )
                 }
             }
             Row {
-                if (source == IptvSource.USUARIO) {
-                    IconButton(onClick = { showAddUrl = !showAddUrl }) {
-                        Icon(Icons.Rounded.Add, contentDescription = "Adicionar link", tint = palette.accent)
-                    }
+                IconButton(onClick = { showAddUrl = !showAddUrl }) {
+                    Icon(Icons.Rounded.Add, contentDescription = "Adicionar link", tint = palette.accent)
                 }
                 IconButton(onClick = onRefresh) {
                     Icon(Icons.Rounded.Refresh, contentDescription = "Atualizar", tint = palette.text)
@@ -1311,27 +1306,7 @@ fun IptvPortraitScreen(
             }
         }
 
-        Spacer(Modifier.height(10.dp))
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(IptvSource.entries) { src ->
-                val active = src == source
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (active) palette.accent else palette.panel,
-                    modifier = Modifier.clickable { onSelectSource(src) },
-                ) {
-                    Text(
-                        text = src.label,
-                        color = if (active) palette.bg else palette.text,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.sp,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                    )
-                }
-            }
-        }
-
-        if (showAddUrl && source == IptvSource.USUARIO) {
+        if (showAddUrl || categories.isEmpty()) {
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
@@ -1360,7 +1335,7 @@ fun IptvPortraitScreen(
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
-            placeholder = { Text("Filtrar lista...", color = palette.muted) },
+            placeholder = { Text("Filtrar seus links...", color = palette.muted) },
             leadingIcon = { Icon(Icons.Rounded.Search, null, tint = palette.muted) },
             singleLine = true,
             shape = RoundedCornerShape(14.dp),
@@ -1374,27 +1349,38 @@ fun IptvPortraitScreen(
             }
         } else if (selectedCategory == null) {
             val filteredCats = categories.filter { query.isBlank() || it.name.contains(query, true) }
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(gridColumns.coerceAtLeast(1)),
-                contentPadding = PaddingValues(bottom = bottomInsetDp.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                items(filteredCats, key = { it.id }) { cat ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(palette.panel)
-                            .clickable { onSelectCategory(cat) }
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(cat.name, color = palette.text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                        if (cat.count > 0) {
-                            Spacer(Modifier.width(8.dp))
-                            Text("${cat.count}", color = palette.accent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            if (filteredCats.isEmpty()) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(
+                        text = "Nenhum link salvo ainda. Cole uma URL .m3u / .m3u8 ou stream direto acima.",
+                        color = palette.muted,
+                        fontSize = 13.sp,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            } else {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(gridColumns.coerceAtLeast(1)),
+                    contentPadding = PaddingValues(bottom = bottomInsetDp.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    items(filteredCats, key = { it.id }) { cat ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(palette.panel)
+                                .clickable { onSelectCategory(cat) }
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(cat.name, color = palette.text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            if (cat.count > 0) {
+                                Spacer(Modifier.width(8.dp))
+                                Text("${cat.count}", color = palette.accent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            }
                         }
                     }
                 }
@@ -1420,70 +1406,19 @@ fun IptvPortraitScreen(
                         VinylEmblem(palette = palette, sizeDp = 42, artUri = ch.logo.takeIf { it.isNotBlank() })
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = ch.name,
-                                    color = palette.text,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                ch.epgNow?.let { epg ->
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(
-                                        text = "${epg.startLabel}–${epg.stopLabel}",
-                                        color = palette.accent,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                    )
-                                }
-                            }
-                            if (ch.epgNow != null) {
-                                Text(
-                                    text = "Agora: ${ch.epgNow.title}",
-                                    color = palette.muted,
-                                    fontSize = 12.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Spacer(Modifier.height(4.dp))
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(3.dp)
-                                        .clip(RoundedCornerShape(2.dp))
-                                        .background(palette.elevated),
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth((ch.epgNow.progressPct / 100f).coerceIn(0.04f, 1f))
-                                            .height(3.dp)
-                                            .background(palette.accent),
-                                    )
-                                }
-                                ch.epgNext?.let { next ->
-                                    Spacer(Modifier.height(2.dp))
-                                    Text(
-                                        text = "A seguir ${next.startLabel}: ${next.title}",
-                                        color = palette.dim,
-                                        fontSize = 11.sp,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            } else {
-                                Text(
-                                    text = listOfNotNull(ch.group.takeIf { it.isNotBlank() }, ch.year.takeIf { it.isNotBlank() }).joinToString(" · "),
-                                    color = palette.muted,
-                                    fontSize = 12.sp,
-                                    maxLines = 1,
-                                )
-                            }
+                            Text(
+                                text = ch.name,
+                                color = palette.text,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = ch.group.ifBlank { "Link do Usuário" },
+                                color = palette.muted,
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                            )
                         }
                         Spacer(Modifier.width(8.dp))
                         Icon(Icons.Rounded.PlayArrow, contentDescription = "Assistir", tint = palette.accent)

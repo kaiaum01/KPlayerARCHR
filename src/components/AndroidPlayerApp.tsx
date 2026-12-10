@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Hls from 'hls.js';
 import {
   ArrowLeft,
-  CalendarClock,
   ChevronRight,
   Disc3,
   Download,
@@ -39,13 +38,11 @@ import { getVisibleThemes, type KpTheme } from '../themes';
 import { LANGUAGE_NAMES, TERMS_PAGES, tr } from '../i18n';
 import type {
   AppUpdateStatus,
-  EpgChannelGuide,
   EqPresetName,
   FootballMatch,
   FootballMatchDetail,
   IptvCategory,
   IptvChannel,
-  IptvSourceKey,
   LanguageCode,
   MediaTrack,
   RadioStation,
@@ -120,12 +117,6 @@ const RADIO_CATS = ['Brasil', 'Mais ouvidas', 'Pop', 'Rock', 'Notícias', 'Rádi
 const EQ_LIST: EqPresetName[] = ['Desativada', 'Flat', 'Bass Boost', 'Rock', 'Pop', 'Jazz', 'Classical', 'Electronic'];
 const SLEEP_LIST = [0, 15, 30, 60, 90, 120];
 const SPEED_LIST = [0.75, 1.0, 1.25, 1.5, 2.0];
-const IPTV_TABS: Array<{ key: IptvSourceKey; label: string }> = [
-  { key: 'canais', label: 'Canais' },
-  { key: 'filmes', label: 'Filmes' },
-  { key: 'series', label: 'Séries' },
-  { key: 'usuario', label: 'Usuário' },
-];
 
 export const AndroidPlayerApp: React.FC<AndroidPlayerAppProps> = ({
   theme,
@@ -223,13 +214,10 @@ export const AndroidPlayerApp: React.FC<AndroidPlayerAppProps> = ({
   const [radioLoading, setRadioLoading] = useState(false);
   const [radioQuery, setRadioQuery] = useState('');
 
-  // IPTV state
-  const [iptvSource, setIptvSource] = useState<IptvSourceKey>('canais');
+  // IPTV state (User Links Only)
   const [iptvCategories, setIptvCategories] = useState<IptvCategory[]>([]);
   const [iptvSelectedCat, setIptvSelectedCat] = useState<IptvCategory | null>(null);
   const [iptvItems, setIptvItems] = useState<IptvChannel[]>([]);
-  const [iptvSeriesShow, setIptvSeriesShow] = useState<IptvChannel | null>(null);
-  const [iptvEpisodes, setIptvEpisodes] = useState<IptvChannel[]>([]);
   const [iptvLoading, setIptvLoading] = useState(false);
   const [iptvQuery, setIptvQuery] = useState('');
   const [userUrlInput, setUserUrlInput] = useState('');
@@ -237,11 +225,6 @@ export const AndroidPlayerApp: React.FC<AndroidPlayerAppProps> = ({
   const [showAddIptvForm, setShowAddIptvForm] = useState(false);
   const [iptvStatusMsg, setIptvStatusMsg] = useState<string | null>(null);
   const m3uUploadRef = useRef<HTMLInputElement | null>(null);
-
-  // Live EPG schedule sheet state
-  const [epgChannel, setEpgChannel] = useState<IptvChannel | null>(null);
-  const [epgGuide, setEpgGuide] = useState<EpgChannelGuide | null>(null);
-  const [epgLoading, setEpgLoading] = useState(false);
 
   // Football (Placar da Bola) state
   const [matches, setMatches] = useState<FootballMatch[]>(preloadedMatches);
@@ -349,15 +332,13 @@ export const AndroidPlayerApp: React.FC<AndroidPlayerAppProps> = ({
     }
   }, [radioFavorites]);
 
-  // Fetch IPTV categories
-  const fetchIptvCats = useCallback(async (src: IptvSourceKey, refresh = false) => {
+  // Fetch User IPTV categories
+  const fetchIptvCats = useCallback(async (refresh = false) => {
     setIptvLoading(true);
     setIptvSelectedCat(null);
-    setIptvSeriesShow(null);
     setIptvItems([]);
-    setIptvEpisodes([]);
     try {
-      const r = await fetch(`/api/iptv/categories?source=${encodeURIComponent(src)}${refresh ? '&refresh=1' : ''}`);
+      const r = await fetch(`/api/iptv/categories?source=usuario${refresh ? '&refresh=1' : ''}`);
       const d = await r.json();
       setIptvCategories(Array.isArray(d.categories) ? d.categories : []);
     } catch {
@@ -367,38 +348,17 @@ export const AndroidPlayerApp: React.FC<AndroidPlayerAppProps> = ({
     }
   }, []);
 
-  const fetchIptvCategoryItems = useCallback(async (src: IptvSourceKey, cat: IptvCategory) => {
+  const fetchIptvCategoryItems = useCallback(async (cat: IptvCategory) => {
     setIptvSelectedCat(cat);
-    setIptvSeriesShow(null);
-    setIptvEpisodes([]);
     setIptvLoading(true);
     try {
       const r = await fetch(
-        `/api/iptv/items?source=${encodeURIComponent(src)}&category=${encodeURIComponent(cat.id)}`,
+        `/api/iptv/items?source=usuario&category=${encodeURIComponent(cat.id)}`,
       );
       const d = await r.json();
       setIptvItems(Array.isArray(d.items) ? d.items : []);
     } catch {
       setIptvItems([]);
-    } finally {
-      setIptvLoading(false);
-    }
-  }, []);
-
-  const fetchSeriesEpisodes = useCallback(async (show: IptvChannel) => {
-    setIptvSeriesShow(show);
-    setIptvLoading(true);
-    try {
-      const params = new URLSearchParams({
-        letter: show.letter || 'a',
-        shard: show.shard || '0',
-        title: show.name,
-      });
-      const r = await fetch(`/api/iptv/episodes?${params.toString()}`);
-      const d = await r.json();
-      setIptvEpisodes(Array.isArray(d.episodes) ? d.episodes : []);
-    } catch {
-      setIptvEpisodes([]);
     } finally {
       setIptvLoading(false);
     }
@@ -437,28 +397,6 @@ export const AndroidPlayerApp: React.FC<AndroidPlayerAppProps> = ({
     }
   }, []);
 
-  const openEpgSheet = useCallback(async (ch: IptvChannel) => {
-    setEpgChannel(ch);
-    setEpgGuide(null);
-    setEpgLoading(true);
-    try {
-      const qs = new URLSearchParams({ channel: ch.name });
-      if (ch.id) qs.set('tvgId', ch.id);
-      const r = await fetch(`/api/iptv/epg?${qs.toString()}`);
-      const d = (await r.json()) as EpgChannelGuide;
-      setEpgGuide(d);
-    } catch {
-      setEpgGuide({
-        matchedChannel: null,
-        now: ch.epgNow ?? null,
-        next: ch.epgNext ?? null,
-        schedule: [],
-      });
-    } finally {
-      setEpgLoading(false);
-    }
-  }, []);
-
   const navigateTab = useCallback(
     (next: AndroidTab) => {
       if ((next === 'iptv' || next === 'radio') && !noticeAccepted) {
@@ -470,7 +408,7 @@ export const AndroidPlayerApp: React.FC<AndroidPlayerAppProps> = ({
       setShowSettingsSheet(false);
       setTab(next);
       if (next === 'radio' && radioStations.length === 0) fetchRadios(radioCat);
-      if (next === 'iptv' && iptvCategories.length === 0) fetchIptvCats(iptvSource);
+      if (next === 'iptv' && iptvCategories.length === 0) fetchIptvCats();
       if (next === 'football' && matches.length === 0) fetchFootball();
     },
     [
@@ -480,7 +418,6 @@ export const AndroidPlayerApp: React.FC<AndroidPlayerAppProps> = ({
       radioCat,
       iptvCategories.length,
       fetchIptvCats,
-      iptvSource,
       matches.length,
       fetchFootball,
     ],
@@ -550,8 +487,8 @@ export const AndroidPlayerApp: React.FC<AndroidPlayerAppProps> = ({
         setUserUrlInput('');
         setUserNameInput('');
         setShowAddIptvForm(false);
-        setIptvStatusMsg('Playlist adicionada com sucesso.');
-        await fetchIptvCats('usuario', true);
+        setIptvStatusMsg('Link adicionado com sucesso.');
+        await fetchIptvCats(true);
       } else {
         setIptvStatusMsg('Não foi possível salvar a playlist.');
       }
@@ -576,7 +513,7 @@ export const AndroidPlayerApp: React.FC<AndroidPlayerAppProps> = ({
       });
       if (r.ok) {
         setIptvStatusMsg(`Arquivo ${file.name} importado.`);
-        await fetchIptvCats('usuario', true);
+        await fetchIptvCats(true);
       }
     } finally {
       setIptvLoading(false);
@@ -749,7 +686,7 @@ export const AndroidPlayerApp: React.FC<AndroidPlayerAppProps> = ({
               </h2>
               <p className="text-[12.5px] mt-1 font-medium" style={{ color: theme.accent }}>
                 {pendingNoticeTab === 'iptv'
-                  ? 'IPTV · Canais, Filmes, Séries e Usuário'
+                  ? 'IPTV · Links e Listas do Usuário'
                   : 'Rádio Online · Fontes Abertas'}
               </p>
             </div>
@@ -762,14 +699,13 @@ export const AndroidPlayerApp: React.FC<AndroidPlayerAppProps> = ({
               }}
             >
               <p style={{ color: theme.text }}>
-                Todos os dados de <strong>IPTV e Rádio Online</strong> foram retirados de{' '}
-                <strong>agregadores públicos da internet ou de fontes abertas</strong>.
+                No <strong>IPTV</strong> você reproduz apenas <strong>links e listas adicionados por você</strong>. A Rádio Online utiliza o diretório aberto Radio-Browser e suas rádios locais.
               </p>
               <p style={{ color: theme.muted }}>
-                O KPlayer atua estritamente como reprodutor de mídia e não hospeda nem transmite conteúdo próprio.
+                O KPlayer atua estritamente como reprodutor de mídia e não hospeda nem distribui catálogos próprios.
               </p>
               <p style={{ color: theme.accent }} className="font-semibold">
-                Você tem total direito de inserir seu próprio link (.m3u / .m3u8) ou importar arquivos locais a qualquer momento.
+                Você pode inserir seus próprios links (.m3u / .m3u8 / stream direto) ou importar arquivos locais a qualquer momento.
               </p>
             </div>
 
@@ -782,7 +718,7 @@ export const AndroidPlayerApp: React.FC<AndroidPlayerAppProps> = ({
                   setPendingNoticeTab(null);
                   setTab(dest);
                   if (dest === 'radio' && radioStations.length === 0) fetchRadios(radioCat);
-                  if (dest === 'iptv' && iptvCategories.length === 0) fetchIptvCats(iptvSource);
+                  if (dest === 'iptv' && iptvCategories.length === 0) fetchIptvCats();
                 }}
                 style={{ backgroundColor: theme.accent, color: theme.bg }}
                 className="w-full min-h-[48px] rounded-2xl text-[14px] font-bold cursor-pointer active:scale-[0.98] transition-transform"
@@ -1263,22 +1199,17 @@ export const AndroidPlayerApp: React.FC<AndroidPlayerAppProps> = ({
           </div>
         )}
 
-        {/* 4. IPTV TAB (UNLOCKED CATEGORIES, SERIES EPISODES, USER URL & FILE UPLOAD) */}
+        {/* 4. IPTV TAB (USER LINKS & PLAYLIST UPLOAD ONLY) */}
         {!pendingNoticeTab && !showVideosSheet && !showSettingsSheet && tab === 'iptv' && (
           <div className="flex-1 flex flex-col min-h-0 px-4 pt-2">
             <header className="flex items-center justify-between min-h-[44px] shrink-0">
               <div className="flex items-center gap-2 min-w-0">
-                {(iptvSelectedCat || iptvSeriesShow) && (
+                {iptvSelectedCat && (
                   <button
                     type="button"
                     onClick={() => {
-                      if (iptvSeriesShow) {
-                        setIptvSeriesShow(null);
-                        setIptvEpisodes([]);
-                      } else {
-                        setIptvSelectedCat(null);
-                        setIptvItems([]);
-                      }
+                      setIptvSelectedCat(null);
+                      setIptvItems([]);
                     }}
                     className="w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer"
                     style={{ backgroundColor: theme.panel }}
@@ -1288,33 +1219,29 @@ export const AndroidPlayerApp: React.FC<AndroidPlayerAppProps> = ({
                 )}
                 <div className="min-w-0">
                   <h1 className="text-[19px] font-extrabold truncate leading-tight">
-                    {iptvSeriesShow?.name ?? iptvSelectedCat?.name ?? 'IPTV'}
+                    {iptvSelectedCat?.name ?? 'Meus Links IPTV'}
                   </h1>
                   <p className="text-[11.5px] truncate" style={{ color: theme.muted }}>
-                    {iptvSeriesShow
-                      ? `${iptvEpisodes.length} episódios`
-                      : iptvSelectedCat
-                      ? `${iptvItems.length} itens na categoria`
-                      : 'Agregadores abertos · Sem limite'}
+                    {iptvSelectedCat
+                      ? `${iptvItems.length} itens na lista`
+                      : 'Adicione seus links (.m3u / .m3u8 / stream direto)'}
                   </p>
                 </div>
               </div>
               <div className="flex items-center gap-1 shrink-0">
-                {iptvSource === 'usuario' && (
-                  <button
-                    type="button"
-                    aria-label="Adicionar playlist IPTV"
-                    onClick={() => setShowAddIptvForm((v) => !v)}
-                    style={{ backgroundColor: theme.accent, color: theme.bg }}
-                    className="w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer"
-                  >
-                    <Plus className="w-5 h-5" />
-                  </button>
-                )}
+                <button
+                  type="button"
+                  aria-label="Adicionar playlist IPTV"
+                  onClick={() => setShowAddIptvForm((v) => !v)}
+                  style={{ backgroundColor: theme.accent, color: theme.bg }}
+                  className="w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer"
+                >
+                  <Plus className="w-5 h-5" />
+                </button>
                 <button
                   type="button"
                   aria-label="Atualizar IPTV"
-                  onClick={() => fetchIptvCats(iptvSource, true)}
+                  onClick={() => fetchIptvCats(true)}
                   style={{ backgroundColor: theme.panel }}
                   className="w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer"
                 >
@@ -1323,47 +1250,18 @@ export const AndroidPlayerApp: React.FC<AndroidPlayerAppProps> = ({
               </div>
             </header>
 
-            {/* 4 Source Tabs: Canais · Filmes · Séries · Usuário */}
-            <div
-              className="mt-2.5 grid grid-cols-4 gap-1 p-1 rounded-xl shrink-0"
-              style={{ backgroundColor: theme.panel }}
-            >
-              {IPTV_TABS.map((tItem) => {
-                const active = iptvSource === tItem.key;
-                return (
-                  <button
-                    key={tItem.key}
-                    type="button"
-                    onClick={() => {
-                      setIptvSource(tItem.key);
-                      setIptvQuery('');
-                      fetchIptvCats(tItem.key);
-                    }}
-                    style={
-                      active
-                        ? { backgroundColor: theme.accent, color: theme.bg }
-                        : { color: theme.muted }
-                    }
-                    className="min-h-[34px] rounded-lg text-[11.5px] font-bold cursor-pointer whitespace-nowrap"
-                  >
-                    {tItem.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Native Android User IPTV Form (Direct Keyboard URL + Local .m3u Upload) */}
-            {iptvSource === 'usuario' && (showAddIptvForm || iptvCategories.length === 0) && (
+            {/* User IPTV Form (Direct Keyboard URL + Local .m3u Upload) */}
+            {(showAddIptvForm || iptvCategories.length === 0) && (
               <div
                 className="mt-2.5 p-3 rounded-2xl space-y-2 shrink-0"
                 style={{ backgroundColor: theme.panel, border: `1px solid ${subtleBorder}` }}
               >
-                <div className="text-[12px] font-bold">Adicionar sua própria playlist (.m3u / .m3u8)</div>
+                <div className="text-[12px] font-bold">Adicionar link ou lista (.m3u / .m3u8 / stream direto)</div>
                 <input
                   type="text"
                   value={userNameInput}
                   onChange={(e) => setUserNameInput(e.target.value)}
-                  placeholder="Nome da lista (opcional)"
+                  placeholder="Nome do canal ou lista (opcional)"
                   className="w-full px-3 min-h-[38px] rounded-xl text-[12.5px] outline-none"
                   style={{ backgroundColor: theme.elevated, color: theme.text }}
                 />
@@ -1411,186 +1309,84 @@ export const AndroidPlayerApp: React.FC<AndroidPlayerAppProps> = ({
                 type="text"
                 value={iptvQuery}
                 onChange={(e) => setIptvQuery(e.target.value)}
-                placeholder="Buscar categoria, canal, filme ou série"
+                placeholder="Buscar grupo ou link adicionado"
                 className="flex-1 bg-transparent text-[12.5px] outline-none"
                 style={{ color: theme.text }}
               />
             </div>
 
-            {/* Category / Item / Episode Adaptive Grid */}
+            {/* Category / Item Adaptive Grid */}
             <div className="flex-1 overflow-y-auto kp-scroll mt-2.5 pb-36 @min-[680px]:pb-24">
               {iptvLoading ? (
                 <div className="py-14 text-center text-[13px]" style={{ color: theme.muted }}>
-                  Carregando catálogo...
-                </div>
-              ) : iptvSeriesShow ? (
-                <div className="grid grid-cols-1 @min-[580px]:grid-cols-2 @min-[960px]:grid-cols-3 gap-2">
-                {iptvEpisodes
-                  .filter((ep) => !iptvQuery.trim() || ep.name.toLowerCase().includes(iptvQuery.toLowerCase()))
-                  .map((ep, idx) => (
-                    <button
-                      key={`${ep.id}-${idx}`}
-                      type="button"
-                      onClick={() =>
-                        setActiveVideoOverlay({
-                          title: ep.name,
-                          subtitle: iptvSeriesShow.name,
-                          url: ep.url,
-                          fallbackUrls: ep.fallbackUrls,
-                        })
-                      }
-                      style={{ backgroundColor: theme.panel, border: `1px solid ${subtleBorder}` }}
-                      className="w-full min-h-[56px] px-3.5 py-2 rounded-2xl flex items-center justify-between text-left cursor-pointer"
-                    >
-                      <div className="min-w-0 pr-2">
-                        <div className="text-[13.5px] font-bold truncate">{ep.name}</div>
-                        <div className="text-[11.5px]" style={{ color: theme.muted }}>
-                          {ep.season ? `Temporada ${ep.season} · Ep. ${ep.episode ?? idx + 1}` : 'Episódio'}
-                        </div>
-                      </div>
-                      <Play className="w-4 h-4 shrink-0" style={{ color: theme.accent }} />
-                    </button>
-                  ))}
+                  Carregando suas listas...
                 </div>
               ) : iptvSelectedCat ? (
                 <div className="grid grid-cols-1 @min-[580px]:grid-cols-2 @min-[960px]:grid-cols-3 gap-2">
                 {iptvItems
                   .filter((it) => !iptvQuery.trim() || it.name.toLowerCase().includes(iptvQuery.toLowerCase()))
-                  .map((it, idx) => {
-                    const isLiveChannel =
-                      it.mediaType === 'live' || iptvSource === 'canais' || iptvSource === 'usuario';
-                    return (
+                  .map((it, idx) => (
+                    <div
+                      key={`${it.id}-${idx}`}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => {
+                        setActiveVideoOverlay({
+                          title: it.name,
+                          subtitle: it.group || iptvSelectedCat.name,
+                          url: it.url,
+                          fallbackUrls: it.fallbackUrls,
+                          isLive: true,
+                          channel: it,
+                        });
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setActiveVideoOverlay({
+                            title: it.name,
+                            subtitle: it.group || iptvSelectedCat.name,
+                            url: it.url,
+                            fallbackUrls: it.fallbackUrls,
+                            isLive: true,
+                            channel: it,
+                          });
+                        }
+                      }}
+                      style={{ backgroundColor: theme.panel, border: `1px solid ${subtleBorder}` }}
+                      className="w-full min-h-[62px] px-3 py-2.5 rounded-2xl flex items-center gap-3 text-left cursor-pointer"
+                    >
                       <div
-                        key={`${it.id}-${idx}`}
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => {
-                          if (it.mediaType === 'series-show') {
-                            fetchSeriesEpisodes(it);
-                          } else {
-                            setActiveVideoOverlay({
-                              title: it.name,
-                              subtitle: it.epgNow
-                                ? `${it.epgNow.title} · ${it.epgNow.startLabel}–${it.epgNow.stopLabel}`
-                                : it.group || iptvSelectedCat.name,
-                              url: it.url,
-                              fallbackUrls: it.fallbackUrls,
-                              isLive: isLiveChannel,
-                              channel: it,
-                            });
-                          }
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            if (it.mediaType === 'series-show') {
-                              fetchSeriesEpisodes(it);
-                            } else {
-                              setActiveVideoOverlay({
-                                title: it.name,
-                                subtitle: it.epgNow
-                                  ? `${it.epgNow.title} · ${it.epgNow.startLabel}–${it.epgNow.stopLabel}`
-                                  : it.group || iptvSelectedCat.name,
-                                url: it.url,
-                                fallbackUrls: it.fallbackUrls,
-                                isLive: isLiveChannel,
-                                channel: it,
-                              });
-                            }
-                          }
-                        }}
-                        style={{ backgroundColor: theme.panel, border: `1px solid ${subtleBorder}` }}
-                        className="w-full min-h-[62px] px-3 py-2.5 rounded-2xl flex items-center gap-3 text-left cursor-pointer"
+                        className="w-10 h-10 rounded-xl overflow-hidden flex items-center justify-center shrink-0"
+                        style={{ backgroundColor: theme.elevated }}
                       >
-                        <div
-                          className="w-10 h-10 rounded-xl overflow-hidden flex items-center justify-center shrink-0"
-                          style={{ backgroundColor: theme.elevated }}
-                        >
-                          {it.logo ? (
-                            <img
-                              src={it.logo}
-                              alt={it.name}
-                              referrerPolicy="no-referrer"
-                              className="w-full h-full object-cover"
-                              onError={(e) => {
-                                (e.currentTarget as HTMLImageElement).style.display = 'none';
-                              }}
-                            />
-                          ) : (
-                            <Tv className="w-4 h-4" style={{ color: theme.accent }} />
-                          )}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="text-[13.5px] font-bold truncate">{it.name}</div>
-                            {it.epgNow && (
-                              <span
-                                className="text-[10px] font-bold tabular-nums shrink-0"
-                                style={{ color: theme.accent }}
-                              >
-                                {it.epgNow.startLabel}–{it.epgNow.stopLabel}
-                              </span>
-                            )}
-                          </div>
-                          {it.epgNow ? (
-                            <div className="mt-0.5 space-y-1">
-                              <div className="text-[11.5px] truncate" style={{ color: theme.muted }}>
-                                Agora: {it.epgNow.title}
-                              </div>
-                              <div
-                                className="h-1 rounded-full overflow-hidden"
-                                style={{ backgroundColor: subtleBorder }}
-                              >
-                                <div
-                                  className="h-full rounded-full"
-                                  style={{
-                                    width: `${Math.max(4, Math.min(100, it.epgNow.progressPct ?? 0))}%`,
-                                    backgroundColor: theme.accent,
-                                  }}
-                                />
-                              </div>
-                              {it.epgNext && (
-                                <div className="text-[10.5px] truncate tabular-nums" style={{ color: theme.dim }}>
-                                  A seguir {it.epgNext.startLabel}: {it.epgNext.title}
-                                </div>
-                              )}
-                            </div>
-                          ) : (
-                            <div className="text-[11.5px] truncate" style={{ color: theme.muted }}>
-                              {[it.group, it.year, it.episodeCount ? `${it.episodeCount} eps` : '']
-                                .filter(Boolean)
-                                .join(' · ') || 'Reproduzir'}
-                            </div>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          {isLiveChannel && (
-                            <button
-                              type="button"
-                              aria-label={`Guia EPG de ${it.name}`}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                openEpgSheet(it);
-                              }}
-                              style={{
-                                backgroundColor: rgbToRgba(theme.accent, 0.14),
-                                color: theme.accent,
-                              }}
-                              className="min-h-[34px] px-2.5 rounded-xl flex items-center gap-1 text-[10.5px] font-bold cursor-pointer"
-                            >
-                              <CalendarClock className="w-3.5 h-3.5" />
-                              <span>EPG</span>
-                            </button>
-                          )}
-                          {it.mediaType === 'series-show' ? (
-                            <ChevronRight className="w-4 h-4 shrink-0" style={{ color: theme.muted }} />
-                          ) : (
-                            <Play className="w-4 h-4 shrink-0" style={{ color: theme.accent }} />
-                          )}
+                        {it.logo ? (
+                          <img
+                            src={it.logo}
+                            alt={it.name}
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover"
+                            onError={(e) => {
+                              (e.currentTarget as HTMLImageElement).style.display = 'none';
+                            }}
+                          />
+                        ) : (
+                          <Tv className="w-4 h-4" style={{ color: theme.accent }} />
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[13.5px] font-bold truncate">{it.name}</div>
+                        <div className="text-[11.5px] truncate" style={{ color: theme.muted }}>
+                          {it.group || 'Reproduzir link'}
                         </div>
                       </div>
-                    );
-                  })}
+                      <Play className="w-4 h-4 shrink-0" style={{ color: theme.accent }} />
+                    </div>
+                  ))}
+                </div>
+              ) : iptvCategories.length === 0 ? (
+                <div className="py-12 text-center text-[12.5px]" style={{ color: theme.muted }}>
+                  Nenhuma lista salva. Use o formulário acima para colar um link ou importar um arquivo .m3u.
                 </div>
               ) : (
                 <div className="grid grid-cols-1 @min-[580px]:grid-cols-2 @min-[960px]:grid-cols-3 gap-2">
@@ -1600,7 +1396,7 @@ export const AndroidPlayerApp: React.FC<AndroidPlayerAppProps> = ({
                     <button
                       key={cat.id}
                       type="button"
-                      onClick={() => fetchIptvCategoryItems(iptvSource, cat)}
+                      onClick={() => fetchIptvCategoryItems(cat)}
                       style={{ backgroundColor: theme.panel, border: `1px solid ${subtleBorder}` }}
                       className="w-full min-h-[54px] px-4 rounded-2xl flex items-center justify-between text-left cursor-pointer"
                     >
@@ -2982,20 +2778,6 @@ export const AndroidPlayerApp: React.FC<AndroidPlayerAppProps> = ({
                 {activeVideoOverlay.subtitle}
               </div>
             </div>
-            {activeVideoOverlay.isLive && activeVideoOverlay.channel && (
-              <button
-                type="button"
-                onClick={() => openEpgSheet(activeVideoOverlay.channel!)}
-                style={{
-                  backgroundColor: rgbToRgba(theme.accent, 0.16),
-                  color: theme.accent,
-                }}
-                className="min-h-[36px] px-3 rounded-xl flex items-center gap-1.5 text-[11.5px] font-bold shrink-0 cursor-pointer"
-              >
-                <CalendarClock className="w-3.5 h-3.5" />
-                <span>Guia</span>
-              </button>
-            )}
           </div>
 
           <div className="flex-1 bg-black relative flex items-center justify-center overflow-hidden">
@@ -3057,176 +2839,6 @@ export const AndroidPlayerApp: React.FC<AndroidPlayerAppProps> = ({
             >
               10s <RotateCw className="w-3.5 h-3.5" />
             </button>
-          </div>
-        </div>
-      )}
-
-      {/* ==================== LIVE IPTV EPG SCHEDULE ADAPTIVE SHEET ==================== */}
-      {epgChannel && (
-        <div
-          className="absolute inset-0 z-50 bg-black/70 backdrop-blur-xs flex flex-col justify-end @min-[680px]:justify-center @min-[680px]:p-6"
-          onClick={() => setEpgChannel(null)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            style={{ backgroundColor: theme.bg, border: `1px solid ${subtleBorder}` }}
-            className="h-[80%] @min-[680px]:h-[84%] max-w-2xl mx-auto w-full rounded-t-3xl @min-[680px]:rounded-3xl flex flex-col overflow-hidden"
-          >
-            <div className="w-10 h-1 rounded-full mx-auto my-2.5 bg-white/20" />
-            <div className="px-4 pb-3 flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <div className="text-[11px] font-bold uppercase tracking-wide" style={{ color: theme.accent }}>
-                  Guia de Programação (EPG) · Brasília
-                </div>
-                <div className="text-[16px] font-extrabold truncate mt-0.5">
-                  {epgChannel.name}
-                </div>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                {epgChannel.url && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const ch = epgChannel;
-                      setEpgChannel(null);
-                      setActiveVideoOverlay({
-                        title: ch.name,
-                        subtitle: epgGuide?.now
-                          ? `${epgGuide.now.title} · ${epgGuide.now.startLabel}–${epgGuide.now.stopLabel}`
-                          : ch.group || 'TV ao Vivo',
-                        url: ch.url,
-                        fallbackUrls: ch.fallbackUrls,
-                        isLive: true,
-                        channel: ch,
-                      });
-                    }}
-                    style={{ backgroundColor: theme.accent, color: theme.bg }}
-                    className="min-h-[36px] px-3.5 rounded-xl text-[12px] font-extrabold flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Play className="w-3.5 h-3.5 fill-current" />
-                    <span>Assistir</span>
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setEpgChannel(null)}
-                  style={{ backgroundColor: theme.panel }}
-                  className="w-9 h-9 rounded-full flex items-center justify-center cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            <div className="flex-1 overflow-y-auto kp-scroll px-4 pb-5 space-y-3">
-              {epgLoading ? (
-                <div className="py-12 text-center text-[13px]" style={{ color: theme.muted }}>
-                  Carregando grade ao vivo...
-                </div>
-              ) : !epgGuide || (!epgGuide.now && epgGuide.schedule.length === 0) ? (
-                <div className="py-12 text-center space-y-1.5">
-                  <div className="text-[14px] font-bold">Grade EPG indisponível para este canal</div>
-                  <p className="text-[12px] max-w-sm mx-auto" style={{ color: theme.muted }}>
-                    Este canal não possui correspondência no guia XMLTV aberto brasileiro no momento.
-                  </p>
-                </div>
-              ) : (
-                <>
-                  {epgGuide.now && (
-                    <div
-                      style={{
-                        backgroundColor: rgbToRgba(theme.accent, 0.12),
-                        border: `1px solid ${rgbToRgba(theme.accent, 0.35)}`,
-                      }}
-                      className="p-3.5 rounded-2xl space-y-2"
-                    >
-                      <div className="flex items-center justify-between text-[11px] font-bold">
-                        <span style={{ color: theme.accent }}>NO AR AGORA</span>
-                        <span className="tabular-nums">
-                          {epgGuide.now.startLabel} – {epgGuide.now.stopLabel}
-                        </span>
-                      </div>
-                      <div className="text-[15.5px] font-extrabold leading-snug">
-                        {epgGuide.now.title}
-                      </div>
-                      {epgGuide.now.category && (
-                        <div className="text-[11px] font-semibold" style={{ color: theme.accent }}>
-                          {epgGuide.now.category}
-                        </div>
-                      )}
-                      {epgGuide.now.desc && (
-                        <p className="text-[12px] leading-relaxed" style={{ color: theme.muted }}>
-                          {epgGuide.now.desc}
-                        </p>
-                      )}
-                      <div
-                        className="h-1.5 rounded-full overflow-hidden"
-                        style={{ backgroundColor: subtleBorder }}
-                      >
-                        <div
-                          className="h-full rounded-full"
-                          style={{
-                            width: `${Math.max(4, Math.min(100, epgGuide.now.progressPct ?? 0))}%`,
-                            backgroundColor: theme.accent,
-                          }}
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  {epgGuide.next && (
-                    <div
-                      style={{ backgroundColor: theme.panel, border: `1px solid ${subtleBorder}` }}
-                      className="p-3 rounded-2xl"
-                    >
-                      <div className="flex items-center justify-between text-[11px] font-bold">
-                        <span style={{ color: theme.muted }}>A SEGUIR</span>
-                        <span className="tabular-nums" style={{ color: theme.accent }}>
-                          {epgGuide.next.startLabel} – {epgGuide.next.stopLabel}
-                        </span>
-                      </div>
-                      <div className="text-[13.5px] font-bold mt-0.5">{epgGuide.next.title}</div>
-                    </div>
-                  )}
-
-                  {epgGuide.schedule.length > 0 && (
-                    <div className="space-y-2">
-                      <div className="text-[11.5px] font-bold uppercase tracking-wide" style={{ color: theme.muted }}>
-                        Programação completa ({epgGuide.schedule.length})
-                      </div>
-                      {epgGuide.schedule.map((prog, i) => {
-                        const isCurrent = epgGuide.now && prog.startMs === epgGuide.now.startMs;
-                        return (
-                          <div
-                            key={`${prog.startMs}-${i}`}
-                            style={{
-                              backgroundColor: isCurrent ? rgbToRgba(theme.accent, 0.12) : theme.panel,
-                              border: `1px solid ${isCurrent ? rgbToRgba(theme.accent, 0.35) : subtleBorder}`,
-                            }}
-                            className="px-3.5 py-2.5 rounded-2xl flex items-start gap-3"
-                          >
-                            <span
-                              className="text-[11.5px] font-bold tabular-nums shrink-0 pt-0.5"
-                              style={{ color: isCurrent ? theme.accent : theme.muted }}
-                            >
-                              {prog.startLabel}–{prog.stopLabel}
-                            </span>
-                            <div className="min-w-0 flex-1">
-                              <div className="text-[13px] font-bold leading-snug">{prog.title}</div>
-                              {prog.desc && (
-                                <p className="text-[11.5px] line-clamp-2 mt-0.5" style={{ color: theme.muted }}>
-                                  {prog.desc}
-                                </p>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
           </div>
         </div>
       )}

@@ -21,10 +21,7 @@ enum class EqPreset(val label: String, val gainsMb: IntArray) {
 }
 
 enum class IptvSource(val slug: String, val label: String) {
-    CANAIS("canais", "Canais"),
-    FILMES("filmes", "Filmes"),
-    SERIES("series", "Séries"),
-    USUARIO("usuario", "Usuário"),
+    USUARIO("usuario", "Meus Links"),
 }
 
 data class LrcLine(
@@ -156,12 +153,12 @@ val KPLAYER_TERMS_PAGES = listOf(
         body = "O KPlayer v2.0.4 (edições R36S e Android) é um reprodutor independente de mídia local e streams de rede. Ele reproduz seus arquivos de áudio e vídeo diretamente do dispositivo com letras sincronizadas (.LRC), equalizador e fila sem envio de arquivos pessoais para servidores externos.",
     ),
     TermsPage(
-        title = "2. Fontes Abertas e Agregadores (IPTV e Rádio)",
-        body = "Todos os dados, listas e metadados de IPTV e Rádio Online exibidos no KPlayer são retirados de agregadores públicos da internet ou de fontes abertas (como o diretório Radio-Browser e catálogos web públicos). O KPlayer atua exclusivamente como reprodutor e não hospeda, armazena nem transmite conteúdo próprio.",
+        title = "2. Links do Usuário (IPTV) e Rádio Aberta",
+        body = "O módulo de IPTV reproduz exclusivamente links e listas (.m3u/.m3u8/streams diretos) adicionados por você. A Rádio Online consulta o diretório aberto Radio-Browser. O KPlayer atua apenas como reprodutor e não hospeda nem distribui catálogos próprios.",
     ),
     TermsPage(
         title = "3. Direito de Usar Seu Próprio Link",
-        body = "Com total transparência ao usuário, você tem o direito e a liberdade de inserir seus próprios links e playlists a qualquer momento — adicionando URLs .m3u/.m3u8 diretamente na aba IPTV do Usuário ou importando arquivos locais de rádio e IPTV.",
+        body = "Com total transparência ao usuário, você tem liberdade total para inserir seus próprios links e playlists a qualquer momento — adicionando URLs diretamente na aba IPTV ou importando arquivos locais.",
     ),
     TermsPage(
         title = "4. Licenças e Privacidade",

@@ -209,7 +209,7 @@ export function KpSprite({
       ? KP_SPRITE_THEME_ROWS[themeIndex]
       : themeIndex === 12
       ? 2
-      : themeIndex === 16
+      : themeIndex === 17
       ? 1
       : 0;
   return (
@@ -236,7 +236,7 @@ export function KPlayerLogo({ theme, size = 76 }: { theme: KpTheme; size?: numbe
         height: size,
         borderRadius: Math.round(size * 0.29),
         backgroundColor: theme.accent,
-        color: theme.bg,
+        color: theme.accentFg ?? theme.bg,
         boxShadow: `0 0 24px ${rgbToRgba(theme.accent, 0.44)}`,
       }}
       className="flex items-center justify-center font-extrabold tracking-tight select-none shrink-0"
@@ -301,7 +301,7 @@ export function PlayDisc({
         width: size,
         height: size,
         backgroundColor: theme.accent,
-        color: theme.bg,
+        color: theme.accentFg ?? theme.bg,
         boxShadow: `0 0 ${size >= 38 ? 18 : 12}px ${rgbToRgba(theme.accent, 0.45)}`,
       }}
       className="rounded-full flex items-center justify-center shrink-0 cursor-pointer hover:brightness-110 active:scale-95 transition-transform"

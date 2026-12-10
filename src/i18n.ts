@@ -350,12 +350,12 @@ export const TERMS_PAGES: TermsPage[] = [
   {
     title: 'Transparência: IPTV e Rádio',
     body: [
-      'Todos os dados de IPTV e Rádio são retirados de agregadores públicos da internet ou de fontes abertas (como iptv-org, Radio-Browser e catálogos web públicos). Você tem total direito de colocar seu próprio link ou arquivo (.m3u/.m3u8 pelo teclado na tela ou em iptv_usuario/, e .pls/.m3u em radios_usuario/), sempre com transparência.',
-      'All IPTV and Radio data comes from public internet aggregators and open sources (such as iptv-org, Radio-Browser, and public web catalogs). You have full freedom to add your own link or playlist file (.m3u/.m3u8 via the on-screen keyboard or iptv_usuario/, and .pls/.m3u in radios_usuario/) with full transparency.',
-      'Todos los datos de IPTV y Radio provienen de agregadores públicos de internet y fuentes abiertas (como iptv-org, Radio-Browser y catálogos web públicos). Tienes total libertad para añadir tu propio enlace o archivo (.m3u/.m3u8 desde el teclado en pantalla o en iptv_usuario/, y .pls/.m3u en radios_usuario/), siempre con transparencia.',
-      'Все данные IPTV и Радио получены из открытых агрегаторов и публичных источников (таких как iptv-org, Radio-Browser и открытые веб-каталоги). Вы можете свободно добавлять собственные ссылки или плейлисты (.m3u/.m3u8 через экранную клавиатуру или iptv_usuario/, и .pls/.m3u в radios_usuario/).',
-      'Toutes les données IPTV et Radio proviennent d’agrégateurs publics et de sources ouvertes (comme iptv-org, Radio-Browser et des catalogues web publics). Vous êtes libre d’ajouter votre propre lien ou fichier (.m3u/.m3u8 via le clavier virtuel ou iptv_usuario/, et .pls/.m3u dans radios_usuario/), en toute transparence.',
-      'Alle IPTV- und Radiodaten stammen aus öffentlichen Aggregatoren und offenen Quellen (wie iptv-org, Radio-Browser und öffentlichen Webkatalogen). Du kannst jederzeit eigene Links oder Dateien hinzufügen (.m3u/.m3u8 über die Bildschirmtastatur oder iptv_usuario/, sowie .pls/.m3u in radios_usuario/).',
+      'A Rádio Online consulta o diretório aberto Radio-Browser. O módulo de IPTV não traz catálogo pronto e reproduz apenas links e arquivos (.m3u/.m3u8) adicionados por você pelo teclado na tela ou em iptv_usuario/, além de rádios em radios_usuario/, sempre com transparência.',
+      'Online Radio queries the open Radio-Browser directory. The IPTV module includes no built-in catalog and plays only links and playlist files (.m3u/.m3u8) added by you via the on-screen keyboard or iptv_usuario/, plus radios in radios_usuario/, with full transparency.',
+      'La Radio Online consulta el directorio abierto Radio-Browser. El módulo IPTV no incluye catálogo integrado y reproduce solo enlaces y archivos (.m3u/.m3u8) añadidos por ti mediante el teclado o en iptv_usuario/, además de radios en radios_usuario/, con total transparencia.',
+      'Онлайн-радио использует открытый каталог Radio-Browser. Модуль IPTV не содержит встроенных каталогов и воспроизводит только ссылки и файлы (.m3u/.m3u8), добавленные вами через экранную клавиатуру или iptv_usuario/, а также радио в radios_usuario/.',
+      'La Radio en ligne consulte l’annuaire ouvert Radio-Browser. Le module IPTV ne contient aucun catalogue intégré et lit uniquement les liens et fichiers (.m3u/.m3u8) ajoutés par vous via le clavier ou iptv_usuario/, ainsi que les radios dans radios_usuario/.',
+      'Online-Radio nutzt das offene Verzeichnis Radio-Browser. Das IPTV-Modul enthält keinen integrierten Katalog und spielt nur von dir hinzugefügte Links und Dateien (.m3u/.m3u8) über die Tastatur oder iptv_usuario/ sowie Radios in radios_usuario/ ab.',
     ],
   },
   {
@@ -374,21 +374,10 @@ export const TERMS_PAGES: TermsPage[] = [
     body: [
       'Este software é fornecido sem garantia, nos limites das licenças aplicáveis (GPL-2.0-or-later). O K PLAYER utiliza VLC/libVLC, SDL2, stb e fontes livres. As licenças estão na pasta licencas e o código-fonte acompanha o pacote. Sem afiliação com VideoLAN, PortMaster ou SofaScore.',
       'This software is provided without warranty, within the limits of applicable licenses (GPL-2.0-or-later). K PLAYER uses VLC/libVLC, SDL2, stb, and free fonts. Licenses are in the licencas folder and the source code is included. Not affiliated with VideoLAN, PortMaster, or SofaScore.',
-      'Este software se proporciona sin garantía, dentro de los límites de las licencias aplicables (GPL-2.0-or-later). K PLAYER utiliza VLC/libVLC, SDL2, stb y fuentes libres. Las licencias están en la carpeta licencas y el código fuente acompaña al paquete. Sin afiliación con VideoLAN, PortMaster ni SofaScore.',
+      'Este software se proporciona sin garantía, dentro de los límites de las licencias aplicables (GPL-2.0-or-later). K PLAYER utiliza VLC/libVLC, SDL2, stb y fuentes libres. Las licencias están en la carpeta licencas y el código fuente acompaña al paquete. Sin afiliação con VideoLAN, PortMaster ni SofaScore.',
       'Данное программное обеспечение предоставляется без гарантий в рамках применимых лицензий (GPL-2.0-or-later). K PLAYER использует VLC/libVLC, SDL2, stb и свободные шрифты. Лицензии находятся в папке licencas, исходный код включён в пакет. Не связано с VideoLAN, PortMaster или SofaScore.',
       'Ce logiciel est fourni sans garantie, dans les limites des licences applicables (GPL-2.0-or-later). K PLAYER utilise VLC/libVLC, SDL2, stb et des polices libres. Les licences se trouvent dans le dossier licencas et le code source accompagne le paquet. Sans affiliation avec VideoLAN, PortMaster ou SofaScore.',
       'Diese Software wird ohne Gewährleistung im Rahmen der geltenden Lizenzen (GPL-2.0-or-later) bereitgestellt. K PLAYER nutzt VLC/libVLC, SDL2, stb und freie Schriftarten. Die Lizenzen liegen im Ordner licencas und der Quellcode ist enthalten. Keine Verbindung zu VideoLAN, PortMaster oder SofaScore.',
-    ],
-  },
-  {
-    title: 'Seção +18 (Opcional — API Externa)',
-    body: [
-      'A Seção +18 vem BLOQUEADA por padrão e só pode ser desbloqueada nas Opções do IPTV por maiores de 18 anos após aceitar o aviso prévio e confirmar um PIN no gamepad. Quando desbloqueada, exibe a aba +18 no IPTV com escolha entre PornHub e XVideos. O K PLAYER não hospeda, modera nem se responsabiliza por conteúdo de terceiros; você pode bloquear novamente a qualquer momento.',
-      'The 18+ Section is LOCKED by default and can only be unlocked in IPTV Settings by adults aged 18+ after accepting the disclaimer and confirming a gamepad PIN. When unlocked, it displays the 18+ tab in IPTV with a choice between PornHub and XVideos. K PLAYER does not host, moderate, or take responsibility for third-party content; you can lock it again at any time.',
-      'La Sección +18 viene BLOQUEADA de forma predeterminada y solo puede desbloquearse en las Opciones de IPTV por mayores de 18 años tras aceptar el aviso previo y confirmar un PIN en el mando. Al desbloquearse, muestra la pestaña +18 en IPTV para elegir entre PornHub y XVideos. K PLAYER no aloja, modera ni se responsabiliza por contenido de terceros; puedes volver a bloquearla en cualquier momento.',
-      'Раздел 18+ ЗАБЛОКИРОВАН по умолчанию и может быть разблокирован в настройках IPTV только совершеннолетними (18+) после принятия предупреждения и ввода PIN на геймпаде. После разблокировки появляется вкладка 18+ с выбором между PornHub и XVideos. K PLAYER не размещает и не модерирует сторонний контент; раздел можно заблокировать снова в любой момент.',
-      'La section 18+ est VERROUILLÉE par défaut et ne peut être déverrouillée dans les paramètres IPTV que par des adultes (18+) après acceptation de l’avertissement et confirmation d’un code PIN à la manette. Une fois déverrouillée, l’onglet 18+ apparaît avec le choix entre PornHub et XVideos. K PLAYER n’héberge ni ne modère aucun contenu tiers ; vous pouvez la reverrouiller à tout moment.',
-      'Der 18+-Bereich ist standardmäßig GESPERRT und kann nur in den IPTV-Einstellungen von Erwachsenen (18+) nach Bestätigung des Hinweises und einer Gamepad-PIN freigeschaltet werden. Nach dem Entsperren erscheint der 18+-Tab mit Auswahl zwischen PornHub und XVideos. K PLAYER hostet oder moderiert keine Drittinhalte; der Bereich kann jederzeit wieder gesperrt werden.',
     ],
   },
 ];

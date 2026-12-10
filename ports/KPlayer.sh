@@ -1,6 +1,6 @@
 #!/bin/bash
-# KPlayer ARCH R v0.0.1 - Arch R / Wayland / PipeWire / PortMaster
-KPLAYER_VERSION="0.0.1"
+# KPlayer ARCH R v0.0.2 - Arch R / Wayland / PipeWire / PortMaster
+KPLAYER_VERSION="0.0.2"
 script_dir="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)" || exit 1
 GAMEDIR="$script_dir/kplayer"
 cd "$GAMEDIR" || exit 1
@@ -58,12 +58,40 @@ if [ -z "${GPTOKEYB:-}" ]; then
     printf 'Aviso: GPTOKEYB nao foi definido pelo PortMaster; continuando sem remapeamento.\n'
 fi
 
-# Motor VLC recompilado para KPlayer ARCH R com plugins autocontidos em lib/vlc/plugins/.
+# Motor VLC recompilado para KPlayer ARCH R ou VLC do sistema Arch R se possuir codecs adicionais.
 unset PYTHON_VLC_LIB_PATH
 export KPLAYER_GAMEDIR="$GAMEDIR"
 export KPLAYER_ORIG_LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}"
 export KPLAYER_DISABLE_OVERLAY="1"
-kp_ld_path="$GAMEDIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
+kp_has_bundle_decoders=0
+if [ -f "$GAMEDIR/lib/vlc/plugins/codec/libavcodec_plugin.so" ] ||
+   [ -f "$GAMEDIR/lib/vlc/plugins/codec/libmad_plugin.so" ] ||
+   [ -f "$GAMEDIR/lib/vlc/plugins/codec/libmpg123_plugin.so" ]; then
+    kp_has_bundle_decoders=1
+fi
+
+kp_sys_vlc_ok=0
+if [ -f /usr/lib/vlc/plugins/codec/libavcodec_plugin.so ] &&
+   { [ -f /usr/lib/libvlc.so.5 ] || [ -f /usr/lib/aarch64-linux-gnu/libvlc.so.5 ]; }; then
+    kp_sys_vlc_ok=1
+fi
+
+kp_vlc_plugins=""
+kp_prefer_sys="0"
+if [ "$kp_has_bundle_decoders" -eq 0 ] && [ "$kp_sys_vlc_ok" -eq 1 ]; then
+    kp_vlc_plugins="/usr/lib/vlc/plugins"
+    kp_prefer_sys="1"
+    kp_ld_path="${LD_LIBRARY_PATH:+${LD_LIBRARY_PATH}:}$GAMEDIR/lib"
+else
+    kp_ld_path="$GAMEDIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    for vdir in "$GAMEDIR/lib/vlc/plugins" /usr/lib/vlc/plugins; do
+        if [ -d "$vdir" ]; then
+            kp_vlc_plugins="$vdir"
+            break
+        fi
+    done
+fi
 if [ -d /usr/lib/compat ]; then
     case ":$kp_ld_path:" in
         *:/usr/lib/compat:*) ;;
@@ -71,29 +99,26 @@ if [ -d /usr/lib/compat ]; then
     esac
 fi
 export LD_LIBRARY_PATH="$kp_ld_path"
-
-kp_vlc_plugins=""
-for vdir in "$GAMEDIR/lib/vlc/plugins" /usr/lib/vlc/plugins; do
-    if [ -d "$vdir" ]; then
-        kp_vlc_plugins="$vdir"
-        break
-    fi
-done
+export KPLAYER_PREFER_SYSTEM_VLC="$kp_prefer_sys"
 [ -z "$kp_vlc_plugins" ] && kp_vlc_plugins="$GAMEDIR/lib/vlc/plugins"
 export VLC_PLUGIN_PATH="$kp_vlc_plugins"
 
 kp_vlc_data=""
-for ddir in "$GAMEDIR/share/vlc" /usr/share/vlc; do
-    if [ -d "$ddir" ]; then
-        kp_vlc_data="$ddir"
-        break
-    fi
-done
+if [ "$kp_prefer_sys" = "1" ] && [ -d /usr/share/vlc ]; then
+    kp_vlc_data="/usr/share/vlc"
+else
+    for ddir in "$GAMEDIR/share/vlc" /usr/share/vlc; do
+        if [ -d "$ddir" ]; then
+            kp_vlc_data="$ddir"
+            break
+        fi
+    done
+fi
 [ -z "$kp_vlc_data" ] && kp_vlc_data="$GAMEDIR/share/vlc"
 export VLC_DATA_PATH="$kp_vlc_data"
 
-# Backend de audio: PipeWire / PulseAudio ou ponte SDL2 amem (com fallback ALSA).
-kp_aout="alsa"
+# Backend de audio: PipeWire nativo / PulseAudio compat ou ponte SDL2 amem (sem depender de libalsa_plugin).
+kp_aout="amem"
 kp_pulse_sock=""
 for _ps in \
     "${XDG_RUNTIME_DIR:-}/pulse/native" \
@@ -122,7 +147,7 @@ if [ -n "$kp_pulse_sock" ]; then
         export SDL_AUDIODRIVER="pulseaudio"
     fi
 elif [ -n "$kp_pipewire_sock" ] && [ -z "${SDL_AUDIODRIVER:-}" ]; then
-    export SDL_AUDIODRIVER="pulseaudio"
+    export PIPEWIRE_RUNTIME_DIR="${PIPEWIRE_RUNTIME_DIR:-$(dirname "$kp_pipewire_sock")}"
 fi
 if [ -n "$kp_pulse_sock" ] && [ -f "$VLC_PLUGIN_PATH/audio_output/libpulse_plugin.so" ]; then
     kp_aout="pulse"
@@ -130,8 +155,11 @@ elif [ -f "$VLC_PLUGIN_PATH/audio_output/libamem_plugin.so" ]; then
     kp_aout="amem"
 elif [ -f "$VLC_PLUGIN_PATH/audio_output/libalsa_plugin.so" ]; then
     kp_aout="alsa"
+elif [ -f "$VLC_PLUGIN_PATH/audio_output/libpulse_plugin.so" ]; then
+    kp_aout="pulse"
 fi
 export KPLAYER_AOUT="${KPLAYER_AOUT:-$kp_aout}"
+export KPLAYER_BG_AOUT="${KPLAYER_BG_AOUT:-$KPLAYER_AOUT}"
 
 # SDL2 em Wayland (sway no Arch R): nunca forcar kmsdrm; usar wayland quando WAYLAND_DISPLAY existir.
 if [ -n "${WAYLAND_DISPLAY:-}" ] && [ -z "${SDL_VIDEODRIVER:-}" ]; then

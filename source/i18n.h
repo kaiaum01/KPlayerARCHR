@@ -16,7 +16,7 @@ static const char *language_region_radio_label(void) {
       "Brasil", "USA", "España", "Россия", "France", "Deutschl."};
   return labels[language >= 0 && language < LANGUAGE_COUNT ? language : 0];
 }
-static const char *language_api_code(void) {
+static __attribute__((unused)) const char *language_api_code(void) {
   static const char *codes[LANGUAGE_COUNT] = {"pt", "en", "es", "ru", "fr", "de"};
   return codes[language >= 0 && language < LANGUAGE_COUNT ? language : 0];
 }
@@ -414,17 +414,16 @@ static const Translation translations[] = {
     {"Sobre o aplicativo", "About the application", "Acerca de la aplicación", "О приложении", "À propos de l’application", "Über die Anwendung"},
     {"Seus arquivos e preferências", "Your files and preferences", "Tus archivos y preferencias", "Ваши файлы и настройки", "Vos fichiers et préférences", "Deine Dateien & Einstellungen"},
     {"Licenças e avisos", "Licenses and notices", "Licencias y avisos", "Лицензии и уведомления", "Licences et mentions", "Lizenzen und Hinweise"},
-    {"Seção +18 (Opcional — API Externa)", "18+ Section (Optional — External API)", "Sección +18 (Opcional — API Externa)", "Раздел 18+ (Опционально — Внешний API)", "Section 18+ (Optionnelle — API Externe)", "18+ Bereich (Optional — Externe API)"},
     {"TRANSPARÊNCIA", "TRANSPARENCY", "TRANSPARENCIA", "ПРОЗРАЧНОСТЬ", "TRANSPARENCE", "TRANSPARENZ"},
     {"Aviso de Transparência", "Transparency Notice", "Aviso de Transparencia", "Уведомление о прозрачности", "Avis de transparence", "Transparenzhinweis"},
     {"Antes de acessar Rádio Online ou IPTV", "Before entering Online Radio or IPTV", "Antes de entrar en Radio Online o IPTV", "Перед входом в Радио или IPTV", "Avant d’accéder à Radio ou IPTV", "Vor dem Öffnen von Radio oder IPTV"},
-    {"1. Fontes abertas e agregadores públicos", "1. Open sources & public aggregators", "1. Fuentes abiertas y agregadores públicos", "1. Открытые источники и агрегаторы", "1. Sources ouvertes et agrégateurs publics", "1. Offene Quellen & öffentliche Aggregatoren"},
-    {"Todos os dados de IPTV e Rádio são retirados de agregadores públicos da internet ou de fontes abertas (Radio-Browser e catálogos web públicos). O KPlayer é apenas um reprodutor e não hospeda conteúdo próprio.",
-     "All IPTV and Radio data is obtained from public internet aggregators or open sources (iptv-org, Radio-Browser and public web catalogs). KPlayer is strictly a media player and does not host any content.",
-     "Todos los datos de IPTV y Radio provienen de agregadores públicos de internet o fuentes abiertas (iptv-org, Radio-Browser y catálogos web públicos). KPlayer es solo un reproductor y no aloja contenido propio.",
-     "Все данные IPTV и Радио получены из открытых источников (iptv-org, Radio-Browser и публичных каталогов). KPlayer — это только проигрыватель, он не размещает собственный контент.",
-     "Toutes les données IPTV et Radio proviennent d’agrégateurs publics et de sources ouvertes (iptv-org, Radio-Browser et catalogues publics). KPlayer est un simple lecteur et n’héberge aucun contenu.",
-     "Alle IPTV- und Radiodaten stammen aus öffentlichen Aggregatoren und offenen Quellen (iptv-org, Radio-Browser und öffentliche Kataloge). KPlayer ist ein reiner Player und hostet keine eigenen Inhalte."},
+    {"1. Rádio aberta e IPTV por links próprios", "1. Open radio & user-supplied IPTV links", "1. Radio abierta e IPTV con enlaces propios", "1. Открытое радио и IPTV по своим ссылкам", "1. Radio ouverte et IPTV par liens personnels", "1. Offenes Radio & eigene IPTV-Links"},
+    {"A Rádio Online consulta o diretório aberto Radio-Browser. O módulo de IPTV não traz catálogo pronto e reproduz apenas links e listas (.m3u / .m3u8) adicionados por você.",
+     "Online Radio queries the open Radio-Browser directory. The IPTV module includes no built-in catalog and plays only links and playlists (.m3u / .m3u8) added by you.",
+     "La Radio Online consulta el directorio abierto Radio-Browser. El módulo IPTV no incluye catálogo integrado y reproduce solo enlaces y listas (.m3u / .m3u8) añadidos por ti.",
+     "Онлайн-радио использует открытый каталог Radio-Browser. Модуль IPTV не содержит встроенных каталогов и воспроизводит только ссылки и списки (.m3u / .m3u8), добавленные вами.",
+     "La Radio en ligne consulte l’annuaire ouvert Radio-Browser. Le module IPTV ne contient aucun catalogue intégré et lit uniquement vos liens et listes (.m3u / .m3u8).",
+     "Online-Radio nutzt das offene Verzeichnis Radio-Browser. Das IPTV-Modul enthält keinen Katalog und spielt nur von dir hinzugefügte Links und Listen (.m3u / .m3u8)."},
     {"2. Você tem direito de colocar seu próprio link", "2. You have the right to add your own link", "2. Tienes derecho a añadir tu propio enlace", "2. Вы можете добавить свою ссылку", "2. Ajoutez votre propre lien", "2. Du kannst eigene Links hinzufügen"},
     {"Com total transparência, você pode inserir seus próprios links e playlists .m3u/.m3u8 (pelo teclado virtual ou em iptv_usuario/) e rádios .pls/.m3u (em radios_usuario/) a qualquer momento.",
      "With full transparency, you can add your own .m3u/.m3u8 links and playlists (via the virtual keyboard or in iptv_usuario/) and .pls/.m3u radio files (in radios_usuario/) at any time.",
@@ -442,12 +441,12 @@ static const Translation translations[] = {
      "K PLAYER — независимый плеер для вашей музыки, видео, онлайн-радио и списков IPTV. Приложение не размещает и не распространяет свой контент. Используйте медиафайлы, на которые у вас есть право. Совместимость зависит от файла, кодеков и устройства.",
      "K PLAYER est un lecteur indépendant pour votre musique, vos vidéos, vos radios et listes IPTV. Il n’héberge ni ne distribue aucun contenu propre. Utilisez des médias autorisés. La compatibilité dépend du fichier, des codecs et de l’appareil.",
      "K PLAYER ist ein unabhängiger Player für Musik, Videos, Webradio und IPTV-Listen. Er hostet, speichert und verbreitet keine eigenen Inhalte. Nutze nur Medien mit Zugriffsrecht. Kompatibilität und Leistung hängen von Datei, Codecs und Gerät ab."},
-    {"Todos os dados de IPTV e Rádio são retirados de agregadores públicos da internet ou de fontes abertas (como Radio-Browser e catálogos web públicos). Você tem total direito de colocar seu próprio link ou arquivo (.m3u/.m3u8 pelo teclado na tela ou em iptv_usuario/, e .pls/.m3u em radios_usuario/), sempre com transparência.",
-     "All IPTV and Radio data is obtained from public internet aggregators or open sources (such as iptv-org, Radio-Browser and public web catalogs). You always have the full right to add your own link or file (.m3u/.m3u8 via the on-screen keyboard or in iptv_usuario/, and .pls/.m3u in radios_usuario/), with full transparency.",
-     "Todos los datos de IPTV y Radio provienen de agregadores públicos de internet o fuentes abiertas (como iptv-org, Radio-Browser y catálogos web públicos). Siempre tienes derecho a añadir tu propio enlace o archivo (.m3u/.m3u8 con el teclado o en iptv_usuario/, y .pls/.m3u en radios_usuario/), con total transparencia.",
-     "Все данные IPTV и Радио получены из открытых источников (iptv-org, Radio-Browser и публичных веб-каталогов). Вы всегда можете добавить свою ссылку или файл (.m3u/.m3u8 через клавиатуру или в iptv_usuario/, и .pls/.m3u в radios_usuario/).",
-     "Toutes les données IPTV et Radio proviennent d’agrégateurs publics et sources ouvertes (iptv-org, Radio-Browser et catalogues publics). Vous avez toute liberté d’ajouter votre lien ou fichier (.m3u/.m3u8 au clavier ou iptv_usuario/, et .pls/.m3u dans radios_usuario/).",
-     "Alle IPTV- und Radiodaten stammen aus öffentlichen Aggregatoren und offenen Quellen (iptv-org, Radio-Browser und öffentliche Kataloge). Du kannst jederzeit eigene Links oder Dateien (.m3u/.m3u8 über Tastatur oder iptv_usuario/, .pls/.m3u in radios_usuario/) hinzufügen."},
+    {"A Rádio Online consulta o diretório aberto Radio-Browser, enquanto o módulo de IPTV funciona exclusivamente com seus próprios links e arquivos (.m3u/.m3u8 pelo teclado na tela ou em iptv_usuario/, e .pls/.m3u em radios_usuario/), sempre com transparência.",
+     "Online Radio queries the open Radio-Browser directory, while the IPTV module works exclusively with your own links and files (.m3u/.m3u8 via the on-screen keyboard or in iptv_usuario/, and .pls/.m3u in radios_usuario/), with full transparency.",
+     "La Radio Online consulta el directorio abierto Radio-Browser, mientras que el módulo IPTV funciona exclusivamente con tus propios enlaces y archivos (.m3u/.m3u8 con el teclado o en iptv_usuario/, y .pls/.m3u en radios_usuario/), con total transparencia.",
+     "Онлайн-радио использует открытый каталог Radio-Browser, а модуль IPTV работает исключительно с вашими ссылками и файлами (.m3u/.m3u8 через клавиатуру или в iptv_usuario/, и .pls/.m3u в radios_usuario/).",
+     "La Radio en ligne consulte Radio-Browser, tandis que le module IPTV fonctionne uniquement avec vos propres liens et fichiers (.m3u/.m3u8 au clavier ou iptv_usuario/, et .pls/.m3u dans radios_usuario/).",
+     "Online-Radio nutzt das offene Verzeichnis Radio-Browser, während das IPTV-Modul ausschließlich mit deinen eigenen Links und Dateien (.m3u/.m3u8 über Tastatur oder iptv_usuario/, .pls/.m3u in radios_usuario/) arbeitet."},
     {"O explorador lê apenas as pastas dedicadas (/roms(2)/bgmusic e /roms(2)/videos) e suas pastas de playlists (iptv_usuario/ e radios_usuario/). Idioma, tema, opções e favoritos são salvos localmente. Preserve seus arquivos ao atualizar.",
      "The browser reads only the dedicated folders (/roms(2)/bgmusic and /roms(2)/videos) and your playlist folders (iptv_usuario/ and radios_usuario/). Language, theme, settings and favorites are saved locally. Keep your files when updating.",
      "El explorador lee solo las carpetas dedicadas (/roms(2)/bgmusic y /roms(2)/videos) y tus carpetas de listas (iptv_usuario/ y radios_usuario/). Idioma, tema, ajustes y favoritos se guardan localmente. Conserva tus archivos al actualizar.",

@@ -7,6 +7,148 @@ static uint32_t splash_start_tick = 0;
 static uint32_t splash_last_frame = 0;
 static float splash_visual_progress = 0.0f;
 
+static void kp_resolve_gamedir_asset(const char *rel, char *out, size_t cap) {
+  if (!out || cap == 0) return;
+  out[0] = 0;
+  if (!rel || !rel[0]) return;
+  if (access(rel, R_OK) == 0) {
+    snprintf(out, cap, "%s", rel);
+    return;
+  }
+  const char *gdir = getenv("KPLAYER_GAMEDIR");
+  if (gdir && gdir[0]) {
+    snprintf(out, cap, "%.800s/%.180s", gdir, rel);
+    if (access(out, R_OK) == 0) return;
+  }
+  snprintf(out, cap, "%s", rel);
+}
+
+static SDL_Texture *kp_load_intro_logo_texture(int *out_w, int *out_h) {
+  if (!renderer) return NULL;
+  char path[PATH_MAX];
+  kp_resolve_gamedir_asset("intro-archr.png", path, sizeof(path));
+  int w = 0, h = 0, n = 0;
+  unsigned char *px = stbi_load(path, &w, &h, &n, 4);
+  if (!px || w <= 0 || h <= 0) {
+    if (px) stbi_image_free(px);
+    return NULL;
+  }
+  SDL_Texture *tex = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA32,
+                                       SDL_TEXTUREACCESS_STATIC, w, h);
+  if (tex) {
+    SDL_UpdateTexture(tex, NULL, px, w * 4);
+    SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
+    if (out_w) *out_w = w;
+    if (out_h) *out_h = h;
+  }
+  stbi_image_free(px);
+  return tex;
+}
+
+static void draw_intro_frame(SDL_Texture *logo_tex, int lw, int lh,
+                             float elapsed_s, float duration_s) {
+  if (!renderer) return;
+  if (duration_s < 0.5f) duration_s = 2.90f;
+  float p = elapsed_s / duration_s;
+  if (p < 0.0f) p = 0.0f;
+  if (p > 1.0f) p = 1.0f;
+
+  /* Smooth fade-in (first 0.45s) and fade-out (last 0.45s) */
+  float fade_in = elapsed_s / 0.45f;
+  if (fade_in > 1.0f) fade_in = 1.0f;
+  float fade_out = (duration_s - elapsed_s) / 0.45f;
+  if (fade_out > 1.0f) fade_out = 1.0f;
+  if (fade_out < 0.0f) fade_out = 0.0f;
+  float alpha_f = fade_in < fade_out ? fade_in : fade_out;
+  if (alpha_f < 0.0f) alpha_f = 0.0f;
+  if (alpha_f > 1.0f) alpha_f = 1.0f;
+  int a_byte = (int)(alpha_f * 255.0f);
+
+  /* Fill entire display including sidebars on square/wide screens with Arch R dark backdrop */
+  int full_w = display_adaptive_active ? dev_w : W;
+  int full_h = display_adaptive_active ? dev_h : H;
+  begin_full_screen_pass();
+  color((SDL_Color){11, 15, 20, 255});
+  SDL_RenderClear(renderer);
+  SDL_Rect bg_r = {0, 0, full_w, full_h};
+  SDL_RenderFillRect(renderer, &bg_r);
+
+  if (display_adaptive_active) begin_ui_pass();
+
+  /* Subtle electric blue glow behind ARCH R emblem */
+  SDL_Color blue = {30, 137, 255, 255};
+  float pulse_k = 0.85f + 0.15f * sinf(elapsed_s * 3.1f);
+  glow_circle(W / 2, H / 2, 118, alpha(blue, (int)(36.0f * alpha_f * pulse_k)), 10);
+
+  if (logo_tex && lw > 0 && lh > 0) {
+    float scale = 0.93f + 0.09f * (1.0f - (1.0f - p) * (1.0f - p));
+    int dw = (int)((float)W * scale);
+    int dh = (int)((float)dw * (float)lh / (float)lw);
+    SDL_Rect dst = {(W - dw) / 2, (H - dh) / 2, dw, dh};
+    SDL_SetTextureAlphaMod(logo_tex, (Uint8)a_byte);
+    SDL_RenderCopy(renderer, logo_tex, NULL, &dst);
+  } else {
+    /* Fallback vector title if intro-archr.png is not present */
+    centered("ARCH R", 40, H / 2 - 26, W - 80, 44, alpha(blue, a_byte));
+    centered("K PLAYER  •  EDICAO PORTATIL", 40, H / 2 + 28, W - 80, 13,
+             alpha((SDL_Color){240, 244, 248, 255}, a_byte));
+  }
+
+  /* Soft accent underline sweep during middle beat */
+  if (p > 0.16f && p < 0.86f) {
+    float bp = (p - 0.16f) / 0.70f;
+    int bw = (int)(164.0f * sinf(bp * 3.14159f));
+    if (bw > 8) {
+      rounded((W - bw) / 2, H / 2 + 86, bw, 3, 2, alpha(blue, (int)(175.0f * alpha_f)));
+    }
+  }
+
+  if (fontdata && elapsed_s > 0.55f && p < 0.88f) {
+    label("B  Pular", W - 92, H - 28, 10, alpha((SDL_Color){154, 167, 184, 255}, (int)(145.0f * alpha_f)), 80);
+  }
+
+  SDL_RenderPresent(renderer);
+}
+
+static void run_intro_video(void) {
+  if (!renderer || !p_SDL_GetTicks || preview_mode) return;
+  const float duration_s = 2.90f;
+  int lw = 0, lh = 0;
+  SDL_Texture *logo_tex = kp_load_intro_logo_texture(&lw, &lh);
+  char wav_path[PATH_MAX];
+  kp_resolve_gamedir_asset("intro-chime.wav", wav_path, sizeof(wav_path));
+  bool wav_started = kp_start_intro_wav(wav_path);
+
+  uint32_t t0 = SDL_GetTicks();
+  bool skipped = false;
+  while (running && !skipped) {
+    SDL_Event e;
+    while (SDL_PollEvent(&e)) {
+      if (e.type == SDL_QUIT) {
+        running = 0;
+        skipped = true;
+      } else if (e.type == SDL_WINDOWEVENT &&
+                 (e.window.event == SDL_WINDOWEVENT_SIZE_CHANGED ||
+                  e.window.event == SDL_WINDOWEVENT_RESIZED)) {
+        refresh_device_display();
+      } else if (e.type == SDL_KEYDOWN && !e.key.repeat) {
+        SDL_Keycode k = e.key.keysym.sym;
+        if (k == SDLK_RETURN || k == SDLK_TAB || k == SDLK_SPACE || k == SDLK_ESCAPE) {
+          skipped = true;
+        }
+      }
+    }
+    if (!running || skipped) break;
+    float elapsed_s = (float)(SDL_GetTicks() - t0) / 1000.0f;
+    draw_intro_frame(logo_tex, lw, lh, elapsed_s, duration_s);
+    if (elapsed_s >= duration_s) break;
+    SDL_Delay(16);
+  }
+
+  if (wav_started) kp_stop_intro_audio();
+  if (logo_tex) SDL_DestroyTexture(logo_tex);
+}
+
 static void draw_boot_splash_frame(float target_progress, const char *step_label,
                                    int media_found, float fade_out) {
   if (!renderer || !fontdata || !bolddata || !p_SDL_GetTicks)

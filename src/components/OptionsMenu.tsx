@@ -1,5 +1,5 @@
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useState } from 'react';
-import { getVisibleThemes, type KpTheme } from '../themes';
+import { DEFAULT_THEME_INDEX, getVisibleThemes, type KpTheme } from '../themes';
 import { LANGUAGE_NAMES, tr } from '../i18n';
 import type {
   AppUpdateStatus,
@@ -95,8 +95,6 @@ export interface OptionsMenuProps {
   screensaverShowLyrics: boolean;
   uiSfxEnabled: boolean;
   bgAudioPreview: boolean;
-  adultSectionUnlocked: boolean;
-  adultPinEnabled: boolean;
   brightnessPct: number;
   sleepAction: 'pause' | 'poweroff';
   savedPlaylistsCount: number;
@@ -106,8 +104,6 @@ export interface OptionsMenuProps {
   onToggleHomeLayout: () => void;
   onToggleUiSfx: () => void;
   onToggleBgAudioPreview: () => void;
-  onToggleAdultSection: () => void;
-  onConfigureAdultPin: () => void;
   onStepBrightness: (delta: number) => void;
   onToggleSleepAction: () => void;
   onOpenWifiTransfer: () => void;
@@ -135,7 +131,6 @@ export interface OptionsMenuProps {
   onOpenFavorites: () => void;
   onResumeMedia: () => void;
   onIptvSearch?: () => void;
-  onIptvCycleSource?: () => void;
   onIptvRefresh?: () => void;
   onIptvAddUrl?: () => void;
   onRadioToggleFav?: () => void;
@@ -215,8 +210,6 @@ export const OptionsMenu = forwardRef<OptionsMenuHandle, OptionsMenuProps>(funct
     screensaverShowLyrics,
     uiSfxEnabled,
     bgAudioPreview,
-    adultSectionUnlocked,
-    adultPinEnabled,
     brightnessPct,
     sleepAction,
     savedPlaylistsCount,
@@ -226,8 +219,6 @@ export const OptionsMenu = forwardRef<OptionsMenuHandle, OptionsMenuProps>(funct
     onToggleHomeLayout,
     onToggleUiSfx,
     onToggleBgAudioPreview,
-    onToggleAdultSection,
-    onConfigureAdultPin,
     onStepBrightness,
     onToggleSleepAction,
     onOpenWifiTransfer,
@@ -255,7 +246,6 @@ export const OptionsMenu = forwardRef<OptionsMenuHandle, OptionsMenuProps>(funct
     onOpenFavorites,
     onResumeMedia,
     onIptvSearch,
-    onIptvCycleSource,
     onIptvRefresh,
     onIptvAddUrl,
     onRadioToggleFav,
@@ -370,7 +360,7 @@ export const OptionsMenu = forwardRef<OptionsMenuHandle, OptionsMenuProps>(funct
       root: tr('Opções', language),
       video_opts: 'Opções do Player de Vídeo',
       music_opts: 'Opções de Música',
-      iptv_opts: 'Opções de TV e Séries',
+      iptv_opts: 'Opções de IPTV (Meus Links)',
       radio_opts: 'Opções de Rádio Online',
       displayMode: tr('Adaptação de tela', language),
       weather: 'Clima e Localização',
@@ -391,7 +381,7 @@ export const OptionsMenu = forwardRef<OptionsMenuHandle, OptionsMenuProps>(funct
     if (section === 'root') return 'Configurações gerais (ordem alfabética) · SELECT fecha';
     if (section === 'video_opts') return 'Controles exclusivos do player de vídeo';
     if (section === 'music_opts') return 'Controles exclusivos do player de música';
-    if (section === 'iptv_opts') return 'Pesquisa digitada, abas, EPG e links M3U';
+    if (section === 'iptv_opts') return 'Pesquisa digitada, atualização e adição de links M3U';
     if (section === 'radio_opts') return 'Estações favoritas, categorias, protetor de tela e timer';
     if (section === 'screensaver')
       return 'Visualizadores estilo Windows Media Player, relógio/data/clima e letras (.LRC)';
@@ -543,12 +533,12 @@ export const OptionsMenu = forwardRef<OptionsMenuHandle, OptionsMenuProps>(funct
       ];
     }
 
-    // 3. Contextual TV / IPTV Options ONLY (Seção +18 & PIN live EXCLUSIVELY here)
+    // 3. Contextual IPTV Options ONLY (user links only)
     if (section === 'iptv_opts') {
       return [
         {
           id: 'iptv-search',
-          label: 'Pesquisar canais / séries / filmes',
+          label: 'Pesquisar nos meus links',
           value: 'Digitar busca',
           onSelect: () => {
             onClose();
@@ -556,19 +546,8 @@ export const OptionsMenu = forwardRef<OptionsMenuHandle, OptionsMenuProps>(funct
           },
         },
         {
-          id: 'iptv-tab',
-          label: adultSectionUnlocked
-            ? 'Alternar aba (Canais / Filmes / Séries / Usuário / +18)'
-            : 'Alternar aba (Canais / Filmes / Séries / Usuário)',
-          value: 'Trocar',
-          onSelect: () => {
-            onClose();
-            onIptvCycleSource?.();
-          },
-        },
-        {
           id: 'iptv-refresh',
-          label: 'Atualizar listas e EPG',
+          label: 'Atualizar meus links',
           value: 'Recarregar',
           onSelect: () => {
             onClose();
@@ -577,26 +556,12 @@ export const OptionsMenu = forwardRef<OptionsMenuHandle, OptionsMenuProps>(funct
         },
         {
           id: 'iptv-add',
-          label: 'Adicionar URL M3U (Usuário)',
+          label: 'Adicionar link / URL',
           value: 'Teclado',
           onSelect: () => {
             onClose();
             onIptvAddUrl?.();
           },
-        },
-        {
-          id: 'iptv-adult-18',
-          label: tr('Seção +18', language),
-          value: adultSectionUnlocked ? tr('Desbloqueado', language) : tr('Bloqueado', language),
-          badge: adultSectionUnlocked ? '+18' : undefined,
-          onSelect: onToggleAdultSection,
-        },
-        {
-          id: 'iptv-adult-pin',
-          label: 'PIN da Seção +18 (4 direções)',
-          value: adultPinEnabled ? 'Ativo (Alterar)' : 'Desativado (Ativar)',
-          selected: adultPinEnabled,
-          onSelect: onConfigureAdultPin,
         },
         {
           id: 'iptv-terms',
@@ -959,14 +924,19 @@ export const OptionsMenu = forwardRef<OptionsMenuHandle, OptionsMenuProps>(funct
     }
 
     if (section === 'theme') {
-      return getVisibleThemes(secretThemesUnlocked).map((t, idx) => ({
-        id: `theme-${idx}`,
+      const visible = getVisibleThemes(secretThemesUnlocked);
+      const ordered = [
+        ...visible.filter((t) => t.id === DEFAULT_THEME_INDEX),
+        ...visible.filter((t) => t.id !== DEFAULT_THEME_INDEX),
+      ];
+      return ordered.map((t) => ({
+        id: `theme-${t.id}`,
         label: tr(t.name, language),
         accentDot: t.accent,
-        badge: t.secret ? 'NOVA UI' : undefined,
-        selected: idx === themeIndex,
-        value: idx === themeIndex ? 'Ativo' : undefined,
-        onSelect: () => onSetThemeIndex(idx),
+        badge: t.secret ? 'NOVA UI' : t.id === DEFAULT_THEME_INDEX ? 'PRINCIPAL' : undefined,
+        selected: t.id === themeIndex,
+        value: t.id === themeIndex ? 'Ativo' : undefined,
+        onSelect: () => onSetThemeIndex(t.id),
       }));
     }
 
@@ -1105,7 +1075,6 @@ export const OptionsMenu = forwardRef<OptionsMenuHandle, OptionsMenuProps>(funct
     onOpenFavorites,
     onResumeMedia,
     onIptvSearch,
-    onIptvCycleSource,
     onIptvRefresh,
     onIptvAddUrl,
     onRadioToggleFav,
@@ -1122,15 +1091,11 @@ export const OptionsMenu = forwardRef<OptionsMenuHandle, OptionsMenuProps>(funct
     onStartScreensaverNow,
     uiSfxEnabled,
     bgAudioPreview,
-    adultSectionUnlocked,
-    adultPinEnabled,
     brightnessPct,
     sleepAction,
     savedPlaylistsCount,
     onToggleUiSfx,
     onToggleBgAudioPreview,
-    onToggleAdultSection,
-    onConfigureAdultPin,
     onStepBrightness,
     onToggleSleepAction,
     onOpenWifiTransfer,

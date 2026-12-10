@@ -21,6 +21,18 @@ data class KPlayerThemePalette(
 
 val KPLAYER_THEMES = listOf(
     KPlayerThemePalette(
+        id = "arch-r",
+        name = "Arch R",
+        isLight = false,
+        bg = Color(0xFF0B0F14),
+        panel = Color(0xFF11161C),
+        elevated = Color(0xFF1C222B),
+        text = Color(0xFFF0F4F8),
+        muted = Color(0xFF9AA7B8),
+        accent = Color(0xFF1E89FF),
+        dim = Color(0xFF6B788A),
+    ),
+    KPlayerThemePalette(
         id = "black-green",
         name = "Preto e verde",
         isLight = false,
@@ -125,7 +137,7 @@ fun KPlayerAndroidTheme(
     } else {
         darkColorScheme(
             primary = palette.accent,
-            onPrimary = palette.bg,
+            onPrimary = if (palette.id == "arch-r") Color.White else palette.bg,
             background = palette.bg,
             onBackground = palette.text,
             surface = palette.panel,

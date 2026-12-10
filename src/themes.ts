@@ -16,13 +16,14 @@ export interface KpTheme {
   secret?: boolean;
 }
 
-export const PUBLIC_THEME_COUNT = 14;
+export const DEFAULT_THEME_INDEX = 14;
+export const PUBLIC_THEME_COUNT = 15;
 
 export function getVisibleThemes(secretUnlocked: boolean): KpTheme[] {
   return secretUnlocked ? KP_THEMES : KP_THEMES.slice(0, PUBLIC_THEME_COUNT);
 }
 
-// 14 public R36S themes + 4 secret UI themes matching source/kplayer.c themes[] 1:1
+// 15 public themes + 4 secret UI themes matching source/kplayer.c themes[] 1:1
 export const KP_THEMES: KpTheme[] = [
   {
     id: 0,
@@ -181,10 +182,22 @@ export const KP_THEMES: KpTheme[] = [
     accent: 'rgb(56, 189, 248)',
     dim: 'rgb(114, 150, 180)',
   },
+  {
+    id: 14,
+    name: 'Arch R',
+    bg: 'rgb(11, 15, 20)',
+    panel: 'rgb(17, 22, 28)',
+    elevated: 'rgb(28, 34, 43)',
+    text: 'rgb(240, 244, 248)',
+    muted: 'rgb(154, 167, 184)',
+    accent: 'rgb(30, 137, 255)',
+    dim: 'rgb(107, 120, 138)',
+    accentFg: 'rgb(255, 255, 255)',
+  },
   // 4 secret redesigned UI themes (unlocked via UP, UP, DOWN, DOWN, L1, R1)
   // Exact palettes from public/kplayer-ui-previews.html
   {
-    id: 14,
+    id: 15,
     name: 'Console Blade',
     bg: 'rgb(12, 14, 19)',
     panel: 'rgb(21, 25, 34)',
@@ -198,7 +211,7 @@ export const KP_THEMES: KpTheme[] = [
     secret: true,
   },
   {
-    id: 15,
+    id: 16,
     name: 'Hi-Fi Deck',
     bg: 'rgb(19, 18, 16)',
     panel: 'rgb(28, 26, 23)',
@@ -212,7 +225,7 @@ export const KP_THEMES: KpTheme[] = [
     secret: true,
   },
   {
-    id: 16,
+    id: 17,
     name: 'Editorial Claro',
     bg: 'rgb(243, 241, 235)',
     panel: 'rgb(255, 255, 255)',
@@ -227,7 +240,7 @@ export const KP_THEMES: KpTheme[] = [
     secret: true,
   },
   {
-    id: 17,
+    id: 18,
     name: 'Cinema Glass',
     bg: 'rgb(8, 8, 12)',
     panel: 'rgb(20, 20, 28)',

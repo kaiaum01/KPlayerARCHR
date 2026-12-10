@@ -1,9 +1,7 @@
-Coloque nesta pasta suas listas IPTV .m3u ou .m3u8, obtidas de fontes autorizadas.
-No KPlayer, abra SELECT > Opções > IPTV. B abre o canal; Y atualiza a lista.
-As listas Brasil e Mundo do projeto iptv-com são baixadas usando curl;
-se não houver conexão, é usada a última cópia válida, se existir.
-Use X para trocar entre Brasil, Mundo e listas próprias. Y atualiza a fonte.
-Cada lista aceita até 4 MiB; são mostrados no máximo 2048 canais por fonte.
-EPG, DRM, logins e páginas que não sejam fluxos diretos não são suportados.
-Os fluxos dependem dos codecs VLC e da disponibilidade dos canais.
-As listas podem conter senhas: não compartilhe arquivos de listas ou logs.
+Coloque nesta pasta (ou em iptv_usuario/) suas próprias listas IPTV .m3u, .m3u8 ou .txt.
+O KPlayer não inclui catálogos prontos de IPTV — apenas reproduz os links e listas
+informados pelo usuário pelo teclado virtual ou por arquivos locais.
+
+Cada lista é carregada por categoria sem limite fixo de canais.
+Os fluxos dependem dos codecs VLC e da disponibilidade dos links adicionados.
+As listas podem conter tokens pessoais: não compartilhe arquivos de listas ou logs.
