@@ -3145,11 +3145,11 @@ static void load_settings(void) {
       if (valid && fscanf(f, "\nseen_ver %31s", saved_seen) != 1) saved_seen[0] = 0;
       if (valid && fscanf(f, "\nui_sfx %d", &saved_ui_sfx) != 1) saved_ui_sfx = 1;
       if (valid && fscanf(f, "\nbg_audio %d", &saved_bg_audio) != 1) saved_bg_audio = 0;
-      if (valid) (void)fscanf(f, "\nadult_18 %d", &ignored_adult_18);
+      if (valid && fscanf(f, "\nadult_18 %d", &ignored_adult_18) != 1) ignored_adult_18 = 0;
       if (valid && fscanf(f, "\nsleep_act %d", &saved_sleep_act) != 1) saved_sleep_act = 0;
       if (valid && fscanf(f, "\nbrightness %d", &saved_brightness) != 1) saved_brightness = 100;
-      if (valid) (void)fscanf(f, "\nadult_pin_on %d", &ignored_pin_on);
-      if (valid) (void)fscanf(f, "\nadult_pin_h %llu", &ignored_pin_h);
+      if (valid && fscanf(f, "\nadult_pin_on %d", &ignored_pin_on) != 1) ignored_pin_on = 0;
+      if (valid && fscanf(f, "\nadult_pin_h %llu", &ignored_pin_h) != 1) ignored_pin_h = 0;
       if (valid && fscanf(f, "\nsecret_themes %d", &saved_secret_themes) != 1) saved_secret_themes = 0;
     } else
       valid = sscanf(line, "%d %d %d %f", &legacy_setting, &ft, &loop, &r) == 4;
