@@ -1268,9 +1268,9 @@ static void menu_apply_search_now(void) {
 
 static void draw_menu_search_keyboard(void) {
   backdrop();
-  draw_header("PESQUISA");
-  label("Pesquisar Vídeos e Arquivos", 24, 42, 23, textc, 580);
-  label("Digite parte do nome • B digita • A apaga/fecha • X espaço", 24, 72, 13, muted, 592);
+  draw_header(tr("PESQUISA"));
+  label(tr("Pesquisar Vídeos e Arquivos")), 24, 42, 23, textc, 580);
+  label(tr("Digite parte do nome • B digita • A apaga/fecha • X espaço")), 24, 72, 13, muted, 592);
 
   panel_card(24, 98, 592, 48, 12);
   char shown[80];
@@ -1421,7 +1421,7 @@ static const CommandRow opt_commands[] = {
 
 static void draw_tutorial(void) {
   backdrop();
-  draw_header("COMANDOS");
+  draw_header(tr("COMANDOS"));
   label(tutorial_from_options ? "Comandos do Arch R" : "Bem-vindo! Conheça os Comandos",
         24, 42, 23, textc, 592);
   label(tutorial_from_options
@@ -1504,11 +1504,11 @@ static int changelog_scroll = 0;
 static void draw_changelog(void) {
   changelog_ensure_loaded();
   backdrop();
-  draw_header("NOVIDADES");
+  draw_header(tr("NOVIDADES"));
   char heading[96];
   snprintf(heading, sizeof(heading), "Novidades da versão v%s", KPLAYER_VERSION);
   label(heading, 24, 42, 24, textc, 592);
-  label("O que mudou nesta atualização • exibido apenas uma vez", 24, 71, 13, muted, 592);
+  label(tr("O que mudou nesta atualização • exibido apenas uma vez")), 24, 71, 13, muted, 592);
 
   /* Single unified frame for the entire changelog (v2.1.3) */
   const int bx = 20, by = 94, bw = 600, bh = 312;
@@ -1542,7 +1542,7 @@ static void draw_changelog(void) {
   }
 
   rounded(20, 418, 600, 46, 12, accent);
-  centered("B  •  Continuar para o K PLAYER", 20, 431, 600, 16, bg);
+  centered(tr("B  •  Continuar para o K PLAYER")), 20, 431, 600, 16, bg);
   footer_hints(NULL, 0);
 }
 
@@ -2301,7 +2301,7 @@ static void change_option(int dir) {
       snprintf(pmsg, sizeof(pmsg), "Playlist salva: playlists/%.120s", pname);
       notify(pmsg);
     } else {
-      notify("Fila vazia ou erro ao salvar playlist");
+      notify(tr("Fila vazia ou erro ao salvar playlist"));
     }
     break;
   }
@@ -2330,12 +2330,12 @@ static void change_option(int dir) {
     break;
   case 33:
     weather_clear_location();
-    notify("Localização do clima removida");
+    notify(tr("Localização do clima removida"));
     break;
   case 40:
     if (kp_upd_is_disabled()) {
       kp_upd_set_system_managed(true);
-      notify("Atualizado pelo sistema");
+      notify(tr("Atualizado pelo sistema"));
       break;
     }
     updater_start_check(true);
@@ -2343,7 +2343,7 @@ static void change_option(int dir) {
   case 41: {
     if (kp_upd_is_disabled()) {
       kp_upd_set_system_managed(true);
-      notify("Atualizado pelo sistema");
+      notify(tr("Atualizado pelo sistema"));
       break;
     }
     pthread_mutex_lock(&kp_upd_mutex);
@@ -2393,7 +2393,7 @@ static void change_option(int dir) {
     break;
   case 62:
     radio_refresh();
-    notify("Estações de rádio atualizadas");
+    notify(tr("Estações de rádio atualizadas"));
     mode = 7;
     break;
   case 70:
@@ -2568,7 +2568,7 @@ static void key(SDL_Keycode k, bool repeat) {
   if (kp_hw_screen_off) {
     if (!repeat) {
       kp_hw_set_screen_off(false);
-      notify("Tela reativada");
+      notify(tr("Tela reativada"));
     }
     return;
   }
@@ -2598,10 +2598,10 @@ static void key(SDL_Keycode k, bool repeat) {
         secret_themes_unlocked = true;
         save_settings();
         sfx_play(SFX_CONFIRM);
-        notify("4 novos temas liberados em Opções › Tema!");
+        notify(tr("4 novos temas liberados em Opções › Tema!"));
       } else {
         sfx_play(SFX_CONFIRM);
-        notify("Temas especiais já liberados em Opções › Tema");
+        notify(tr("Temas especiais já liberados em Opções › Tema"));
       }
       menu_dirty = true;
       return;
@@ -2612,7 +2612,7 @@ static void key(SDL_Keycode k, bool repeat) {
     if (mode == 7 && k != SDLK_ESCAPE && k != SDLK_F1 && k != SDLK_TAB)
       radio_key(k, repeat);
     else if (!repeat)
-      notify("Aguarde a conexão da rádio");
+      notify(tr("Aguarde a conexão da rádio"));
     return;
   }
   if (k == SDLK_ESCAPE) {
@@ -2918,7 +2918,7 @@ static void key(SDL_Keycode k, bool repeat) {
       menu_search[0] = 0;
       if (automatic_view) populate_automatic_from_cache();
       else scan();
-      notify("Pesquisa limpa");
+      notify(tr("Pesquisa limpa"));
       return;
     }
     if (k == SDLK_UP && total)
@@ -2986,7 +2986,7 @@ static void key(SDL_Keycode k, bool repeat) {
     } else if (k == SDLK_m && !repeat) {
       if (audio_panel == 1 && queue_count > 1) {
         if (kp_queue_remove_at(queue_selected))
-          notify("Faixa removida da fila");
+          notify(tr("Faixa removida da fila"));
       } else {
         audio_panel = 0;
         plain_scroll = 0;
@@ -2994,7 +2994,7 @@ static void key(SDL_Keycode k, bool repeat) {
     } else if ((k == SDLK_PAGEUP || k == SDLK_PAGEDOWN) && !repeat) {
       if (audio_panel == 1 && queue_count > 1) {
         if (kp_queue_move_at(queue_selected, k == SDLK_PAGEUP ? -1 : 1))
-          notify("Ordem da fila atualizada");
+          notify(tr("Ordem da fila atualizada"));
       }
     } else if ((k == SDLK_q || k == SDLK_e) && !repeat) {
       next_media(k == SDLK_q ? -1 : 1);
@@ -3757,7 +3757,7 @@ int main(int argc, char **argv) {
         }
         running = 0;
       } else {
-        notify("Timer de sono concluído: reprodução pausada");
+        notify(tr("Timer de sono concluído: reprodução pausada"));
       }
     }
     static uint32_t resume_next_save;

@@ -10,7 +10,6 @@ KPlayer's original interface code is GPL-2.0-or-later, as marked in its source. 
 | Inter | Bundled interface font | SIL Open Font License 1.1; `ports/kplayer/licencas/Inter-OFL.txt` |
 | ip-api.com | Optional approximate city/state and UTC offset lookup from the public IP | External service; the free endpoint requires no key, uses HTTP and is limited to non-commercial use under the provider's current terms |
 | Radio Browser | Online radio directory, filters and resolved station stream URLs | Free/open-source community service; station streams remain third-party content subject to each broadcaster's availability and terms |
-| libVLC for Android 3.7.7 | Android audio, video and stream playback | VideoLAN LGPL terms; downloaded by Gradle during the local Android Studio build and not bundled in the source archive |
 
 The modified VLC engine defaults to the K PLAYER application identity and uses the Debian `3_0_0ft64` plugin ABI. Changes are recorded in `patches/kplayer-vlc.patch`. It is not represented as an unmodified upstream engine. The original source archive is `upstream/vlc-3.0.23.tar.xz`.
 

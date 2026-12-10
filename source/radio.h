@@ -999,7 +999,7 @@ static void radio_toggle_current_favorite(void) {
   if (vis_n > 0 && real_i >= 0) station = radio_stations[real_i];
   pthread_mutex_unlock(&radio_mutex);
   if (!vis_n || !station.url[0]) {
-    notify("Selecione uma estação primeiro");
+    notify(tr("Selecione uma estação primeiro"));
     return;
   }
   if (radio_toggle_favorite(&station)) {
@@ -1054,7 +1054,7 @@ static void radio_key(SDL_Keycode key, bool repeat) {
     if (radio_search_query[0]) {
       radio_search_query[0] = 0;
       radio_selected = 0;
-      notify("Pesquisa limpa");
+      notify(tr("Pesquisa limpa"));
       return;
     }
     radio_cancel_retries();
@@ -1070,7 +1070,7 @@ static void radio_key(SDL_Keycode key, bool repeat) {
   if (key == SDLK_e && !repeat && radio_search_query[0]) {
     radio_search_query[0] = 0;
     radio_selected = 0;
-    notify("Pesquisa limpa");
+    notify(tr("Pesquisa limpa"));
     return;
   }
   pthread_mutex_lock(&radio_mutex);

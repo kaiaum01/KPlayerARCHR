@@ -381,7 +381,7 @@ static void tuya_open_kbd(void) {
 static void tuya_start_qr_with_code(void) {
   size_t len = strlen(tuya_qr_user_code);
   if (len < 4) {
-    notify("Digite o Codigo do Usuario (min. 4 caracteres)");
+    notify(tr("Digite o Codigo do Usuario (min. 4 caracteres)"));
     return;
   }
   tuya_kbd_open = false;
@@ -658,13 +658,13 @@ static void draw_tuya(void) {
       tuya_qr_open = false;
       tuya_qr_dim = 0;
       tuya_linked = true;
-      notify("Smart Life (US) conectado!");
+      notify(tr("Smart Life (US) conectado!"));
       tuya_start_job(0, "", "", "", "bool");
     } else if (last_job == 4) {
       tuya_linked = false;
       tuya_count = 0;
       tuya_cloud_err[0] = 0;
-      notify("Conta Smart Life desconectada");
+      notify(tr("Conta Smart Life desconectada"));
     }
   }
 

@@ -13,7 +13,6 @@ on:
       - master
     paths-ignore:
       - 'updates/**'
-      - 'android/**'
 
 concurrency:
   group: kplayer-archr-auto-update-${{ github.ref }}

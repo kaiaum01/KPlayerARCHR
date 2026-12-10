@@ -206,7 +206,7 @@ static void wifi_transfer_open(int ret_mode) {
 static void draw_wifi_transfer(void) {
   wifi_transfer_poll();
   backdrop();
-  draw_header("WI-FI TRANSFER");
+  draw_header(tr("WI-FI TRANSFER"));
   label("Transferir arquivos via Wi-Fi", 20, 42, 22, textc, 420);
   label("Envie músicas, vídeos, PDFs ou listas .m3u direto do celular na mesma rede",
         20, 68, 12, muted, 600);
@@ -286,7 +286,7 @@ static void wifi_transfer_key(SDL_Keycode k) {
   }
   if (k == SDLK_RETURN) {
     wifi_transfer_start();
-    notify("Servidor Wi-Fi reiniciado com novo PIN");
+    notify(tr("Servidor Wi-Fi reiniciado com novo PIN"));
   }
 }
 
@@ -496,7 +496,7 @@ static void draw_diagnostics(void) {
   }
 
   backdrop();
-  draw_header("DIAGNÓSTICO & BACKUP");
+  draw_header(tr("DIAGNÓSTICO & BACKUP"));
   label("Diagnóstico do Sistema & Backup", 20, 42, 22, textc, 500);
   label("Status do áudio, Mini-Player, armazenamento e cópia de segurança em .zip",
         20, 68, 12, muted, 600);
@@ -585,7 +585,7 @@ static void diagnostics_key(SDL_Keycode k) {
       snprintf(wd_diag_action_msg, sizeof(wd_diag_action_msg),
                "Teste de som reproduzido! Se não ouviu, verifique volume físico.");
       pthread_mutex_unlock(&wd_diag_mutex);
-      notify("Teste de som reproduzido!");
+      notify(tr("Teste de som reproduzido!"));
     } else if (wd_diag_btn == 1) {
       wd_diag_start_job(0);
     } else if (wd_diag_btn == 2) {
@@ -612,7 +612,7 @@ static void play_path(const char *path);
 
 static void draw_playlists_picker(void) {
   backdrop();
-  draw_header("PLAYLISTS SALVAS");
+  draw_header(tr("PLAYLISTS SALVAS"));
   label("Playlists (.m3u)", 20, 42, 22, textc, 360);
   label("B  Carregar e tocar  •  Y  Apagar playlist  •  A  Voltar", 20, 68, 12, muted, 580);
 
@@ -653,17 +653,17 @@ static void playlists_picker_key(SDL_Keycode k) {
     const char *p = kp_saved_playlists[kp_saved_playlist_cursor].path;
     if (load_local_playlist(p) && queue_count > 0) {
       play_path(queue_paths[0]);
-      notify("Playlist carregada!");
+      notify(tr("Playlist carregada!"));
     } else {
-      notify("Playlist vazia ou arquivos indisponíveis");
+      notify(tr("Playlist vazia ou arquivos indisponíveis"));
     }
   } else if (k == SDLK_m) {
     const char *p = kp_saved_playlists[kp_saved_playlist_cursor].path;
     if (remove(p) == 0) {
-      notify("Playlist removida");
+      notify(tr("Playlist removida"));
       kp_playlists_scan();
     } else {
-      notify("Não foi possível apagar a playlist");
+      notify(tr("Não foi possível apagar a playlist"));
     }
   }
 }

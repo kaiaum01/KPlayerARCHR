@@ -65,7 +65,6 @@ import { GameTrainerDemoStage, TRAINER_ROW_COUNT } from './components/GameTraine
 import { IptvScreen, type IptvScreenHandle } from './components/IptvScreen';
 import { RedesignedHomeView, RedesignedMusicView } from './components/RedesignedViews';
 import { BootSplashScreen, type BootPreloadStatus } from './components/BootSplashScreen';
-import { AndroidPlayerApp } from './components/AndroidPlayerApp';
 import {
   DiagnosticsScreen,
   SavedPlaylistsModal,
@@ -131,22 +130,6 @@ const R36S_DISPLAY_MODES: Array<{
   { id: 'square', short: '1:1', label: 'R36S Plus 1:1 (720×720)', width: 720, height: 720 },
   { id: 'wide', short: '16:9', label: 'Widescreen 16:9 (960×540)', width: 960, height: 540 },
 ];
-
-type AndroidDisplayMode = 'auto' | 'phone' | 'landscape' | 'tablet';
-
-const ANDROID_DISPLAY_MODES: Array<{
-  id: AndroidDisplayMode;
-  short: string;
-  label: string;
-  width?: number;
-  height?: number;
-}> = [
-  { id: 'auto', short: 'Auto', label: 'Auto (Adaptativo)' },
-  { id: 'phone', short: 'Celular', label: 'Celular Retrato (390×780)', width: 390, height: 780 },
-  { id: 'landscape', short: 'Paisagem', label: 'Celular Paisagem (820×400)', width: 820, height: 400 },
-  { id: 'tablet', short: 'Tablet', label: 'Tablet / Dobrável (960×640)', width: 960, height: 640 },
-];
-
 
 function loadStorage<T>(key: string, fallback: T): T {
   try {
@@ -347,13 +330,7 @@ export default function App() {
     const saved = loadStorage<string>('kp_r36s_display', 'auto');
     return saved === 'r36s' || saved === 'square' || saved === 'wide' ? saved : 'auto';
   });
-  const [androidDisplayMode, setAndroidDisplayMode] = useState<AndroidDisplayMode>(() => {
-    const saved = loadStorage<string>('kp_android_display', 'auto');
-    return saved === 'phone' || saved === 'landscape' || saved === 'tablet' ? saved : 'auto';
-  });
-  const [editionView, setEditionView] = useState<'r36s' | 'android' | 'split'>('r36s');
   const [showR36sModal, setShowR36sModal] = useState<boolean>(false);
-  const [showAndroidModal, setShowAndroidModal] = useState<boolean>(false);
   const [r36sInfo, setR36sInfo] = useState<{
     ready: boolean;
     version: string;
@@ -477,28 +454,21 @@ export default function App() {
   const [radioLoading, setRadioLoading] = useState(false);
   const [radioError, setRadioError] = useState<string | null>(null);
 
-  // Adaptive viewport measurement for R36S & Android (Auto fills device viewport; fixed presets scale cleanly)
+  // Measure the viewport for the Arch R preview and its fixed presets.
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [stageSize, setStageSize] = useState<{ w: number; h: number }>({ w: 960, h: 600 });
   const [scale, setScale] = useState(1);
-  const [androidScale, setAndroidScale] = useState(1);
 
   const activePreset = useMemo(
     () => R36S_DISPLAY_MODES.find((m) => m.id === r36sDisplayMode) ?? R36S_DISPLAY_MODES[0],
     [r36sDisplayMode]
   );
 
-  const activeAndroidPreset = useMemo(
-    () => ANDROID_DISPLAY_MODES.find((m) => m.id === androidDisplayMode) ?? ANDROID_DISPLAY_MODES[0],
-    [androidDisplayMode]
-  );
-
   useEffect(() => {
     const updateViewport = () => {
       const el = stageRef.current;
       if (!el) return;
-      const splitAllowance = editionView === 'split' ? 404 : 0;
-      const availW = Math.max(280, Math.floor(el.clientWidth - 16 - splitAllowance));
+      const availW = Math.max(280, Math.floor(el.clientWidth - 16));
       const availH = Math.max(260, Math.floor(el.clientHeight - 16));
       setStageSize({ w: availW, h: availH });
 
@@ -506,13 +476,6 @@ export default function App() {
       const targetH = activePreset.height ?? 480;
       const s = Math.max(0.35, Math.min(availW / targetW, availH / targetH, 1.6));
       setScale(s);
-
-      const androidAvailW = Math.max(280, Math.floor(el.clientWidth - 20));
-      const androidAvailH = Math.max(260, Math.floor(el.clientHeight - 20));
-      const aW = activeAndroidPreset.width ?? 390;
-      const aH = activeAndroidPreset.height ?? 780;
-      const aScale = Math.max(0.35, Math.min(androidAvailW / aW, androidAvailH / aH, 1.35));
-      setAndroidScale(aScale);
     };
     updateViewport();
     const ro = new ResizeObserver(updateViewport);
@@ -522,7 +485,7 @@ export default function App() {
       ro.disconnect();
       window.removeEventListener('resize', updateViewport);
     };
-  }, [showDeck, editionView, activePreset, activeAndroidPreset]);
+  }, [showDeck, activePreset]);
 
   // Persist settings
   useEffect(() => {
@@ -540,7 +503,6 @@ export default function App() {
       localStorage.setItem('kp_fav_radios', JSON.stringify(favoriteRadios));
       localStorage.setItem('kp_history', JSON.stringify(playbackHistory));
       localStorage.setItem('kp_r36s_display', JSON.stringify(r36sDisplayMode));
-      localStorage.setItem('kp_android_display', JSON.stringify(androidDisplayMode));
       localStorage.setItem('kp_home_layout_inverted', JSON.stringify(homeLayoutInverted));
       localStorage.setItem('kp_tutorial_done_v206', JSON.stringify(tutorialDone));
     } catch {
@@ -559,7 +521,6 @@ export default function App() {
     favoriteRadios,
     playbackHistory,
     r36sDisplayMode,
-    androidDisplayMode,
     homeLayoutInverted,
     tutorialDone,
   ]);
@@ -1239,42 +1200,7 @@ export default function App() {
     [notify]
   );
 
-  // Audio & video library partitions + Android shared helpers
   const audioTracks = useMemo(() => tracks.filter((t) => t.kind === 'audio'), [tracks]);
-  const videoTracks = useMemo(() => tracks.filter((t) => t.kind === 'video'), [tracks]);
-  const favoriteTrackSet = useMemo(() => new Set(favoriteTrackIds), [favoriteTrackIds]);
-  const favoriteRadioSet = useMemo(() => new Set(favoriteRadios.map((r) => r.uuid)), [favoriteRadios]);
-
-  const toggleFavoriteTrackById = useCallback((id: string) => {
-    setFavoriteTrackIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
-  }, []);
-
-  const toggleFavoriteRadioByUuid = useCallback(
-    (uuid: string) => {
-      setFavoriteRadios((prev) => {
-        if (prev.some((s) => s.uuid === uuid)) {
-          return prev.filter((s) => s.uuid !== uuid);
-        }
-        const match =
-          radioStations.find((s) => s.uuid === uuid) ??
-          userRadios.find((s) => s.uuid === uuid) ??
-          (activeRadio?.uuid === uuid ? activeRadio : undefined);
-        return match ? [...prev, match] : prev;
-      });
-    },
-    [radioStations, userRadios, activeRadio]
-  );
-
-  const seekAudioMs = useCallback((ms: number) => {
-    const audio = audioRef.current;
-    const clamped = Math.max(0, ms);
-    if (audio && Number.isFinite(audio.duration) && audio.duration > 0) {
-      audio.currentTime = Math.min(audio.duration, clamped / 1000);
-    }
-    setCurrentMs(clamped);
-  }, []);
 
   const playMediaTrack = useCallback(
     (track: MediaTrack) => {
@@ -1679,7 +1605,6 @@ export default function App() {
     }
     if (pendingStreamTarget === 'miniplayer_demo') {
       setScreen(noticeReturn);
-      setEditionView('r36s');
       setTrainerDemoActive(true);
       setTrainerDemoOpen(true);
       setTrainerDemoRow(0);
@@ -2620,7 +2545,6 @@ export default function App() {
               if (trainerDemoActive) {
                 setTrainerDemoActive(false);
               } else {
-                setEditionView('r36s');
                 setPendingStreamTarget('miniplayer_demo');
                 setNoticeReturn(screen === 'notice' ? 'home' : screen);
                 setScreen('notice');
@@ -2663,119 +2587,76 @@ export default function App() {
           >
             + {tr('Mídias locais', language)} / .LRC
           </button>
-          {editionView === 'android' && (
-            <div
-              className="flex items-center gap-0.5 p-0.5 rounded-md bg-[#181c25] border border-white/10"
-              title="Adaptação de tela Android"
-            >
-              {ANDROID_DISPLAY_MODES.map((mode) => {
-                const active = androidDisplayMode === mode.id;
-                return (
-                  <button
-                    key={mode.id}
-                    type="button"
-                    onClick={() => setAndroidDisplayMode(mode.id)}
-                    style={
-                      active
-                        ? { backgroundColor: theme.accent, color: theme.accentFg ?? theme.bg }
-                        : undefined
-                    }
-                    className={`px-2 py-0.5 rounded text-[11px] font-bold whitespace-nowrap cursor-pointer transition-colors ${
-                      active ? '' : 'text-zinc-300 hover:text-white'
-                    }`}
-                  >
-                    {mode.id === 'auto' ? `Auto (${stageSize.w}×${stageSize.h})` : mode.short}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-          {editionView !== 'android' && (
-            <>
-              <div
-                className="flex items-center gap-0.5 p-0.5 rounded-md bg-[#181c25] border border-white/10"
-                title={tr('Adaptação de tela', language)}
-              >
-                {R36S_DISPLAY_MODES.map((mode) => {
-                  const active = r36sDisplayMode === mode.id;
-                  return (
-                    <button
-                      key={mode.id}
-                      type="button"
-                      onClick={() => setR36sDisplayMode(mode.id)}
-                      style={
-                        active
-                          ? { backgroundColor: theme.accent, color: theme.accentFg ?? theme.bg }
-                          : undefined
-                      }
-                      className={`px-2 py-0.5 rounded text-[11px] font-bold whitespace-nowrap cursor-pointer transition-colors ${
-                        active ? '' : 'text-zinc-300 hover:text-white'
-                      }`}
-                    >
-                      {mode.id === 'auto' ? `Auto (${stageSize.w}×${stageSize.h})` : mode.short}
-                    </button>
-                  );
-                })}
-              </div>
-              <button
-                type="button"
-                onClick={() => setScreen('welcome')}
-                className="px-2.5 py-1 rounded-md text-xs font-medium bg-[#1e222c] text-zinc-200 hover:bg-[#282e3b] border border-white/10 transition-colors cursor-pointer whitespace-nowrap"
-                title="Visualizar tela inicial de boas-vindas"
-              >
-                Boas-vindas
-              </button>
-              <button
-                type="button"
-                onClick={() => setBootRunId((n) => n + 1)}
-                className="px-2.5 py-1 rounded-md text-xs font-medium bg-[#1e222c] text-zinc-200 hover:bg-[#282e3b] border border-white/10 transition-colors cursor-pointer whitespace-nowrap"
-                title="Reproduzir tela de inicialização"
-              >
-                ↻ Reiniciar
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowDeck((v) => !v)}
-                className="px-2.5 py-1 rounded-md text-xs font-medium bg-[#1e222c] text-zinc-200 hover:bg-[#282e3b] border border-white/10 transition-colors cursor-pointer whitespace-nowrap"
-              >
-                {showDeck ? 'Ocultar R36S Deck' : 'Mostrar R36S Deck'}
-              </button>
-            </>
-          )}
+          <div
+            className="flex items-center gap-0.5 p-0.5 rounded-md bg-[#181c25] border border-white/10"
+            title={tr('Adaptação de tela', language)}
+          >
+            {R36S_DISPLAY_MODES.map((mode) => {
+              const active = r36sDisplayMode === mode.id;
+              return (
+                <button
+                  key={mode.id}
+                  type="button"
+                  onClick={() => setR36sDisplayMode(mode.id)}
+                  style={
+                    active
+                      ? { backgroundColor: theme.accent, color: theme.accentFg ?? theme.bg }
+                      : undefined
+                  }
+                  className={`px-2 py-0.5 rounded text-[11px] font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                    active ? '' : 'text-zinc-300 hover:text-white'
+                  }`}
+                >
+                  {mode.id === 'auto' ? `Auto (${stageSize.w}×${stageSize.h})` : mode.short}
+                </button>
+              );
+            })}
+          </div>
+          <button
+            type="button"
+            onClick={() => setScreen('welcome')}
+            className="px-2.5 py-1 rounded-md text-xs font-medium bg-[#1e222c] text-zinc-200 hover:bg-[#282e3b] border border-white/10 transition-colors cursor-pointer whitespace-nowrap"
+            title="Visualizar tela inicial de boas-vindas"
+          >
+            Boas-vindas
+          </button>
+          <button
+            type="button"
+            onClick={() => setBootRunId((n) => n + 1)}
+            className="px-2.5 py-1 rounded-md text-xs font-medium bg-[#1e222c] text-zinc-200 hover:bg-[#282e3b] border border-white/10 transition-colors cursor-pointer whitespace-nowrap"
+            title="Reproduzir tela de inicialização"
+          >
+            ↻ Reiniciar
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowDeck((v) => !v)}
+            className="px-2.5 py-1 rounded-md text-xs font-medium bg-[#1e222c] text-zinc-200 hover:bg-[#282e3b] border border-white/10 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            {showDeck ? 'Ocultar R36S Deck' : 'Mostrar R36S Deck'}
+          </button>
         </div>
       </div>
 
-      {/* Main Responsive Stage: R36S (Principal - Adaptativo) / Android (Adaptativo) / Lado a Lado */}
+      {/* Responsive Arch R preview */}
       <div
         ref={stageRef}
         className={`flex-1 min-h-0 flex items-center justify-center gap-4 sm:gap-6 overflow-auto ${
-          (r36sDisplayMode === 'auto' && editionView === 'r36s') ||
-          (androidDisplayMode === 'auto' && editionView === 'android')
+          r36sDisplayMode === 'auto'
             ? 'p-1.5 sm:p-2.5'
             : 'p-2.5 sm:p-3'
         }`}
       >
-        {editionView !== 'android' && (() => {
+        {(() => {
           const isFluid = r36sDisplayMode === 'auto';
           const presetW = activePreset.width ?? 640;
           const presetH = activePreset.height ?? 480;
           return (
             <div
               className={`flex flex-col items-center gap-1.5 ${
-                isFluid
-                  ? editionView === 'split'
-                    ? 'flex-1 h-full min-w-[300px]'
-                    : 'w-full h-full'
-                  : 'shrink-0'
+                isFluid ? 'w-full h-full' : 'shrink-0'
               }`}
             >
-              {editionView === 'split' && (
-                <div className="text-[11px] font-semibold text-zinc-400 shrink-0">
-                  {isFluid
-                    ? `Arch R (Principal · Adaptativo ${stageSize.w}×${stageSize.h} · Wayland)`
-                    : `Arch R (Principal · ${presetW}×${presetH} · Wayland)`}
-                </div>
-              )}
               <div
                 style={
                   isFluid
@@ -5842,136 +5723,10 @@ export default function App() {
             </div>
           );
         })()}
-
-        {/* Modern Adaptive Android Edition (Side-by-Side or Dedicated Fluid/Preset View) */}
-        {editionView !== 'r36s' && (() => {
-          const isSplit = editionView === 'split';
-          const isFluidAuto = !isSplit && androidDisplayMode === 'auto';
-          const presetW = activeAndroidPreset.width ?? 390;
-          const presetH = activeAndroidPreset.height ?? 780;
-          const isBezelPreset = !isSplit && (androidDisplayMode === 'phone' || androidDisplayMode === 'landscape');
-
-          const androidNode = (
-            <AndroidPlayerApp
-              theme={theme}
-              themeIndex={effectiveThemeIndex}
-              setThemeIndex={setThemeIndex}
-              secretThemesUnlocked={secretThemesUnlocked}
-              language={language}
-              setLanguage={setLanguage}
-              audioTracks={audioTracks}
-              videoTracks={videoTracks}
-              activeTrack={activeTrack}
-              activeRadio={activeRadio}
-              isPlaying={isPlaying}
-              isPaused={isPaused}
-              currentMs={currentMs}
-              durationMs={durationMs}
-              repeatMode={repeatMode}
-              shuffle={shuffle}
-              eqPreset={EQ_PRESETS[eqIdx]?.name ?? 'Desativada'}
-              sleepMinutes={SLEEP_OPTIONS[sleepIdx] ?? 0}
-              playbackSpeed={playbackRate}
-              favoriteIds={favoriteTrackSet}
-              radioFavorites={favoriteRadioSet}
-              noticeAccepted={streamNoticeAccepted}
-              onAcceptNotice={() => {
-                setStreamNoticeAccepted(true);
-                try {
-                  sessionStorage.setItem('kp_stream_notice_ok', '1');
-                } catch {
-                  // Ignore
-                }
-              }}
-              onPlayTrack={playMediaTrack}
-              onPlayRadio={playRadioStation}
-              onTogglePlayPause={togglePlayPause}
-              onStepTrack={(d) => stepTrack(d > 0 ? 1 : -1)}
-              onSeekMs={seekAudioMs}
-              onCycleRepeat={() => setRepeatMode((r) => ((r + 1) % 3) as RepeatMode)}
-              onToggleShuffle={() => setShuffle((s) => !s)}
-              onToggleFavoriteTrack={toggleFavoriteTrackById}
-              onToggleFavoriteRadio={toggleFavoriteRadioByUuid}
-              onSetEqPreset={(name) => {
-                const idx = EQ_PRESETS.findIndex((p) => p.name === name);
-                if (idx >= 0) setEqIdx(idx);
-              }}
-              onSetSleepMinutes={(mins) => {
-                const idx = SLEEP_OPTIONS.indexOf(mins as (typeof SLEEP_OPTIONS)[number]);
-                setSleepIdx(idx >= 0 ? idx : 0);
-              }}
-              onSetPlaybackSpeed={(speed) => {
-                setPlaybackRate(speed);
-                if (audioRef.current) audioRef.current.playbackRate = speed;
-              }}
-              onImportLocalFiles={() => fileInputRef.current?.click()}
-              preloadedMatches={preloadedMatches}
-              onMatchesLoaded={setPreloadedMatches}
-              compactFrame={isSplit || isBezelPreset}
-              fluidAdaptive={!isSplit}
-              updateStatus={updateStatus}
-              updateChecking={updateChecking}
-              updateApplying={updateApplying}
-              updateMessage={updateMessage}
-              historyCount={playbackHistory.length}
-              onCheckUpdate={checkForUpdates}
-              onApplyUpdate={applyAppUpdate}
-              onSaveUpdateRepo={saveUpdateRepo}
-              weatherData={weatherData}
-              weatherLocation={weatherLocation}
-              onOpenWeather={() => {
-                setEditionView('r36s');
-                openWeatherScreen('auto');
-              }}
-            />
-          );
-
-          if (isSplit) {
-            return (
-              <div className="flex flex-col items-center gap-1.5 h-full max-h-[770px] justify-center shrink-0">
-                <div className="text-[11px] font-semibold text-zinc-400">
-                  Android (Adaptativo · Compose + Media3)
-                </div>
-                {androidNode}
-              </div>
-            );
-          }
-
-          if (isFluidAuto) {
-            return (
-              <div className="w-full h-full flex flex-col min-w-0 min-h-0">
-                {androidNode}
-              </div>
-            );
-          }
-
-          return (
-            <div className="flex flex-col items-center gap-1.5 shrink-0">
-              <div
-                style={{
-                  width: Math.round(presetW * androidScale),
-                  height: Math.round(presetH * androidScale),
-                }}
-                className="relative shrink-0"
-              >
-                <div
-                  style={{
-                    width: presetW,
-                    height: presetH,
-                    transform: `scale(${androidScale})`,
-                    transformOrigin: 'top left',
-                  }}
-                >
-                  {androidNode}
-                </div>
-              </div>
-            </div>
-          );
-        })()}
       </div>
 
       {/* Optional Interactive R36S Handheld Control Deck */}
-      {showDeck && editionView !== 'android' && (
+      {showDeck && (
         <div className="px-3 pb-3 flex justify-center shrink-0">
           <R36SControls onPress={handleButton} />
         </div>
@@ -6123,106 +5878,6 @@ export default function App() {
               >
                 .sha256
               </a>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* KPlayer Android Edition Info & Build Modal */}
-      {showAndroidModal && (
-        <div
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => setShowAndroidModal(false)}
-        >
-          <div
-            className="w-full max-w-lg rounded-2xl bg-[#131720] border border-white/15 p-5 shadow-2xl text-zinc-100"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <div className="text-xs font-bold tracking-wide text-[#1db954]">
-                  Edição Android · Lado a Lado com R36S
-                </div>
-                <h2 className="text-xl font-extrabold mt-0.5">
-                  KPlayer v2.0.4 — Android Adaptativo
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowAndroidModal(false)}
-                className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs cursor-pointer"
-              >
-                Fechar
-              </button>
-            </div>
-
-            <div className="mt-4 flex gap-3.5 items-stretch">
-              <div className="w-[128px] shrink-0 rounded-xl overflow-hidden border border-white/15 bg-black shadow-lg">
-                <img
-                  src={scraperBoxartImg}
-                  alt="Capa KPlayer"
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <div className="flex-1 rounded-xl bg-[#0c0f15] border border-white/10 p-3 text-xs space-y-1.5 min-w-0">
-                <div className="flex justify-between gap-2">
-                  <span className="text-zinc-400">Pacote</span>
-                  <span className="font-semibold text-zinc-100 truncate">io.kplayer.android</span>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <span className="text-zinc-400">Stack Nativa</span>
-                  <span className="font-medium text-zinc-200 truncate">Kotlin · Compose · Media3</span>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <span className="text-zinc-400">Layout</span>
-                  <span className="font-medium text-zinc-200">Retrato, Paisagem, Dobrável & Tablet</span>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <span className="text-zinc-400">Android mínimo</span>
-                  <span className="font-medium text-zinc-200">Android 8.0+ (API 26–35)</span>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <span className="text-zinc-400">Workflow CI</span>
-                  <span className="font-medium text-[#1db954]">auto-update.yml (Release + APK)</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-4 text-xs text-zinc-300 space-y-2">
-              <div className="font-bold text-zinc-100">Mesmo KPlayer, 100% adaptativo ao seu dispositivo:</div>
-              <ul className="list-disc list-inside space-y-1 text-zinc-300">
-                <li>Se adapta automaticamente a celulares (retrato e paisagem), dobráveis, tablets e telas grandes — alternando entre Barra Inferior, Trilho Lateral, grades multi-coluna e Now Playing em 2 painéis.</li>
-                <li>Player de música com disco/capa grande, letras sincronizadas (.LRC) com toque para avançar, fila, equalizador de hardware e timer de sono.</li>
-                <li>Vídeos locais e streams HLS via Media3 ExoPlayer, IPTV com seus próprios links (.m3u / .m3u8 / URLs diretas), Rádio Online, Placar da Bola e os mesmos temas + Aviso de Transparência.</li>
-              </ul>
-              <p className="text-[11px] text-zinc-400 pt-1">
-                O projeto nativo está em <code className="text-zinc-200">android/</code> e é compilado automaticamente no GitHub Actions gerando <code className="text-zinc-200">KPlayer-v2.0.4-Android.apk</code> e publicando a Release lado a lado com o pacote principal do R36S.
-              </p>
-            </div>
-
-            <div className="mt-5 flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowAndroidModal(false);
-                  setEditionView('android');
-                }}
-                style={{ backgroundColor: theme.accent, color: theme.accentFg ?? theme.bg }}
-                className="flex-1 py-2.5 px-4 rounded-xl text-center text-sm font-extrabold hover:brightness-110 transition-all cursor-pointer"
-              >
-                Abrir Preview Android Adaptativo
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowAndroidModal(false);
-                  setEditionView('split');
-                }}
-                className="py-2.5 px-3.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-zinc-200 transition-colors cursor-pointer"
-              >
-                Ver Lado a Lado
-              </button>
             </div>
           </div>
         </div>

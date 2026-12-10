@@ -402,7 +402,7 @@ static void draw_news_detail(NewsArticle *a, int cur_idx, int total_n) {
   if (has_video) {
     int vw = 122;
     rounded_gradient(meta_x, 52, vw, 22, 10, accent, mix(accent, bg, 0.25));
-    centered("▶ X: Assistir vídeo", meta_x, 56, vw, 10, bg);
+    centered(tr("▶ X: Assistir vídeo")), meta_x, 56, vw, 10, bg);
     meta_x += vw + 8;
   }
 
@@ -528,7 +528,7 @@ static void draw_news(void) {
       int sx = tx + cw + 8;
       if (has_video && !thumb) {
         rounded(sx, y + 6, 56, 18, 8, alpha(accent, 52));
-        centered("▶ VÍDEO", sx, y + 9, 56, 9, accent);
+        centered(tr("▶ VÍDEO")), sx, y + 9, 56, 9, accent);
         sx += 62;
       }
 
@@ -544,7 +544,7 @@ static void draw_news(void) {
   }
 
   if (busy)
-    label("Atualizando notícias e fotos...", 18, 463, 11, accent, 380);
+    label(tr("Atualizando notícias e fotos...")), 18, 463, 11, accent, 380);
   else if (news_stale && n)
     label("Notícias em cache • Y atualizar • L1/R1: Placar da Bola", 18, 463, 11, accent, 580);
   else

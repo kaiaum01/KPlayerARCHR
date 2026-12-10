@@ -497,7 +497,7 @@ static void draw_home_weather_large(void) {
 
 static void draw_weather(void) {
   backdrop();
-  draw_header("CLIMA");
+  draw_header(tr("CLIMA"));
 
   pthread_mutex_lock(&weather_mutex);
   WeatherState snap = weather_data;

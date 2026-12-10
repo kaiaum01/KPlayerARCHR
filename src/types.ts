@@ -202,7 +202,6 @@ export interface AppUpdateStatus {
   lastError?: string;
   checkedAt: number;
   r36s?: AppUpdateArtifact;
-  android?: AppUpdateArtifact;
 }
 
 export interface PlaybackHistoryEntry {

@@ -898,7 +898,7 @@ static void fm_cancel_job(void) {
   pthread_mutex_unlock(&fm_job_mutex);
   if (pid > 0) {
     kill(pid, SIGTERM);
-    notify("Cancelando operação...");
+    notify(tr("Cancelando operação..."));
   }
 }
 
@@ -963,7 +963,7 @@ static void fm_poll_main_thread(void) {
     }
     notify(msg[0] ? msg : "Operação concluída!");
   } else if (rc == 2 || strcmp(st, "cancelled") == 0) {
-    notify("Operação cancelada");
+    notify(tr("Operação cancelada"));
   } else {
     notify(msg[0] ? msg : "Erro ao executar operação");
   }
@@ -998,7 +998,7 @@ static void fm_stage_clipboard(bool move) {
   const char *targets[FM_MAX_CLIP];
   int n = fm_gather_targets(targets, FM_MAX_CLIP);
   if (n <= 0) {
-    notify("Selecione um arquivo ou pasta primeiro");
+    notify(tr("Selecione um arquivo ou pasta primeiro"));
     return;
   }
   fm_clip_count = 0;
@@ -1015,7 +1015,7 @@ static void fm_stage_clipboard(bool move) {
 
 static void fm_paste_here(void) {
   if (fm_clip_count <= 0) {
-    notify("Área de transferência vazia");
+    notify(tr("Área de transferência vazia"));
     return;
   }
   const char *ptrs[FM_MAX_CLIP];
@@ -1102,21 +1102,21 @@ static bool fm_ed_open(const char *path, const char *name) {
   if (!path || !path[0]) return false;
   struct stat st;
   if (stat(path, &st) != 0 || !S_ISREG(st.st_mode)) {
-    notify("Não foi possível abrir este arquivo");
+    notify(tr("Não foi possível abrir este arquivo"));
     return false;
   }
   if (st.st_size > FM_ED_MAX_BYTES) {
-    notify("Arquivo muito grande para o editor (máx. 512 KB)");
+    notify(tr("Arquivo muito grande para o editor (máx. 512 KB)"));
     return false;
   }
   FILE *f = fopen(path, "rb");
   if (!f) {
-    notify("Sem permissão para ler este arquivo");
+    notify(tr("Sem permissão para ler este arquivo"));
     return false;
   }
   size_t sz = (size_t)st.st_size;
   char *buf = (char *)malloc(sz + 1);
-  if (!buf) { fclose(f); notify("Memória insuficiente"); return false; }
+  if (!buf) { fclose(f); notify(tr("Memória insuficiente")); return false; }
   size_t rd = sz > 0 ? fread(buf, 1, sz, f) : 0;
   fclose(f);
   buf[rd] = 0;
@@ -1125,7 +1125,7 @@ static bool fm_ed_open(const char *path, const char *name) {
   for (size_t i = 0; i < rd; i++) {
     if (buf[i] == '\0') {
       free(buf);
-      notify("Arquivo binário não suportado no editor de texto");
+      notify(tr("Arquivo binário não suportado no editor de texto"));
       return false;
     }
   }
@@ -1172,7 +1172,7 @@ static bool fm_ed_replace_line(int idx, const char *text) {
 
 static bool fm_ed_insert_line(int after_idx, const char *text) {
   if (fm_ed_count >= FM_ED_MAX_LINES) {
-    notify("Limite de linhas do editor atingido");
+    notify(tr("Limite de linhas do editor atingido"));
     return false;
   }
   if (!fm_ed_ensure_cap(fm_ed_count + 1)) return false;
@@ -1214,12 +1214,12 @@ static bool fm_ed_save(void) {
   char tmp[PATH_MAX];
   int tn = snprintf(tmp, sizeof(tmp), "%.4000s.kp_tmp", fm_ed_path);
   if (tn < 0 || tn >= (int)sizeof(tmp)) {
-    notify("Caminho muito longo para salvar");
+    notify(tr("Caminho muito longo para salvar"));
     return false;
   }
   FILE *f = fopen(tmp, "wb");
   if (!f) {
-    notify("Sem permissão de escrita neste arquivo");
+    notify(tr("Sem permissão de escrita neste arquivo"));
     return false;
   }
   bool ok = true;
@@ -1232,17 +1232,17 @@ static bool fm_ed_save(void) {
   if (fclose(f) != 0) ok = false;
   if (!ok) {
     unlink(tmp);
-    notify("Falha ao gravar arquivo");
+    notify(tr("Falha ao gravar arquivo"));
     return false;
   }
   if (had_stat) chmod(tmp, st.st_mode & 07777);
   if (rename(tmp, fm_ed_path) != 0) {
     unlink(tmp);
-    notify("Não foi possível substituir arquivo (permissão)");
+    notify(tr("Não foi possível substituir arquivo (permissão)"));
     return false;
   }
   fm_ed_dirty = false;
-  notify("Arquivo salvo com sucesso");
+  notify(tr("Arquivo salvo com sucesso"));
   return true;
 }
 
@@ -1264,7 +1264,7 @@ static bool fm_parse_media_list(const char *path, const char *name, bool is_radi
   if (!fm_ml_items || !path || !path[0]) return false;
   FILE *f = fopen(path, "r");
   if (!f) {
-    notify("Não foi possível ler o arquivo de mídia/lista");
+    notify(tr("Não foi possível ler o arquivo de mídia/lista"));
     return false;
   }
   fm_ml_count = 0;
@@ -1428,7 +1428,7 @@ static bool fm_parse_media_list(const char *path, const char *name, bool is_radi
   fclose(f);
 
   if (fm_ml_count == 0) {
-    notify("Lista vazia — abrindo no Editor de Texto");
+    notify(tr("Lista vazia — abrindo no Editor de Texto"));
     return fm_ed_open(path, name);
   }
   fm_ml_cursor = 0;
@@ -1446,7 +1446,7 @@ static void fm_play_media_item(const FmMediaItem *it) {
     return;
   }
   if (!fm_is_http_url(it->url)) {
-    notify("Endereço de mídia não suportado");
+    notify(tr("Endereço de mídia não suportado"));
     return;
   }
   RadioStation st;
@@ -1741,7 +1741,7 @@ static bool fm_pdf_open(const char *path, const char *name, const char *password
   char *nl = strchr(out, '\n');
   if (nl) *nl = 0;
   if (strncmp(out, "PDFMETA\t", 8) != 0) {
-    notify("Não foi possível inspecionar este PDF");
+    notify(tr("Não foi possível inspecionar este PDF"));
     return false;
   }
 
@@ -1797,7 +1797,7 @@ static bool fm_pdf_open(const char *path, const char *name, const char *password
 
 static void fm_launch_pdfcraft_external(void) {
   if (!fm_pdf_pdfcraft_sh[0]) {
-    notify("PdfCraft.sh (PdfReader-R36s) não encontrado em /roms/ports");
+    notify(tr("PdfCraft.sh (PdfReader-R36s) não encontrado em /roms/ports"));
     return;
   }
   snprintf(fm_exec_target_path, sizeof(fm_exec_target_path), "%s", fm_pdf_pdfcraft_sh);
@@ -1916,7 +1916,7 @@ static void fm_exec_action(int id) {
         fm_view = FM_VIEW_BROWSE;
         fm_launch_pdfcraft_external();
       } else {
-        notify("PdfCraft.sh não encontrado — aberto no leitor integrado");
+        notify(tr("PdfCraft.sh não encontrado — aberto no leitor integrado"));
       }
     }
   } else if (id == FM_ACT_EXEC_RUN && cur && !cur->is_dir) {
@@ -1945,7 +1945,7 @@ static void fm_exec_action(int id) {
   } else if (id == FM_ACT_COMPRESS) {
     const char *targets[FM_MAX_CLIP];
     int n = fm_gather_targets(targets, FM_MAX_CLIP);
-    if (n <= 0) { notify("Selecione ao menos um item"); return; }
+    if (n <= 0) { notify(tr("Selecione ao menos um item")); return; }
     char zip_out[PATH_MAX];
     const char *base_nm = (n == 1 && cur) ? cur->name : "arquivo_kplayer";
     if (strcmp(fm_cwd, "/") == 0)
@@ -1957,7 +1957,7 @@ static void fm_exec_action(int id) {
     fm_open_keyboard(FM_KB_MKDIR, "Nova pasta", "Digite o nome da nova pasta", "", false);
   } else if (id == FM_ACT_RENAME && cur && strcmp(cur->name, "..") != 0) {
     if (fm_is_protected_path(cur->path)) {
-      notify("Pasta protegida do sistema não pode ser renomeada");
+      notify(tr("Pasta protegida do sistema não pode ser renomeada"));
       return;
     }
     snprintf(fm_rename_target, sizeof(fm_rename_target), "%s", cur->path);
@@ -1965,10 +1965,10 @@ static void fm_exec_action(int id) {
   } else if (id == FM_ACT_DELETE) {
     const char *targets[FM_MAX_CLIP];
     int n = fm_gather_targets(targets, FM_MAX_CLIP);
-    if (n <= 0) { notify("Nada selecionado para apagar"); return; }
+    if (n <= 0) { notify(tr("Nada selecionado para apagar")); return; }
     for (int i = 0; i < n; i++) {
       if (fm_is_protected_path(targets[i])) {
-        notify("Bloqueado: pasta crítica do sistema não pode ser apagada");
+        notify(tr("Bloqueado: pasta crítica do sistema não pode ser apagada"));
         return;
       }
     }
@@ -1987,38 +1987,38 @@ static void fm_kb_submit(void) {
   if (fm_kb_purpose == FM_KB_MKDIR) {
     if (!fm_kb_buf[0] || strchr(fm_kb_buf, '/') || strcmp(fm_kb_buf, ".") == 0 ||
         strcmp(fm_kb_buf, "..") == 0) {
-      notify("Nome de pasta inválido");
+      notify(tr("Nome de pasta inválido"));
       return;
     }
     char full[PATH_MAX];
     int n = strcmp(fm_cwd, "/") == 0
                 ? snprintf(full, sizeof(full), "/%s", fm_kb_buf)
                 : snprintf(full, sizeof(full), "%s/%s", fm_cwd, fm_kb_buf);
-    if (n < 0 || n >= (int)sizeof(full)) { notify("Caminho muito longo"); return; }
+    if (n < 0 || n >= (int)sizeof(full)) { notify(tr("Caminho muito longo")); return; }
     if (mkdir(full, 0755) == 0) {
       fm_modal = FM_MODAL_NONE;
       fm_scan_dir(fm_cwd);
-      notify("Pasta criada com sucesso");
+      notify(tr("Pasta criada com sucesso"));
     } else {
       notify(errno == EEXIST ? "Já existe uma pasta com este nome" : "Falha ao criar pasta");
     }
   } else if (fm_kb_purpose == FM_KB_RENAME) {
     if (!fm_kb_buf[0] || strchr(fm_kb_buf, '/') || strcmp(fm_kb_buf, ".") == 0 ||
         strcmp(fm_kb_buf, "..") == 0) {
-      notify("Novo nome inválido");
+      notify(tr("Novo nome inválido"));
       return;
     }
     char full[PATH_MAX];
     int n = strcmp(fm_cwd, "/") == 0
                 ? snprintf(full, sizeof(full), "/%s", fm_kb_buf)
                 : snprintf(full, sizeof(full), "%s/%s", fm_cwd, fm_kb_buf);
-    if (n < 0 || n >= (int)sizeof(full)) { notify("Caminho muito longo"); return; }
+    if (n < 0 || n >= (int)sizeof(full)) { notify(tr("Caminho muito longo")); return; }
     if (rename(fm_rename_target, full) == 0) {
       fm_modal = FM_MODAL_NONE;
       fm_scan_dir(fm_cwd);
-      notify("Renomeado com sucesso");
+      notify(tr("Renomeado com sucesso"));
     } else {
-      notify("Não foi possível renomear (verifique permissões)");
+      notify(tr("Não foi possível renomear (verifique permissões)"));
     }
   } else if (fm_kb_purpose == FM_KB_PASSWORD_OPEN) {
     char pwd[128];
@@ -2172,7 +2172,7 @@ static void fm_key(SDL_Keycode k, bool repeat) {
         fm_open_keyboard(FM_KB_NEW_LINE, "Nova linha abaixo", fm_ed_name, "", false);
       } else if (pick == 2) {
         fm_ed_delete_line(fm_ed_cursor);
-        notify("Linha removida");
+        notify(tr("Linha removida"));
       } else if (pick == 3) {
         fm_ed_save();
       } else if (pick == 4) {
@@ -2236,7 +2236,7 @@ static void fm_key(SDL_Keycode k, bool repeat) {
       fm_modal = FM_MODAL_NONE;
       fm_view = FM_VIEW_BROWSE;
       fm_cursor = 0;
-      if (!fm_scan_dir(target)) notify("Pasta não encontrada neste console");
+      if (!fm_scan_dir(target)) notify(tr("Pasta não encontrada neste console"));
     }
     return;
   }
@@ -2449,13 +2449,13 @@ static void fm_key(SDL_Keycode k, bool repeat) {
   } else if (k == SDLK_e && !repeat) {
     if (fm_clip_count > 0) fm_paste_here();
     else if (active) mode = playing_audio ? 4 : 1;
-    else notify("Use X para copiar/mover e R1 para colar");
+    else notify(tr("Use X para copiar/mover e R1 para colar"));
   }
 }
 
 static void draw_file_manager_keyboard(void) {
   backdrop();
-  draw_header("ARQUIVOS • TECLADO");
+  draw_header(tr("ARQUIVOS • TECLADO"));
   label(fm_kb_title, 24, 42, 21, textc, 592);
   label(fm_kb_sub, 24, 68, 12, muted, 592);
 
@@ -2636,7 +2636,7 @@ static void draw_file_manager(void) {
     if (fm_arc_cursor < fm_arc_scroll) fm_arc_scroll = fm_arc_cursor;
     if (fm_arc_cursor >= fm_arc_scroll + visible) fm_arc_scroll = fm_arc_cursor - visible + 1;
     if (fm_arc_count == 0) {
-      centered("Nenhum item encontrado neste arquivo.", 40, 232, 560, 14, muted);
+      centered(tr("Nenhum item encontrado neste arquivo.")), 40, 232, 560, 14, muted);
     } else {
       for (int i = 0; i < visible && fm_arc_scroll + i < fm_arc_count; i++) {
         int idx = fm_arc_scroll + i;
@@ -2685,7 +2685,7 @@ static void draw_file_manager(void) {
     if (fm_error[0]) {
       centered(fm_error, 40, 236, 560, 14, muted);
     } else if (fm_count == 0) {
-      centered("Pasta vazia — pressione X para criar pasta ou colar", 40, 236, 560, 14, muted);
+      centered(tr("Pasta vazia — pressione X para criar pasta ou colar")), 40, 236, 560, 14, muted);
     } else {
       for (int i = 0; i < visible && fm_scroll + i < fm_count; i++) {
         int idx = fm_scroll + i;
@@ -2737,7 +2737,7 @@ static void draw_file_manager(void) {
     int my = (H - mh) / 2;
     rounded_gradient(110, my, 420, mh, 14, elevated, panel);
     rounded_outline(110, my, 420, mh, 14, accent);
-    label("Ações do Gerenciador de Arquivos", 128, my + 14, 15, textc, 384);
+    label(tr("Ações do Gerenciador de Arquivos")), 128, my + 14, 15, textc, 384);
     int max_vis = (mh - 56) / 32;
     int a_off = 0;
     if (fm_action_cursor >= max_vis) a_off = fm_action_cursor - max_vis + 1;
@@ -2760,7 +2760,7 @@ static void draw_file_manager(void) {
     int my = (H - mh) / 2;
     rounded_gradient(86, my, 468, mh, 14, elevated, panel);
     rounded_outline(86, my, 468, mh, 14, accent);
-    label("Abrir documento PDF", 106, my + 16, 16, accent, 428);
+    label(tr("Abrir documento PDF")), 106, my + 16, 16, accent, 428);
     label(fm_pdf_name, 106, my + 42, 13, textc, 428);
     label("PdfCraft R36S (PdfReader-R36s) detectado neste console.", 106, my + 64, 11, muted, 428);
     const char *plabels[3] = {
@@ -2839,7 +2839,7 @@ static void draw_file_manager(void) {
     int my = (H - mh) / 2;
     rounded_gradient(110, my, 420, mh, 14, elevated, panel);
     rounded_outline(110, my, 420, mh, 14, accent);
-    label("Menu do Editor de Texto", 128, my + 14, 15, textc, 384);
+    label(tr("Menu do Editor de Texto")), 128, my + 14, 15, textc, 384);
     for (int i = 0; i < opts; i++) {
       bool foc = (i == fm_ed_menu_cursor);
       int iy = my + 44 + i * 32;
@@ -2856,8 +2856,8 @@ static void draw_file_manager(void) {
     int my = (H - mh) / 2;
     rounded_gradient(104, my, 432, mh, 14, elevated, panel);
     rounded_outline(104, my, 432, mh, 14, accent);
-    label("Alterações não salvas", 124, my + 18, 16, textc, 392);
-    label("Deseja salvar antes de fechar o editor?", 124, my + 44, 12, muted, 392);
+    label(tr("Alterações não salvas")), 124, my + 18, 16, textc, 392);
+    label(tr("Deseja salvar antes de fechar o editor?")), 124, my + 44, 12, muted, 392);
     const char *elabels[3] = {"Salvar e sair", "Sair sem salvar", "Continuar editando"};
     for (int i = 0; i < 3; i++) {
       bool foc = (i == fm_ed_exit_cursor);
@@ -2875,7 +2875,7 @@ static void draw_file_manager(void) {
     int my = (H - mh) / 2;
     rounded_gradient(110, my, 420, mh, 14, elevated, panel);
     rounded_outline(110, my, 420, mh, 14, accent);
-    label("Ir para pasta do console", 128, my + 14, 15, textc, 384);
+    label(tr("Ir para pasta do console")), 128, my + 14, 15, textc, 384);
     for (int i = 0; i < FM_QUICK_ROOT_COUNT; i++) {
       bool foc = (i == fm_root_cursor);
       int iy = my + 46 + i * 34;
@@ -2890,7 +2890,7 @@ static void draw_file_manager(void) {
     rect(0, 0, W, H, scrim);
     rounded_gradient(96, 140, 448, 196, 14, elevated, panel);
     rounded_outline(96, 140, 448, 196, 14, (SDL_Color){248, 113, 113, 255});
-    label("Confirmar exclusão permanente", 118, 160, 17, (SDL_Color){252, 165, 165, 255}, 404);
+    label(tr("Confirmar exclusão permanente")), 118, 160, 17, (SDL_Color){252, 165, 165, 255}, 404);
     int sel_n = fm_selected_count();
     char desc[160];
     if (sel_n > 0)
@@ -2900,7 +2900,7 @@ static void draw_file_manager(void) {
     else
       snprintf(desc, sizeof(desc), "Apagar item selecionado?");
     label(desc, 118, 198, 13, textc, 404);
-    centered("B Confirmar exclusão   •   A Cancelar", 118, 286, 404, 14, accent);
+    centered(tr("B Confirmar exclusão   •   A Cancelar")), 118, 286, 404, 14, accent);
   } else if (fm_modal == FM_MODAL_PROGRESS) {
     pthread_mutex_lock(&fm_job_mutex);
     float pct = fm_job_pct;
@@ -2946,6 +2946,6 @@ static void draw_file_manager(void) {
     label(metrics1, 88, 236, 13, textc, 464);
     label(metrics2, 88, 262, 12, muted, 464);
 
-    centered("Pressione A para cancelar", 88, 316, 464, 13, (SDL_Color){251, 191, 36, 255});
+    centered(tr("Pressione A para cancelar")), 88, 316, 464, 13, (SDL_Color){251, 191, 36, 255});
   }
 }
