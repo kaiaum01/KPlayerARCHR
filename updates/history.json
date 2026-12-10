@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 2,
+  "latest": "2.2.1",
+  "releases": [
+    {
+      "version": "2.2.1",
+      "releaseTag": "v2.2.1",
+      "releasedAt": "2026-12-05T03:00:04Z",
+      "r36s": "updates/v2.2.1/KPlayer-v2.2.1-R36S.zip",
+      "sha256": "9c09e28c85f7a7075bed6acf9097db5ddbfbb247bb3e7372204f37d773e53333",
+      "notes": [
+        "Casa Smart — Login Exclusivo por QR Code Smart Life (Região US):",
+        "Limpeza completa de credenciais antigas de API Tuya Cloud, tuya.cfg e cadastros manuais/LAN.",
+        "Digite seu Código do Usuário (Smart Life → Eu → Configurações → Conta e Segurança → Código do Usuário) diretamente dentro do próprio app (teclado virtual no R36S ou campo na Previe",
+        "Corrigida a criptografia da sessão e a busca de casas/dispositivos para exibir seus aparelhos imediatamente após o login, com renovação automática de token.",
+        "Mini-Player Nativo (L3 + R3) — Áudio Restaurado (Base v2.1.7), Aviso Experimental & Reinicialização Automática:",
+        "Restaurado o motor de áudio estável da v2.1.7 (--aout=pulse / --aout=alsa direto sem fallback mudo para adummy), ipc_key_add_uid false no dmix para compartilhar áudio entre root e "
+      ]
+    },
+    {
+      "version": "2.2.0",
+      "releaseTag": "v2.2.0",
+      "releasedAt": "2026-12-04T16:24:13Z",
+      "r36s": "updates/v2.2.0/KPlayer-v2.2.0-R36S.zip",
+      "sha256": "7cf9284b56c6c1f406575c9d9026ff70d166e581dd79b055f1fc44033962eaee",
+      "notes": [
+        "Casa Smart — Login Exclusivo por QR Code Smart Life (Região US):",
+        "Limpeza completa de credenciais antigas de API Tuya Cloud, tuya.cfg e cadastros manuais/LAN.",
+        "Digite seu Código do Usuário (Smart Life → Eu → Configurações → Conta e Segurança → Código do Usuário) diretamente dentro do próprio app (teclado virtual no R36S ou campo na Previe",
+        "Corrigida a criptografia da sessão e a busca de casas/dispositivos para exibir seus aparelhos imediatamente após o login, com renovação automática de token.",
+        "Mini-Player Nativo (L3 + R3) — Áudio Restaurado (Base v2.1.7), Aviso Experimental & Reinicialização Automática:",
+        "Restaurado o motor de áudio estável da v2.1.7 (--aout=pulse / --aout=alsa direto sem fallback mudo para adummy), ipc_key_add_uid false no dmix para compartilhar áudio entre root e "
+      ]
+    },
+    {
+      "version": "2.1.9",
+      "releaseTag": "v2.1.9",
+      "releasedAt": "2026-12-03T15:31:12Z",
+      "r36s": "updates/v2.1.9/KPlayer-v2.1.9-R36S.zip",
+      "sha256": "b55072f4a4466eb4a99b56251aaeec0c484bca1342b5f7c9d232947b558b6ef5",
+      "notes": [
+        "Casa Smart — Login Exclusivo por QR Code Smart Life (Região US):",
+        "Limpeza completa de credenciais antigas de API Tuya Cloud, tuya.cfg e cadastros manuais/LAN.",
+        "Digite seu Código do Usuário (Smart Life → Eu → Configurações → Conta e Segurança → Código do Usuário) diretamente dentro do próprio app (teclado virtual no R36S ou campo na Previe",
+        "Corrigida a criptografia da sessão e a busca de casas/dispositivos para exibir seus aparelhos imediatamente após o login, com renovação automática de token.",
+        "Mini-Player Nativo (L3 + R3) — Áudio Restaurado (Base v2.1.7), Aviso Experimental & Reinicialização Automática:",
+        "Restaurado o motor de áudio estável da v2.1.7 (--aout=pulse / --aout=alsa direto sem fallback mudo para adummy), ipc_key_add_uid false no dmix para compartilhar áudio entre root e "
+      ]
+    },
+    {
+      "version": "2.1.8",
+      "releaseTag": "v2.1.8",
+      "releasedAt": "2026-11-30T12:25:37Z",
+      "r36s": "updates/v2.1.8/KPlayer-v2.1.8-R36S.zip",
+      "sha256": "ec313d74a935707cda72f6bdcb095a589f89a6701be1844dcf85a0fe1482d1dd",
+      "notes": [
+        "Casa Smart (Tuya Smart / Smart Life) com Login por QR Code:",
+        "Conecte sua conta Smart Life / Tuya Smart usando seu Código do Usuário (Conta e Segurança → Código do Usuário) e escaneando o QR Code oficial diretamente na tela do KPlayer.",
+        "Identifica automaticamente lâmpadas, tomadas, réguas, ar-condicionado e sensores (via conta Smart Life, Tuya Cloud ou rede Wi-Fi local UDP 6666/6667) permitindo ligar/desligar e aj",
+        "Notícias & Placar da Bola Unificados (L1 / R1):",
+        "Manchetes e jogos ao vivo reunidos em um único atalho no menu principal, alternando rapidamente entre as abas com L1/R1.",
+        "IPTV +18 Opcional com PornHub e XVideos:"
+      ]
+    },
+    {
+      "version": "2.1.7",
+      "releaseTag": "v2.1.7",
+      "releasedAt": "2026-11-30T00:57:57Z",
+      "r36s": "updates/v2.1.7/KPlayer-v2.1.7-R36S.zip",
+      "sha256": "572c27d9881dcea705dddd88234746d4b8d5614d20ca102cd4013df600e4a496",
+      "notes": [
+        "Mini-Player KPlayer (L3 + R3) Nativo Sempre Disponível nos Ports:",
+        "Ao abrir qualquer jogo .sh ou executável pelo Gerenciador de Arquivos (Arquivos), você escolhe direto na hora:",
+        "Executar com Mini-Player KPlayer (L3 + R3) *(padrão)* — inicia o port com sua música ou rádio em segundo plano e o Mini-Player pronto ao apertar L3 + R3.",
+        "Executar sem Mini-Player (padrão) — inicia o jogo de forma convencional, desativando o overlay (KPLAYER_DISABLE_OVERLAY=1).",
+        "Abrir no Editor de Texto *(para arquivos .sh)*.",
+        "Mini-Player no Sistema Inteiro (Injeção Persistente no Console):"
+      ]
+    },
+    {
+      "version": "2.1.6",
+      "releaseTag": "v2.1.6",
+      "releasedAt": "2026-11-26T20:10:01Z",
+      "r36s": "updates/v2.1.6/KPlayer-v2.1.6-R36S.zip",
+      "sha256": "f7ff7341727299bf6c6fedae433432e8c885094022558eee529911b9b5716d41",
+      "notes": [
+        "Mini-Player no Jogo (L3 + R3) com o Design do KPlayer:",
+        "Painel arredondado no canto superior esquerdo (libkp_overlay.so + fallback /dev/fb0) com gradiente do tema ativo, emblema de disco de vinil K (K PLAYER · MINI-PLAYER), card TOCANDO",
+        "Controles: L3 + R3 abre/oculta; ↑/↓ navega; ←/→ ajusta volume (10%–100%) ou troca faixa; B/START confirma; R2/L2 avança/volta faixa direto; A oculta.",
+        "Demonstração na Preview Web: Botão Demo Mini-Player (L3+R3) exibindo o novo Mini-Player KPlayer diretamente sobre um jogo em execução.",
+        "Fluxo Estável de Áudio em Jogos Restaurado:",
+        "Ative em SELECT → Opções → Áudio em jogos (Teste prévio) e abra seus jogos ou scripts .sh pelo Gerenciador de Arquivos (Arquivos) com música ou rádio tocando em segundo plano (./kp"
+      ]
+    },
+    {
+      "version": "2.1.5",
+      "releaseTag": "v2.1.5",
+      "releasedAt": "2026-11-26T19:00:00Z",
+      "r36s": "updates/v2.1.5/KPlayer-v2.1.5-R36S.zip",
+      "sha256": "",
+      "notes": [
+        "Mini-Player flutuante acionado por L3 + R3 (clique nos dois analógicos) no canto superior esquerdo.",
+        "Combo L3 + R3 imune ao gptokeyb via EVIOCGKEY e SDL_GAMECONTROLLERCONFIG.",
+        "Menu navegável em 5 linhas (Tocar/Pausar, Próxima, Anterior, Volume 10%–100% e Ocultar Menu) e atalhos diretos R2/L2.",
+        "Demonstração interativa na Preview Web com botões virtuais L3/R3."
+      ]
+    },
+    {
+      "version": "2.1.4",
+      "releaseTag": "v2.1.4",
+      "releasedAt": "2026-11-26T17:39:58Z",
+      "r36s": "updates/v2.1.4/KPlayer-v2.1.4-R36S.zip",
+      "sha256": "d0b85f9bf4a2ce4c36afe6f9d199bd6d26af6a2e4bca2facfe7c17821734a7aa",
+      "notes": [
+        "Música e Rádio em Segundo Plano + Mini-Player no Jogo (SELECT + R2) (Teste prévio):",
+        "Nova opção Áudio em jogos (Teste prévio) em SELECT → Opções, permitindo ativar ou desativar a qualquer momento (salva em settings.cfg, desativada por padrão).",
+        "Roda diretamente pelo próprio ./kplayer --bg-audio usando a libvlc.so.5 embarcada (sem depender de cvlc/mpv/ffplay), com mixagem compartilhada automática via PulseAudio/PipeWire ou ALSA dmix.",
+        "Mini-Player no Jogo sob demanda (SELECT + R2) com overlay GLES2/SDL2 nativo (libkp_overlay.so) + leitura de controle imune ao gptokeyb (EVIOCGKEY/SDL_GAMECONTROLLERCONFIG) e fila completa da pasta.",
+        "Leitor de PDF Integrado Compatível com PdfCraft R36S (github.com/kaiaum01/PdfReader-R36s):",
+        "Abra arquivos .pdf diretamente no Gerenciador de Arquivos (Arquivos)."
+      ]
+    }
+  ]
+}

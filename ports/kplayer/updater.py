@@ -1,0 +1,746 @@
+#!/usr/bin/env python3
+"""Safe atomic auto-updater for KPlayer R36S (v2.1.0).
+
+Checks the GitHub updates/latest.json channel (with GitHub Releases fallback)
+for any version newer than the installed one (e.g. 2.0.9 -> 2.1.0 -> 2.1.1),
+downloads and SHA-256 verifies the R36S ZIP package, applies updated binaries
+and assets atomically while strictly preserving all user data, gamelist.xml,
+and history, keeps `KPlayer.sh` stable (updating the version inside it and
+cleaning broken `KPlayer v*.sh` leftovers) without modifying any XML files,
+and signals exit code 42 to restart immediately.
+"""
+from pathlib import Path
+import hashlib
+import json
+import os
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import zipfile
+
+CURRENT_FALLBACK = "2.2.1"
+UA = f"KPlayer-Updater/{CURRENT_FALLBACK}"
+ALLOWED_HOSTS = {
+    "raw.githubusercontent.com",
+    "api.github.com",
+    "github.com",
+    "objects.githubusercontent.com",
+    "release-assets.githubusercontent.com",
+}
+MAX_MANIFEST_BYTES = 256 * 1024
+MAX_PACKAGE_BYTES = 80 * 1024 * 1024
+MAX_EXTRACT_BYTES = 160 * 1024 * 1024
+SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+REPO_SLUG_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+BRANCH_RE = re.compile(r"^[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*$")
+
+PRESERVE_PREFIXES = (
+    "gamelist.xml",
+    "kplayer/iptv_usuario/",
+    "kplayer/radios_usuario/",
+    "kplayer/midias/",
+    "kplayer/settings.cfg",
+    "kplayer/preferences.cfg",
+    "kplayer/weather.cfg",
+    "kplayer/news.cfg",
+    "kplayer/history.txt",
+    "kplayer/favorites.txt",
+    "kplayer/radio-favorites.tsv",
+    "kplayer/radio-cache.tsv",
+    "kplayer/resume.cfg",
+    "kplayer/log.txt",
+    "kplayer/.system-inject-state.json",
+    "kplayer/system-audio.json",
+    "kplayer/tuya_user.txt",
+    "kplayer/tuya_session.json",
+    "kplayer/tuya_cache.tsv",
+    "kplayer/tuya_status.txt",
+    "kplayer/tuya_miniplayer.cfg",
+    "kplayer/miniplayer_tuya_panel.cfg",
+)
+
+EXECUTABLE_NAMES = {
+    "KPlayer.sh",
+    "kplayer",
+    "golazo",
+    "iptv_fetch.py",
+    "football_fetch.py",
+    "weather_fetch.py",
+    "news_fetch.py",
+    "file_ops.py",
+    "bg_audio.py",
+    "system_inject.py",
+    "system_tools.py",
+    "wifi_transfer.py",
+    "tuya_ctl.py",
+    "pdf_ops.py",
+    "7zzs",
+    "updater.py",
+}
+
+KPLAYER_SH_RE = re.compile(r"^KPlayer(?:\s+v?\d+\.\d+\.\d+)?\.sh$", re.IGNORECASE)
+
+
+def stamp_sh_content(content: str, version: str) -> str:
+    """Update the version header comment and KPLAYER_VERSION variable inside a KPlayer .sh script."""
+    if not content.strip():
+        return content
+    if re.search(r"^#\s*K\s*PLAYER(?:\s+v?\d+\.\d+\.\d+)?\b.*$", content, flags=re.MULTILINE | re.IGNORECASE):
+        out = re.sub(
+            r"^#\s*K\s*PLAYER(?:\s+v?\d+\.\d+\.\d+)?\b.*$",
+            f"# KPlayer v{version} - dArkOS / Debian 13 ARM64 / PortMaster",
+            content,
+            count=1,
+            flags=re.MULTILINE | re.IGNORECASE,
+        )
+    else:
+        lines = content.splitlines(keepends=True)
+        insert_at = 1 if lines and lines[0].startswith("#!") else 0
+        lines.insert(insert_at, f"# KPlayer v{version} - dArkOS / Debian 13 ARM64 / PortMaster\n")
+        out = "".join(lines)
+    if re.search(r'^KPLAYER_VERSION="[^"]*"', out, flags=re.MULTILINE):
+        out = re.sub(
+            r'^KPLAYER_VERSION="[^"]*"',
+            f'KPLAYER_VERSION="{version}"',
+            out,
+            count=1,
+            flags=re.MULTILINE,
+        )
+    else:
+        lines = out.splitlines(keepends=True)
+        insert_at = 2 if len(lines) >= 2 and lines[0].startswith("#!") else (1 if lines and lines[0].startswith("#!") else 0)
+        lines.insert(insert_at, f'KPLAYER_VERSION="{version}"\n')
+        out = "".join(lines)
+    return out
+
+
+def ensure_stable_launcher(ports_dir: Path, gamedir: Path, version: str) -> Path | None:
+    """Keep a single fixed `KPlayer.sh` launcher (no spaces in filename) with the updated version inside.
+
+    Also cleans up broken `KPlayer v*.sh` leftovers from v2.0.8 ONLY after `KPlayer.sh` is safely written.
+    Does NOT edit or create any gamelist.xml or XML metadata files.
+    """
+    if not ports_dir.is_dir() or not re.fullmatch(r"\d+\.\d+\.\d+", version or ""):
+        return None
+    target_name = "KPlayer.sh"
+    target_path = ports_dir / target_name
+
+    existing: list[Path] = []
+    try:
+        for entry in ports_dir.iterdir():
+            if entry.is_file() and KPLAYER_SH_RE.match(entry.name):
+                existing.append(entry)
+    except OSError:
+        return None
+
+    # Prefer fresh template bundled with the new version, then existing KPlayer.sh, then other KPlayer*.sh
+    src_path: Path | None = None
+    if (gamedir / "KPlayer.sh.tmpl").is_file():
+        src_path = gamedir / "KPlayer.sh.tmpl"
+    elif target_path.is_file():
+        src_path = target_path
+    elif existing:
+        existing.sort(key=lambda p: (parse_semver(p.name), p.stat().st_mtime), reverse=True)
+        src_path = existing[0]
+
+    if src_path is None:
+        return None
+
+    try:
+        raw = src_path.read_text(encoding="utf-8", errors="replace")
+        stamped = stamp_sh_content(raw, version)
+        if not stamped.strip():
+            return None
+        tmp = ports_dir / ".KPlayer.sh.tmp"
+        tmp.write_text(stamped, encoding="utf-8")
+        try:
+            os.chmod(tmp, 0o755)
+        except OSError:
+            pass
+        os.replace(tmp, target_path)
+    except OSError:
+        return None
+
+    if target_path.is_file() and target_path.stat().st_size > 0:
+        for old in existing:
+            if old.name != target_name:
+                try:
+                    old.unlink()
+                except OSError:
+                    pass
+    return target_path
+
+
+sync_versioned_launcher = ensure_stable_launcher
+
+
+def parse_semver(raw: str) -> tuple[int, int, int]:
+    m = re.search(r"(\d+)\.(\d+)\.(\d+)", raw or "")
+    if not m:
+        return (0, 0, 0)
+    return (int(m.group(1)), int(m.group(2)), int(m.group(3)))
+
+
+def next_patch(ver: str) -> str:
+    maj, min_, pat = parse_semver(ver)
+    return f"{maj}.{min_}.{pat + 1}"
+
+
+def is_allowed_update_url(url: str) -> bool:
+    try:
+        p = urllib.parse.urlparse(url.strip())
+    except Exception:
+        return False
+    return p.scheme == "https" and (p.hostname or "").lower() in ALLOWED_HOSTS
+
+
+def read_installed_version(gamedir: Path) -> str:
+    for name in ("installed-version.txt", "app-version.txt"):
+        p = gamedir / name
+        if p.is_file():
+            v = p.read_text(encoding="utf-8", errors="replace").strip()
+            if re.fullmatch(r"\d+\.\d+\.\d+", v):
+                return v
+    return CURRENT_FALLBACK
+
+
+def read_repo_slug(gamedir: Path) -> str:
+    env_repo = os.environ.get("KPLAYER_UPDATE_REPO", "").strip()
+    if REPO_SLUG_RE.fullmatch(env_repo):
+        return env_repo
+    cfg = gamedir / "update-repo.txt"
+    if cfg.is_file():
+        val = cfg.read_text(encoding="utf-8", errors="replace").strip()
+        val = re.sub(r"^https?://github\.com/", "", val, flags=re.I)
+        val = re.sub(r"\.git$", "", val, flags=re.I).strip("/")
+        if REPO_SLUG_RE.fullmatch(val):
+            return val
+    return ""
+
+
+def read_branch() -> str:
+    b = os.environ.get("KPLAYER_UPDATE_BRANCH", "main").strip() or "main"
+    if ".." in b or not BRANCH_RE.fullmatch(b):
+        return "main"
+    return b
+
+
+def is_updater_disabled(gamedir: Path) -> bool:
+    """Return True when updates are managed by the OS package manager (Arch R / packaged)."""
+    env_flag = os.environ.get("KPLAYER_DISABLE_UPDATER", "").strip().lower()
+    if env_flag in {"1", "true", "yes", "on"}:
+        return True
+    if (gamedir / "packaged").is_file():
+        return True
+    return False
+
+
+def urlopen_with_retry(url: str, timeout: int = 12, retries: int = 3, extra_headers: dict | None = None):
+    if not is_allowed_update_url(url):
+        raise ValueError("URL de atualizacao fora dos hosts permitidos")
+    headers = {
+        "User-Agent": UA,
+        "Cache-Control": "no-cache, no-store",
+        "Pragma": "no-cache",
+    }
+    if extra_headers:
+        headers.update(extra_headers)
+    last_exc: Exception | None = None
+    for attempt in range(retries):
+        try:
+            req = urllib.request.Request(url, headers=headers)
+            resp = urllib.request.urlopen(req, timeout=timeout)
+            final_url = resp.geturl()
+            if not is_allowed_update_url(final_url):
+                resp.close()
+                raise ValueError("Redirecionamento nao autorizado")
+            return resp
+        except urllib.error.HTTPError as exc:
+            last_exc = exc
+            if exc.code in (400, 401, 403, 404):
+                raise
+        except Exception as exc:
+            last_exc = exc
+        if attempt + 1 < retries:
+            time.sleep(0.8 * (attempt + 1))
+    assert last_exc is not None
+    raise last_exc
+
+
+def fetch_github_release_fallback(repo: str) -> dict[str, object] | None:
+    url = f"https://api.github.com/repos/{repo}/releases/latest"
+    try:
+        with urlopen_with_retry(url, timeout=10, retries=2, extra_headers={"Accept": "application/vnd.github+json"}) as resp:
+            data = json.loads(resp.read(MAX_MANIFEST_BYTES).decode("utf-8", errors="replace"))
+    except Exception:
+        return None
+    if not isinstance(data, dict):
+        return None
+    tag = str(data.get("tag_name") or "").strip().lstrip("vV")
+    if not re.fullmatch(r"\d+\.\d+\.\d+", tag):
+        return None
+    r36s_url = ""
+    sha_url = ""
+    size_bytes = 0
+    for asset in data.get("assets") or []:
+        if not isinstance(asset, dict):
+            continue
+        aname = str(asset.get("name") or "")
+        dl = str(asset.get("browser_download_url") or "")
+        if aname.endswith("-R36S.zip") and is_allowed_update_url(dl):
+            r36s_url = dl
+            size_bytes = int(asset.get("size") or 0)
+        elif aname.endswith("-R36S.zip.sha256") and is_allowed_update_url(dl):
+            sha_url = dl
+    notes = [
+        re.sub(r"^[-*]\s*", "", ln).strip()[:160]
+        for ln in str(data.get("body") or "").splitlines()
+        if ln.strip().startswith(("-", "*"))
+    ][:5]
+    return {
+        "version": tag,
+        "releasedAt": str(data.get("published_at") or ""),
+        "notes": notes or [f"Release KPlayer v{tag} disponível no GitHub."],
+        "r36s": {
+            "filename": f"KPlayer-v{tag}-R36S.zip",
+            "path": f"updates/v{tag}/KPlayer-v{tag}-R36S.zip",
+            "url": r36s_url,
+            "sha256Url": sha_url,
+            "sha256": "",
+            "sizeBytes": size_bytes,
+        },
+        "_source": "github-release",
+    }
+
+
+def fetch_manifest(gamedir: Path) -> tuple[dict[str, object] | None, str, str]:
+    repo = read_repo_slug(gamedir)
+    if not repo:
+        return None, "unconfigured", "Configure o repositorio GitHub (update-repo.txt)."
+    branch = read_branch()
+    bust = int(time.time())
+    url = f"https://raw.githubusercontent.com/{repo}/{branch}/updates/latest.json?t={bust}"
+    try:
+        with urlopen_with_retry(url, timeout=12, retries=2) as resp:
+            raw = resp.read(MAX_MANIFEST_BYTES)
+        manifest = json.loads(raw.decode("utf-8", errors="replace"))
+        if isinstance(manifest, dict) and re.fullmatch(r"\d+\.\d+\.\d+", str(manifest.get("version") or "")):
+            return manifest, "github", ""
+    except Exception:
+        pass
+
+    # Secondary fallback: GitHub Releases API
+    rel = fetch_github_release_fallback(repo)
+    if rel:
+        return rel, "github-release", ""
+    return None, "network_error", "Nao foi possivel conectar ao canal updates/ do GitHub."
+
+
+def check_update(gamedir: Path) -> dict[str, object]:
+    current = read_installed_version(gamedir)
+    branch = read_branch()
+    if is_updater_disabled(gamedir):
+        return {
+            "currentVersion": current,
+            "latestVersion": current,
+            "nextExpectedVersion": next_patch(current),
+            "updateAvailable": False,
+            "disabled": True,
+            "repository": "",
+            "branch": branch,
+            "source": "system",
+            "error": "Atualizado pelo sistema",
+            "notes": ["Gerenciado pelo repositório do sistema."],
+            "r36s": {},
+        }
+    repo = read_repo_slug(gamedir)
+    manifest, source, err = fetch_manifest(gamedir)
+    if not manifest:
+        return {
+            "currentVersion": current,
+            "latestVersion": current,
+            "nextExpectedVersion": next_patch(current),
+            "updateAvailable": False,
+            "repository": repo,
+            "branch": branch,
+            "source": source,
+            "error": err,
+            "notes": [],
+            "r36s": {},
+        }
+    latest = str(manifest.get("version") or current).strip()
+    available = parse_semver(latest) > parse_semver(current)
+    notes = manifest.get("notes")
+    if not isinstance(notes, list):
+        notes = []
+    return {
+        "currentVersion": current,
+        "latestVersion": latest,
+        "nextExpectedVersion": next_patch(current),
+        "updateAvailable": available,
+        "repository": repo,
+        "branch": branch,
+        "source": source,
+        "error": "",
+        "notes": [str(n) for n in notes[:6]],
+        "r36s": manifest.get("r36s", {}),
+    }
+
+
+def resolve_expected_sha256(r36s: dict[str, object], candidate_urls: list[str]) -> str:
+    inline = str(r36s.get("sha256") or "").strip().lower()
+    if SHA256_RE.fullmatch(inline):
+        return inline
+    sha_candidates: list[str] = []
+    explicit_sha_url = str(r36s.get("sha256Url") or "").strip()
+    if explicit_sha_url and is_allowed_update_url(explicit_sha_url):
+        sha_candidates.append(explicit_sha_url)
+    for u in candidate_urls:
+        base = u.split("?")[0]
+        if base.endswith(".zip"):
+            sha_candidates.append(base + ".sha256")
+    for sha_url in sha_candidates:
+        try:
+            with urlopen_with_retry(sha_url, timeout=8, retries=1) as resp:
+                txt = resp.read(2048).decode("utf-8", errors="replace").strip()
+            m = re.search(r"\b([0-9a-fA-F]{64})\b", txt)
+            if m:
+                return m.group(1).lower()
+        except Exception:
+            continue
+    return ""
+
+
+def build_download_candidates(info: dict[str, object]) -> list[str]:
+    r36s = info.get("r36s")
+    if not isinstance(r36s, dict):
+        r36s = {}
+    repo = str(info.get("repository") or "").strip()
+    branch = str(info.get("branch") or "main").strip() or "main"
+    latest = str(info.get("latestVersion") or "").strip()
+    path = str(r36s.get("path") or f"updates/v{latest}/KPlayer-v{latest}-R36S.zip").lstrip("/")
+    filename = str(r36s.get("filename") or f"KPlayer-v{latest}-R36S.zip")
+
+    raw_urls = [
+        str(r36s.get("url") or "").strip(),
+        str(r36s.get("releaseUrl") or "").strip(),
+        f"https://raw.githubusercontent.com/{repo}/{branch}/{path}" if repo and path else "",
+        f"https://github.com/{repo}/releases/download/v{latest}/{filename}" if repo and latest else "",
+    ]
+    out: list[str] = []
+    for u in raw_urls:
+        if u and is_allowed_update_url(u) and u not in out:
+            out.append(u)
+    return out
+
+
+def write_check_tsv(info: dict[str, object], out_path: Path | None) -> None:
+    def clean(x: object) -> str:
+        return str(x or "").replace("\t", " ").replace("\r", " ").replace("\n", " ").strip()
+
+    notes = info.get("notes")
+    note_list = notes if isinstance(notes, list) else []
+    lines = [
+        "\t".join(
+            [
+                "META",
+                clean(info.get("currentVersion")),
+                clean(info.get("latestVersion")),
+                clean(info.get("nextExpectedVersion")),
+                "1" if info.get("updateAvailable") else "0",
+                clean(info.get("source")),
+                clean(info.get("repository")),
+                clean(info.get("error")),
+            ]
+        )
+    ]
+    for n in note_list[:5]:
+        lines.append("NOTE\t" + clean(n))
+    content = "\n".join(lines) + "\n"
+    if out_path is not None:
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = out_path.with_name(out_path.name + ".tmp")
+        tmp.write_text(content, encoding="utf-8")
+        os.replace(tmp, out_path)
+    else:
+        print(content, end="")
+
+
+def write_progress(gamedir: Path, pct: int, stage: str, detail: str = "") -> None:
+    try:
+        p = gamedir / "iptv" / ".cache" / "update-progress.tsv"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        pct_clamped = max(0, min(100, int(pct)))
+        s = stage.replace("\t", " ").replace("\r", " ").replace("\n", " ").strip()
+        d = detail.replace("\t", " ").replace("\r", " ").replace("\n", " ").strip()
+        tmp = p.with_name(p.name + ".tmp")
+        tmp.write_text(f"PROG\t{pct_clamped}\t{s}\t{d}\n", encoding="utf-8")
+        os.replace(tmp, p)
+    except OSError:
+        pass
+
+
+def apply_update(gamedir: Path, force: bool = False) -> int:
+    if is_updater_disabled(gamedir):
+        print("Atualizado pelo sistema.")
+        return 0
+    ports_dir = gamedir.parent.resolve()
+    lock_file = gamedir / ".update.lock"
+    if lock_file.is_file():
+        try:
+            age = time.time() - lock_file.stat().st_mtime
+            if age < 300:
+                print("Outra atualizacao ja esta em andamento.")
+                return 1
+        except OSError:
+            pass
+    try:
+        lock_file.write_text(f"{os.getpid()}\n", encoding="utf-8")
+    except OSError:
+        pass
+
+    try:
+        write_progress(gamedir, 5, "Conectando ao GitHub...", "Lendo updates/latest.json")
+        info = check_update(gamedir)
+        same_version_reinstall = not info.get("updateAvailable")
+        if same_version_reinstall and not force:
+            write_progress(gamedir, 100, "KPlayer atualizado", "Nenhuma versão mais nova disponível")
+            print("KPlayer ja esta na versao mais recente.")
+            return 0
+        if same_version_reinstall:
+            cur_v = str(info.get("latestVersion") or info.get("currentVersion") or CURRENT_FALLBACK)
+            write_progress(
+                gamedir,
+                9,
+                f"Reinstalando mesma versão (v{cur_v})...",
+                "Aviso confirmado — preservando dados e histórico",
+            )
+
+        r36s = info.get("r36s")
+        if not isinstance(r36s, dict):
+            r36s = {}
+        candidates = build_download_candidates(info)
+        if not candidates:
+            write_progress(gamedir, 0, "Erro ao localizar pacote", "Nenhuma URL válida encontrada")
+            print("Nenhuma URL valida de atualizacao encontrada.")
+            return 1
+
+        write_progress(gamedir, 12, "Verificando assinatura...", "Consultando checksum SHA-256")
+        expected_sha = resolve_expected_sha256(r36s, candidates)
+        expected_size = int(r36s.get("sizeBytes") or 0) if str(r36s.get("sizeBytes") or "").isdigit() else 0
+        has_user_repo = (gamedir / "update-repo.txt").is_file() and bool(
+            (gamedir / "update-repo.txt").read_text(encoding="utf-8", errors="replace").strip()
+        )
+
+        with tempfile.TemporaryDirectory(prefix="kplayer-upd-") as tmp:
+            tmp_dir = Path(tmp)
+            zip_path = tmp_dir / "update.zip"
+            downloaded = False
+            actual_sha = ""
+
+            for idx, pkg_url in enumerate(candidates):
+                hasher = hashlib.sha256()
+                total = 0
+                last_emit = 0.0
+                write_progress(
+                    gamedir,
+                    15,
+                    "Baixando pacote R36S...",
+                    f"Conectando ao espelho {idx + 1}/{len(candidates)}",
+                )
+                try:
+                    with urlopen_with_retry(pkg_url, timeout=45, retries=2) as resp, zip_path.open("wb") as out:
+                        clen_hdr = resp.headers.get("Content-Length") if hasattr(resp, "headers") else None
+                        content_len = int(clen_hdr) if clen_hdr and str(clen_hdr).isdigit() else expected_size
+                        while True:
+                            chunk = resp.read(65536)
+                            if not chunk:
+                                break
+                            total += len(chunk)
+                            if total > MAX_PACKAGE_BYTES:
+                                raise ValueError("Pacote excede o limite permitido.")
+                            hasher.update(chunk)
+                            out.write(chunk)
+                            now_t = time.monotonic()
+                            if now_t - last_emit >= 0.12:
+                                last_emit = now_t
+                                mb_done = total / (1024 * 1024)
+                                if content_len > 0:
+                                    frac = min(1.0, total / content_len)
+                                    pct = 15 + int(frac * 63)
+                                    mb_tot = content_len / (1024 * 1024)
+                                    write_progress(
+                                        gamedir,
+                                        pct,
+                                        "Baixando pacote R36S...",
+                                        f"{mb_done:.1f} MB / {mb_tot:.1f} MB",
+                                    )
+                                else:
+                                    pct = min(76, 18 + int(mb_done * 2))
+                                    write_progress(
+                                        gamedir,
+                                        pct,
+                                        "Baixando pacote R36S...",
+                                        f"{mb_done:.1f} MB recebidos",
+                                    )
+                    write_progress(gamedir, 80, "Validando integridade...", "Conferindo assinatura SHA-256")
+                    actual_sha = hasher.hexdigest().lower()
+                    if expected_sha and actual_sha != expected_sha:
+                        print(f"Checksum SHA-256 divergente em {pkg_url}; tentando proximo espelho...")
+                        continue
+                    downloaded = True
+                    break
+                except Exception as exc:
+                    print(f"Falha ao baixar {pkg_url}: {exc}")
+                    continue
+
+            if not downloaded:
+                write_progress(gamedir, 0, "Falha no download", "Não foi possível verificar o pacote")
+                print("Nao foi possivel baixar um pacote verificado; atualizacao cancelada.")
+                return 1
+
+            write_progress(gamedir, 84, "Verificando pacote ZIP...", "Testando integridade dos arquivos")
+            with zipfile.ZipFile(zip_path) as zf:
+                if zf.testzip() is not None:
+                    write_progress(gamedir, 0, "Pacote corrompido", "ZIP inválido — dados preservados")
+                    print("Arquivo ZIP corrompido; atualizacao cancelada.")
+                    return 1
+
+                # Pre-validate uncompressed size and reject symlinks/path traversal
+                uncompressed_total = 0
+                safe_members: list[tuple[zipfile.ZipInfo, str, Path]] = []
+                for member in zf.infolist():
+                    if member.is_dir():
+                        continue
+                    unix_mode = member.external_attr >> 16
+                    if stat.S_ISLNK(unix_mode):
+                        continue
+                    norm = member.filename.replace("\\", "/").lstrip("/")
+                    if not norm or ".." in norm.split("/"):
+                        continue
+                    if any(norm == p or norm.startswith(p) for p in PRESERVE_PREFIXES):
+                        continue
+                    if norm == "kplayer/update-repo.txt" and has_user_repo:
+                        continue
+                    target = (ports_dir / norm).resolve()
+                    if not str(target).startswith(str(ports_dir) + os.sep):
+                        continue
+                    uncompressed_total += max(0, int(member.file_size))
+                    if uncompressed_total > MAX_EXTRACT_BYTES:
+                        write_progress(gamedir, 0, "Limite de segurança", "Pacote extraído muito grande")
+                        print("Pacote extraido excede o limite de seguranca.")
+                        return 1
+                    safe_members.append((member, norm, target))
+
+                if not safe_members:
+                    write_progress(gamedir, 0, "Pacote vazio", "Nenhum arquivo válido para aplicar")
+                    print("Pacote sem arquivos validos para aplicar.")
+                    return 1
+
+                total_files = len(safe_members)
+                for fidx, (member, _norm, target) in enumerate(safe_members, start=1):
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    tmp_target = target.with_name(target.name + ".upd")
+                    with zf.open(member) as src_f, tmp_target.open("wb") as dst_f:
+                        shutil.copyfileobj(src_f, dst_f)
+                    mode = (member.external_attr >> 16) & 0o777
+                    if target.name in EXECUTABLE_NAMES or (
+                        target.name.startswith("KPlayer") and target.name.endswith(".sh")
+                    ):
+                        mode = 0o755
+                    elif not mode:
+                        mode = 0o644
+                    try:
+                        os.chmod(tmp_target, mode)
+                    except OSError:
+                        pass
+                    os.replace(tmp_target, target)
+                    if fidx == 1 or fidx == total_files or fidx % 2 == 0:
+                        pct = 86 + int((fidx / total_files) * 11)
+                        write_progress(
+                            gamedir,
+                            pct,
+                            "Instalando atualização...",
+                            f"Arquivo {fidx}/{total_files} (dados preservados)",
+                        )
+
+        new_ver = str(info.get("latestVersion") or "").strip()
+        if new_ver:
+            (gamedir / "installed-version.txt").write_text(new_ver + "\n", encoding="utf-8")
+            (gamedir / "app-version.txt").write_text(new_ver + "\n", encoding="utf-8")
+        # Keep fixed `KPlayer.sh` updated with new version inside (never modifies gamelist.xml)
+        write_progress(
+            gamedir,
+            98,
+            "Atualizando lançador KPlayer.sh...",
+            f"Gravando versão v{new_ver or CURRENT_FALLBACK} em KPlayer.sh",
+        )
+        try:
+            ensure_stable_launcher(ports_dir, gamedir, new_ver or CURRENT_FALLBACK)
+        except Exception:
+            pass
+        # Sync updated libkp_overlay.so to /usr/local/lib and restart Mini-Player service if installed (never on Arch R)
+        try:
+            cfw_low = os.environ.get("KPLAYER_CFW", "").strip().lower()
+            is_archr = cfw_low.startswith("archr") or cfw_low.startswith("arch-r") or Path("/usr/bin/archr-launcher").exists()
+            if not is_archr:
+                src_so = gamedir / "libkp_overlay.so"
+                dst_so = Path("/usr/local/lib/libkp_overlay.so")
+                if src_so.is_file() and dst_so.is_file() and os.access(dst_so.parent, os.W_OK):
+                    src_bytes = src_so.read_bytes()
+                    if src_bytes[:4] == b"\x7fELF" and src_bytes != dst_so.read_bytes():
+                        tmp_so = dst_so.with_name("libkp_overlay.so.upd")
+                        tmp_so.write_bytes(src_bytes)
+                        os.chmod(tmp_so, 0o755)
+                        os.replace(tmp_so, dst_so)
+                if shutil.which("systemctl") and Path("/etc/systemd/system/kplayer-miniplayer.service").is_file():
+                    subprocess.run(
+                        ["systemctl", "try-restart", "kplayer-miniplayer.service"],
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                        timeout=5,
+                        check=False,
+                    )
+        except Exception:
+            pass
+        write_progress(
+            gamedir,
+            100,
+            "Atualização concluída!",
+            f"Reiniciando KPlayer v{new_ver or CURRENT_FALLBACK}...",
+        )
+        print(f"Atualizado para v{new_ver} preservando dados e historico. Reiniciando...")
+        return 42
+    finally:
+        try:
+            lock_file.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
+def main() -> None:
+    gamedir = Path(__file__).resolve().parent
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "check"
+    if cmd == "check":
+        print(json.dumps(check_update(gamedir), ensure_ascii=False))
+        return
+    if cmd == "check-tsv":
+        out = Path(sys.argv[2]) if len(sys.argv) > 2 else None
+        write_check_tsv(check_update(gamedir), out)
+        return
+    if cmd == "apply":
+        force = "--force" in sys.argv[2:] or "force" in sys.argv[2:]
+        sys.exit(apply_update(gamedir, force=force))
+    print("Uso: updater.py [check|check-tsv [out]|apply [--force]]")
+    sys.exit(2)
+
+
+if __name__ == "__main__":
+    main()
