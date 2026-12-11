@@ -38,26 +38,32 @@ static void refresh_locations(void) {
                     !strcmp(location_paths[2], "/roms/mplayer") ||
                     !strcmp(location_paths[2], "/storage/roms/videos") ||
                     !strcmp(location_paths[2], "/storage/roms/mplayer");
-  if (is_archr_system ||
-      (access("/roms/bgmusic", F_OK) != 0 && access("/storage/roms", F_OK) == 0)) {
+  if (is_archr_system) {
     if (p0_default) {
-      if (access("/storage/roms/music", F_OK) == 0 && is_archr_system)
-        location_paths[0] = "/storage/roms/music";
-      else if (access("/storage/roms/bgmusic", F_OK) == 0)
+      if (access("/roms/music", F_OK) == 0) location_paths[0] = "/roms/music";
+      else if (access("/roms/bgmusic", F_OK) == 0) location_paths[0] = "/roms/bgmusic";
+      else if (access("/storage/roms/music", F_OK) == 0) location_paths[0] = "/storage/roms/music";
+      else if (access("/storage/roms/bgmusic", F_OK) == 0) location_paths[0] = "/storage/roms/bgmusic";
+      else location_paths[0] = "/roms/music";
+    }
+    if (p2_default) {
+      if (access("/roms/mplayer", F_OK) == 0) location_paths[2] = "/roms/mplayer";
+      else if (access("/roms/videos", F_OK) == 0) location_paths[2] = "/roms/videos";
+      else if (access("/storage/roms/mplayer", F_OK) == 0) location_paths[2] = "/storage/roms/mplayer";
+      else if (access("/storage/roms/videos", F_OK) == 0) location_paths[2] = "/storage/roms/videos";
+      else location_paths[2] = "/roms/mplayer";
+    }
+  } else if (access("/roms/bgmusic", F_OK) != 0 && access("/storage/roms", F_OK) == 0) {
+    if (p0_default) {
+      if (access("/storage/roms/bgmusic", F_OK) == 0)
         location_paths[0] = "/storage/roms/bgmusic";
       else if (access("/storage/roms/music", F_OK) == 0)
         location_paths[0] = "/storage/roms/music";
-      else if (is_archr_system)
-        location_paths[0] = "/storage/roms/music";
     }
     if (p2_default) {
-      if (access("/storage/roms/mplayer", F_OK) == 0 && is_archr_system)
-        location_paths[2] = "/storage/roms/mplayer";
-      else if (access("/storage/roms/videos", F_OK) == 0)
+      if (access("/storage/roms/videos", F_OK) == 0)
         location_paths[2] = "/storage/roms/videos";
       else if (access("/storage/roms/mplayer", F_OK) == 0)
-        location_paths[2] = "/storage/roms/mplayer";
-      else if (is_archr_system)
         location_paths[2] = "/storage/roms/mplayer";
     }
   } else {

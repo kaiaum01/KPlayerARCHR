@@ -193,6 +193,9 @@ class ArchRAndDistroTests(unittest.TestCase):
                 "ports/kplayer/radios_usuario/Ilustrada FM 102.3.pls",
                 "ports/kplayer/licencas/SDL.txt",
                 "ports/kplayer/lib/vlc/plugins/access/libfilesystem_plugin.so",
+                "ports/kplayer/lib/vlc/plugins/access/libhttp_plugin.so",
+                "ports/kplayer/lib/vlc/plugins/audio_output/libamem_plugin.so",
+                "ports/kplayer/lib/vlc/plugins/video_output/libvmem_plugin.so",
                 "ports/kplayer/lib/vlc/plugins/video_output/libegl_x11_plugin.so",
                 "ports/kplayer/share/vlc/lua/README.txt",
                 "ports/kplayer/update-repo.txt",
@@ -208,46 +211,61 @@ class ArchRAndDistroTests(unittest.TestCase):
                     dst.write_bytes(real_src.read_bytes())
                 else:
                     dst.write_bytes(b"stub\n")
-            (runtime / "iptv_fetch.py").write_text("# full iptv\n", encoding="utf-8")
+            helper = (root / "ports/kplayer/iptv_fetch.py").read_bytes()
+            (runtime / "iptv_fetch.py").write_bytes(helper)
 
             out_zip = Path(tmp) / "distro-test.zip"
             with mock.patch.object(pkg, "BASE", fake_base):
                 pkg.build_release_zip(distro=True, packaged=True, out_path=out_zip)
                 std_zip = pkg.build_release_zip(distro=False, packaged=False)
                 self.assertEqual(std_zip.name, f"KPlayer-v{pkg.VERSION}-ArchR.zip")
+                with zipfile.ZipFile(std_zip) as portable:
+                    self.assertIn("kplayer/updater.py", portable.namelist())
+                    self.assertIn("kplayer/radios_usuario/Aline FM.pls", portable.namelist())
                 distro_default = pkg.build_release_zip(distro=True, packaged=True)
                 self.assertEqual(distro_default.name, f"KPlayer-v{pkg.VERSION}-ArchR-Distro.zip")
+                (runtime / "lib/vlc/plugins/access/libhttp_plugin.so").unlink()
+                with self.assertRaisesRegex(SystemExit, "libhttp_plugin.so"):
+                    pkg.build_release_zip(out_path=Path(tmp) / "missing-plugin.zip")
             self.assertTrue(out_zip.is_file())
             with zipfile.ZipFile(out_zip, "r") as zf:
                 names = set(zf.namelist())
                 self.assertIn("kplayer/packaged", names)
                 self.assertIn("kplayer/distro-edition", names)
                 self.assertNotIn("kplayer/update-repo.txt", names)
+                self.assertNotIn("kplayer/updater.py", names)
+                self.assertFalse(any(name.endswith(".pls") for name in names))
                 self.assertIn("kplayer/lib/vlc/plugins/access/libfilesystem_plugin.so", names)
                 self.assertNotIn("kplayer/lib/vlc/plugins/video_output/libegl_x11_plugin.so", names)
                 self.assertIn("kplayer/share/vlc/lua/README.txt", names)
-                stub = zf.read("kplayer/iptv_fetch.py").decode("utf-8")
-                self.assertNotIn("canais-saimo", stub)
-                self.assertNotIn("filmes-saimo", stub)
-                self.assertNotIn("pornhub", stub)
-                self.assertNotIn("xvideos", stub)
+                self.assertEqual(zf.read("kplayer/iptv_fetch.py"), helper)
+                user_iptv = helper.decode("utf-8")
+                self.assertNotIn("canais-saimo", user_iptv)
+                self.assertNotIn("filmes-saimo", user_iptv)
+                self.assertNotIn("pornhub", user_iptv)
+                self.assertNotIn("xvideos", user_iptv)
 
-                # Extract stub and run categories/list on user playlists
+                # Exercise user playlists and direct links with the packaged helper.
                 work = Path(tmp) / "work"
                 (work / "iptv_usuario").mkdir(parents=True)
                 (work / "iptv_usuario/meus.m3u").write_text(
                     '#EXTM3U\n#EXTINF:-1 group-title="Abertos",Canal Local\nhttps://example.org/stream.m3u8\n',
                     encoding="utf-8",
                 )
-                stub_path = work / "iptv_fetch.py"
-                stub_path.write_text(stub, encoding="utf-8")
+                helper_path = work / "iptv_fetch.py"
+                helper_path.write_text(user_iptv, encoding="utf-8")
                 cats_out = work / "cats.tsv"
                 items_out = work / "items.m3u8"
-                subprocess.run([sys.executable, str(stub_path), "categories", "usuario", str(cats_out)], check=True)
+                subprocess.run([sys.executable, str(helper_path), "categories", "usuario", str(cats_out)], cwd=work, check=True)
                 self.assertIn("all\tTodos os canais\t1", cats_out.read_text(encoding="utf-8"))
                 self.assertIn("grp:Abertos\tAbertos\t1", cats_out.read_text(encoding="utf-8"))
-                subprocess.run([sys.executable, str(stub_path), "list", "usuario", "grp:Abertos", str(items_out)], check=True)
+                subprocess.run([sys.executable, str(helper_path), "list", "usuario", "grp:Abertos", str(items_out)], cwd=work, check=True)
                 self.assertIn("Canal Local", items_out.read_text(encoding="utf-8"))
+                url = "https://example.org/radio.mp3"
+                for command in ("user-add-url", "user-del-url"):
+                    subprocess.run([sys.executable, str(helper_path), command, url], cwd=work, check=True)
+                    stored = (work / "iptv_usuario/playlists.txt").read_text(encoding="utf-8")
+                    self.assertEqual(url in stored, command == "user-add-url")
 
 
 if __name__ == "__main__":

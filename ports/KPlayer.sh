@@ -34,7 +34,7 @@ fi
 source "$controlfolder/control.txt"
 if [ -n "${CFW_NAME:-}" ] && [ -f "$controlfolder/mod_${CFW_NAME}.txt" ]; then
     source "$controlfolder/mod_${CFW_NAME}.txt"
-elif [ -f "$controlfolder/mod_ArchR.txt" ]; then
+elif [ -z "${CFW_NAME:-}" ] && [ -f "$controlfolder/mod_ArchR.txt" ]; then
     source "$controlfolder/mod_ArchR.txt"
 fi
 
@@ -42,7 +42,8 @@ if [ -z "${XDG_RUNTIME_DIR:-}" ] && [ -d /var/run/0-runtime-dir ]; then
     export XDG_RUNTIME_DIR="/var/run/0-runtime-dir"
 fi
 export KPLAYER_CFW="archr"
-printf 'Sistema: Arch R (Wayland / PipeWire / PortMaster)\n'
+if [ -n "${CFW_NAME:-}" ]; then export KPLAYER_CFW="$CFW_NAME"; fi
+printf 'Sistema: %s (PortMaster)\n' "$KPLAYER_CFW"
 
 get_controls
 if [ -n "${sdl_controllerconfig:-}" ]; then export SDL_GAMECONTROLLERCONFIG="$sdl_controllerconfig"; fi
@@ -64,34 +65,34 @@ export KPLAYER_GAMEDIR="$GAMEDIR"
 export KPLAYER_ORIG_LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}"
 export KPLAYER_DISABLE_OVERLAY="1"
 
-kp_has_bundle_decoders=0
-if [ -f "$GAMEDIR/lib/vlc/plugins/codec/libavcodec_plugin.so" ] ||
-   [ -f "$GAMEDIR/lib/vlc/plugins/codec/libmad_plugin.so" ] ||
-   [ -f "$GAMEDIR/lib/vlc/plugins/codec/libmpg123_plugin.so" ]; then
-    kp_has_bundle_decoders=1
-fi
+kp_vlc_plugins="$GAMEDIR/lib/vlc/plugins"
+kp_vlc_data="$GAMEDIR/share/vlc"
+kp_ld_path="$GAMEDIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+kp_prefer_sys=0
+unset KPLAYER_SYSTEM_VLC_LIBDIR
 
-kp_sys_vlc_ok=0
-if [ -f /usr/lib/vlc/plugins/codec/libavcodec_plugin.so ] &&
-   { [ -f /usr/lib/libvlc.so.5 ] || [ -f /usr/lib/aarch64-linux-gnu/libvlc.so.5 ]; }; then
-    kp_sys_vlc_ok=1
-fi
-
-kp_vlc_plugins=""
-kp_prefer_sys="0"
-if [ "$kp_has_bundle_decoders" -eq 0 ] && [ "$kp_sys_vlc_ok" -eq 1 ]; then
-    kp_vlc_plugins="/usr/lib/vlc/plugins"
-    kp_prefer_sys="1"
-    kp_ld_path="${LD_LIBRARY_PATH:+${LD_LIBRARY_PATH}:}$GAMEDIR/lib"
-else
-    kp_ld_path="$GAMEDIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-    for vdir in "$GAMEDIR/lib/vlc/plugins" /usr/lib/vlc/plugins; do
-        if [ -d "$vdir" ]; then
-            kp_vlc_plugins="$vdir"
+# A biblioteca e os plugins precisam vir da mesma instalação do VLC.
+# O bundle mínimo pode não oferecer TLS ou os codecs das rádios.
+for kp_sys_plugins in /usr/lib/vlc/plugins /usr/lib/aarch64-linux-gnu/vlc/plugins; do
+    kp_sys_lib="${kp_sys_plugins%/vlc/plugins}"
+    [ -f "$kp_sys_lib/libvlc.so.5" ] && [ -f "$kp_sys_lib/libvlccore.so.9" ] || continue
+    [ -f "$kp_sys_plugins/access/libfilesystem_plugin.so" ] || continue
+    [ -f "$kp_sys_plugins/video_output/libvmem_plugin.so" ] || continue
+    if [[ "${KPLAYER_CFW,,}" != *darkos* ]]; then
+        [ -f "$kp_sys_plugins/codec/libavcodec_plugin.so" ] &&
+        [ -f "$kp_sys_plugins/misc/libgnutls_plugin.so" ] || continue
+        if [ -f "$kp_vlc_plugins/codec/libavcodec_plugin.so" ] &&
+           [ -f "$kp_vlc_plugins/misc/libgnutls_plugin.so" ]; then
             break
         fi
-    done
-fi
+    fi
+    kp_vlc_plugins="$kp_sys_plugins"
+    kp_vlc_data="/usr/share/vlc"
+    kp_ld_path="$kp_sys_lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    kp_prefer_sys=1
+    export KPLAYER_SYSTEM_VLC_LIBDIR="$kp_sys_lib"
+    break
+done
 if [ -d /usr/lib/compat ]; then
     case ":$kp_ld_path:" in
         *:/usr/lib/compat:*) ;;
@@ -100,22 +101,11 @@ if [ -d /usr/lib/compat ]; then
 fi
 export LD_LIBRARY_PATH="$kp_ld_path"
 export KPLAYER_PREFER_SYSTEM_VLC="$kp_prefer_sys"
-[ -z "$kp_vlc_plugins" ] && kp_vlc_plugins="$GAMEDIR/lib/vlc/plugins"
 export VLC_PLUGIN_PATH="$kp_vlc_plugins"
-
-kp_vlc_data=""
-if [ "$kp_prefer_sys" = "1" ] && [ -d /usr/share/vlc ]; then
-    kp_vlc_data="/usr/share/vlc"
-else
-    for ddir in "$GAMEDIR/share/vlc" /usr/share/vlc; do
-        if [ -d "$ddir" ]; then
-            kp_vlc_data="$ddir"
-            break
-        fi
-    done
-fi
-[ -z "$kp_vlc_data" ] && kp_vlc_data="$GAMEDIR/share/vlc"
 export VLC_DATA_PATH="$kp_vlc_data"
+if [ ! -d "$VLC_PLUGIN_PATH" ]; then
+    printf 'Aviso: plugins do VLC ausentes em %s\n' "$VLC_PLUGIN_PATH"
+fi
 
 # Backend de audio: PipeWire nativo / PulseAudio compat ou ponte SDL2 amem (sem depender de libalsa_plugin).
 kp_aout="amem"
@@ -162,7 +152,7 @@ export KPLAYER_AOUT="${KPLAYER_AOUT:-$kp_aout}"
 export KPLAYER_BG_AOUT="${KPLAYER_BG_AOUT:-$KPLAYER_AOUT}"
 
 # SDL2 em Wayland (sway no Arch R): nunca forcar kmsdrm; usar wayland quando WAYLAND_DISPLAY existir.
-if [ -n "${WAYLAND_DISPLAY:-}" ] && [ -z "${SDL_VIDEODRIVER:-}" ]; then
+if [ -n "${WAYLAND_DISPLAY:-}" ] && { [ -z "${SDL_VIDEODRIVER:-}" ] || [ "$SDL_VIDEODRIVER" = "kmsdrm" ]; }; then
     export SDL_VIDEODRIVER="wayland"
 fi
 printf 'Ambiente: CFW=%s WAYLAND=%s SDL_VIDEO=%s SDL_AUDIO=%s AOUT=%s VLC_PLUGINS=%s\n' \

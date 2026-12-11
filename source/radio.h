@@ -137,40 +137,54 @@ static size_t radio_art_size;
 static SDL_Texture *radio_art_texture;
 static char radio_art_display_url[1024];
 
-static void *radio_art_worker(void *argument) {
-  char *url = argument;
-  char path[] = "/tmp/kplayer-radio-art-XXXXXX";
+static unsigned char *radio_download(char *url, char *protocols,
+                                     size_t limit, size_t *size) {
+  char path[] = "/tmp/kplayer-radio-XXXXXX";
+  char max_filesize[32];
+  snprintf(max_filesize, sizeof(max_filesize), "%zu", limit);
+  *size = 0;
   int fd = mkstemp(path);
+  if (fd < 0) return NULL;
+  close(fd);
+
   unsigned char *bytes = NULL;
-  size_t size = 0;
-  if (fd >= 0) {
-    close(fd);
-    char *args[] = {"curl", "--silent", "--fail", "--location",
-                    "--max-time", "10", "--connect-timeout", "4",
-                    "--max-redirs", "3", "--max-filesize", "2097152",
-                    "--proto", "=http,https", "--proto-redir", "=http,https",
-                    "--output", path, "--", url, NULL};
-    pid_t child;
-    if (posix_spawnp(&child, "curl", NULL, NULL, args, environ) == 0) {
-      int status = 0;
-      pid_t result;
-      do { result = waitpid(child, &status, 0); } while (result < 0 && errno == EINTR);
-      struct stat st;
-      if (result == child && WIFEXITED(status) && WEXITSTATUS(status) == 0 &&
-          stat(path, &st) == 0 && st.st_size > 0 && st.st_size <= 2097152) {
-        FILE *file = fopen(path, "rb");
-        if (file) {
-          bytes = malloc((size_t)st.st_size);
-          if (bytes) {
-            size = fread(bytes, 1, (size_t)st.st_size, file);
-            if (size != (size_t)st.st_size) { free(bytes); bytes = NULL; size = 0; }
-          }
-          fclose(file);
+  char *args[] = {"curl", "--silent", "--fail", "--location",
+                  "--max-time", "10", "--connect-timeout", "4",
+                  "--max-redirs", "3", "--max-filesize", max_filesize,
+                  "--proto", protocols, "--proto-redir", protocols,
+                  "--user-agent", "KPlayer/" KPLAYER_VERSION " (PortMaster; R36S)",
+                  "--output", path, "--", url, NULL};
+  pid_t child;
+  if (posix_spawnp(&child, "curl", NULL, NULL, args, environ) == 0) {
+    int status = 0;
+    pid_t result;
+    do { result = waitpid(child, &status, 0); } while (result < 0 && errno == EINTR);
+    struct stat st;
+    if (result == child && WIFEXITED(status) && WEXITSTATUS(status) == 0 &&
+        stat(path, &st) == 0 && st.st_size > 0 && (size_t)st.st_size <= limit) {
+      FILE *file = fopen(path, "rb");
+      if (file) {
+        size_t length = (size_t)st.st_size;
+        bytes = malloc(length + 1);
+        if (bytes && fread(bytes, 1, length, file) == length) {
+          bytes[length] = 0;
+          *size = length;
+        } else {
+          free(bytes);
+          bytes = NULL;
         }
+        fclose(file);
       }
     }
-    unlink(path);
   }
+  unlink(path);
+  return bytes;
+}
+
+static void *radio_art_worker(void *argument) {
+  char *url = argument;
+  size_t size;
+  unsigned char *bytes = radio_download(url, "=http,https", 2097152, &size);
   pthread_mutex_lock(&radio_art_mutex);
   free(radio_art_bytes);
   radio_art_bytes = bytes;
@@ -336,87 +350,22 @@ static int radio_parse_stations(const char *json, RadioStation *stations,
 }
 
 static bool radio_http_get(const char *path, char **body_out) {
-  const char *hosts[] = {"all.api.radio-browser.info",
-                         "de1.api.radio-browser.info",
+  const char *hosts[] = {"de1.api.radio-browser.info",
                          "de2.api.radio-browser.info",
-                         "at1.api.radio-browser.info"};
+                         "at1.api.radio-browser.info",
+                         "nl1.api.radio-browser.info"};
   *body_out = NULL;
-  for (size_t host_i = 0; host_i < sizeof(hosts) / sizeof(hosts[0]); host_i++) {
-    struct addrinfo hints = {0}, *addresses = NULL;
-    hints.ai_family = AF_UNSPEC;
-    hints.ai_socktype = SOCK_STREAM;
-    if (getaddrinfo(hosts[host_i], "80", &hints, &addresses))
-      continue;
-    int fd = -1;
-    for (struct addrinfo *it = addresses; it; it = it->ai_next) {
-      fd = socket(it->ai_family, it->ai_socktype, it->ai_protocol);
-      if (fd < 0)
-        continue;
-      struct timeval timeout = {.tv_sec = 7, .tv_usec = 0};
-      setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
-      setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof(timeout));
-      if (!connect(fd, it->ai_addr, it->ai_addrlen))
-        break;
-      close(fd);
-      fd = -1;
-    }
-    freeaddrinfo(addresses);
-    if (fd < 0)
-      continue;
-    char request[1024];
-    int request_size = snprintf(
-        request, sizeof(request),
-        "GET %s HTTP/1.0\r\nHost: %s\r\nUser-Agent: KPlayer/" KPLAYER_VERSION " "
-        "(PortMaster; R36S)\r\nAccept: application/json\r\nConnection: close\r\n\r\n",
-        path, hosts[host_i]);
-    if (request_size <= 0 || request_size >= (int)sizeof(request)) {
-      close(fd);
-      continue;
-    }
-    size_t sent = 0;
-    while (sent < (size_t)request_size) {
-      ssize_t n = send(fd, request + sent, (size_t)request_size - sent,
-                       MSG_NOSIGNAL);
-      if (n <= 0)
-        break;
-      sent += (size_t)n;
-    }
-    size_t capacity = 65536, used = 0;
-    char *response = malloc(capacity);
-    if (!response) {
-      close(fd);
-      return false;
-    }
-    while (sent == (size_t)request_size && used + 1 < 524288) {
-      if (used + 8192 + 1 > capacity) {
-        size_t next = capacity * 2;
-        char *grown = realloc(response, next);
-        if (!grown)
-          break;
-        response = grown;
-        capacity = next;
-      }
-      ssize_t n = recv(fd, response + used, capacity - used - 1, 0);
-      if (n <= 0)
-        break;
-      used += (size_t)n;
-    }
-    close(fd);
-    response[used] = 0;
-    bool ok = (!strncmp(response, "HTTP/1.0 200", 12) ||
-               !strncmp(response, "HTTP/1.1 200", 12));
-    char *body = ok ? strstr(response, "\r\n\r\n") : NULL;
+  for (size_t i = 0; i < sizeof(hosts) / sizeof(hosts[0]); i++) {
+    char url[256];
+    int length = snprintf(url, sizeof(url), "https://%s%s", hosts[i], path);
+    if (length < 0 || (size_t)length >= sizeof(url)) return false;
+
+    size_t size;
+    unsigned char *body = radio_download(url, "=https", 524288, &size);
     if (body) {
-      body += 4;
-      char *copy = strdup(body);
-      free(response);
-      if (copy) {
-        *body_out = copy;
-        return true;
-      }
-      return false;
+      *body_out = (char *)body;
+      return true;
     }
-    free(response);
   }
   return false;
 }
@@ -754,6 +703,8 @@ static void radio_poll_play(void) {
   radio_play_queued = false;
   pthread_mutex_unlock(&radio_play_mutex);
   if (queued) { radio_start_async(next); return; }
+  if (!success && !station.is_iptv && !station.is_news_video)
+    success = kp_ffmpeg_start(station.url, 0);
   if (!success) {
     if (station.is_news_video) { notify(tr("Não foi possível abrir o vídeo da notícia")); mode = 15; }
     else if (station.is_iptv) { notify(tr("Não foi possível abrir o canal")); mode = 8; }

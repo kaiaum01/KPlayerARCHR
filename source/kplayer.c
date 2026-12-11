@@ -1571,6 +1571,10 @@ static int opt_current_list(const int **out_ids) {
     *out_ids = opt_weather_ids;
     return OPT_WEATHER_COUNT;
   case OPT_SEC_UPDATE:
+    if (kp_upd_is_disabled()) {
+      *out_ids = &opt_update_ids[OPT_UPDATE_COUNT - 1];
+      return 1;
+    }
     *out_ids = opt_update_ids;
     return OPT_UPDATE_COUNT;
   case OPT_SEC_VIDEO:
@@ -1647,7 +1651,7 @@ static const char *opt_label_for(int id) {
   case 15: return tr("Timer de sono");
   case 16: return tr("Equalizador");
   case 18: return tr("Adaptação de tela");
-  case 19: return "Verificar atualizações";
+  case 19: return kp_upd_is_disabled() ? "Atualizações do sistema" : "Verificar atualizações";
   case 20: return "Rever comandos";
   case 22: return "Clima e Localização";
   case 24: return "Layout da tela inicial";
@@ -2233,7 +2237,8 @@ static void change_option(int dir) {
     } else notify(tr("Equalizador indisponível"));
     break;
   case 18:
-    display_mode = (display_mode + dir + 3) % 3;
+    display_mode = is_archr_system ? (display_mode == 2 ? 0 : 2)
+                                   : (display_mode + dir + 3) % 3;
     refresh_device_display();
     save_settings();
     break;
@@ -3162,6 +3167,7 @@ static void load_settings(void) {
     loop_video = repeat_mode == 1;
     shuffle_enabled = saved_shuffle == 1;
     display_mode = saved_display >= 0 && saved_display <= 2 ? saved_display : 0;
+    if (is_archr_system && display_mode == 1) display_mode = 0;
     home_layout_inverted = saved_home_inv == 1;
     tutorial_done = saved_tutorial == 1;
     ss_timeout_idx = (saved_ss_sec >= 0 && saved_ss_sec < SS_TIMEOUT_COUNT) ? saved_ss_sec : 1;
@@ -3430,6 +3436,7 @@ int main(int argc, char **argv) {
     return 1;
   }
   SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "1");
+  SDL_SetHint(SDL_HINT_RENDER_LOGICAL_SIZE_MODE, "letterbox");
   SDL_ShowCursor(SDL_DISABLE);
   display_preview_lock = preview;
   int win_w = W, win_h = H;
@@ -3832,7 +3839,7 @@ int main(int argc, char **argv) {
       else if (playing_radio) radio_stable_since = 0;
       if (state == libvlc_Error) {
         if (playing_audio && !playing_iptv && !playing_news_video &&
-            !kp_vlc_has_audio_decoders() && kp_find_ffmpeg_bin() &&
+            (playing_radio || !kp_vlc_has_audio_decoders()) &&
             kp_ffmpeg_start(current_path, 0)) {
           kp_audio_ff_checked = true;
         } else {

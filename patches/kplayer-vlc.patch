@@ -30,3 +30,16 @@
  
  /*****************************************************************************
   * Add a few defines. You do not want to read this section. Really.
+--- a/src/modules/bank.c
++++ b/src/modules/bank.c
+@@ -500,7 +500,9 @@ static void AllocateAllPlugins (vlc_object_t *p_this)
+ #else
+     /* Contruct the special search path for system that have a relocatable
+      * executable. Set it to <vlc path>/plugins. */
+-    char *vlcpath = config_GetLibDir ();
++    /* Keep the bundled core with its own plugins when the port sets a path. */
++    const char *explicit_path = getenv("VLC_PLUGIN_PATH");
++    char *vlcpath = (explicit_path && *explicit_path) ? NULL : config_GetLibDir ();
+     if (likely(vlcpath != NULL)
+      && likely(asprintf (&paths, "%s" DIR_SEP "plugins", vlcpath) != -1))
+     {

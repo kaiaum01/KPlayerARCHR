@@ -37,6 +37,13 @@ FORBIDDEN_ARCHR_LIB_PREFIXES = (
     "libvulkan",
 )
 
+REQUIRED_VLC_PLUGINS = (
+    "access/libfilesystem_plugin.so",
+    "access/libhttp_plugin.so",
+    "audio_output/libamem_plugin.so",
+    "video_output/libvmem_plugin.so",
+)
+
 EXECUTABLE_NAMES = {
     "kplayer",
     "iptv_fetch.py",
@@ -54,146 +61,6 @@ EXECUTABLE_NAMES = {
     "updater.py",
     "golazo",
 }
-
-DISTRO_USER_IPTV_STUB = '''#!/usr/bin/env python3
-"""Minimal Distro-Edition IPTV helper: supports local user playlists only (iptv_usuario/).
-
-Third-party IPTV/VOD/+18 catalogs are intentionally excluded in KPlayer Distro Edition.
-"""
-from pathlib import Path
-from urllib.parse import urlparse
-import sys
-
-BASE = Path(__file__).resolve().parent
-USER_DIR = BASE / "iptv_usuario"
-USER_ADDED = USER_DIR / "Links-Adicionados.m3u"
-
-
-def _valid_stream_url(url: str) -> bool:
-    u = (url or "").strip()
-    if not u or any(ch in u for ch in " \\t\\r\\n"):
-        return False
-    p = urlparse(u)
-    return p.scheme in ("http", "https") and bool(p.netloc)
-
-
-def _iter_user_m3u(user_dir: Path):
-    if not user_dir.is_dir():
-        return []
-    out = []
-    for p in sorted(user_dir.iterdir(), key=lambda x: x.name.lower()):
-        if p.is_file() and p.suffix.lower() in (".m3u", ".m3u8"):
-            out.append(p)
-    return out
-
-
-def _read_m3u(path: Path):
-    items = []
-    name, logo, group = "", "", ""
-    try:
-        text = path.read_text(encoding="utf-8", errors="ignore")
-    except OSError:
-        return items
-    for raw in text.splitlines():
-        line = raw.lstrip("\\ufeff").strip()
-        if not line:
-            continue
-        if line.upper().startswith("#EXTINF:"):
-            comma = line.find(",")
-            name = line[comma + 1 :].strip() if comma >= 0 else ""
-            logo, group = "", ""
-            for key in ("tvg-logo", "group-title"):
-                token = f'{key}="'
-                idx = line.lower().find(token)
-                if idx >= 0:
-                    start = idx + len(token)
-                    end = line.find('"', start)
-                    if end > start:
-                        if key == "tvg-logo":
-                            logo = line[start:end]
-                        else:
-                            group = line[start:end]
-        elif not line.startswith("#"):
-            if _valid_stream_url(line):
-                items.append((name or f"Canal {len(items) + 1}", line, logo, group))
-            name, logo, group = "", "", ""
-    return items
-
-
-def cmd_categories(source: str, out_path: Path):
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    if source != "usuario":
-        out_path.write_text("", encoding="utf-8")
-        return 0
-    groups = {}
-    total = 0
-    for f in _iter_user_m3u(USER_DIR):
-        for _n, _u, _l, grp in _read_m3u(f):
-            total += 1
-            key = grp or "Minha Lista"
-            groups[key] = groups.get(key, 0) + 1
-    lines = [f"all\\tTodos os canais\\t{total}"]
-    for k, c in sorted(groups.items(), key=lambda kv: kv[0].lower()):
-        lines.append(f"grp:{k}\\t{k}\\t{c}")
-    out_path.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
-    return 0
-
-
-def cmd_list(source: str, category: str, out_path: Path):
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    if source != "usuario":
-        out_path.write_text("#EXTM3U\\n", encoding="utf-8")
-        return 0
-    lines = ["#EXTM3U"]
-    target_grp = category[4:] if category.startswith("grp:") else None
-    for f in _iter_user_m3u(USER_DIR):
-        for n, u, l, grp in _read_m3u(f):
-            eff_group = grp or "Minha Lista"
-            if category in ("", "all", "__all__") or (target_grp is not None and eff_group == target_grp) or eff_group == category:
-                lines.append(f'#EXTINF:-1 tvg-logo="{l}" group-title="{eff_group}",{n}')
-                lines.append(u)
-    out_path.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
-    return 0
-
-
-def cmd_user_add_url(url: str, name: str = ""):
-    if not _valid_stream_url(url):
-        print("URL inválida", file=sys.stderr)
-        return 2
-    USER_DIR.mkdir(parents=True, exist_ok=True)
-    if not USER_ADDED.exists():
-        USER_ADDED.write_text("#EXTM3U\\n", encoding="utf-8")
-    clean_name = (name or "").strip() or urlparse(url).netloc or "Minha IPTV"
-    existing = USER_ADDED.read_text(encoding="utf-8", errors="ignore")
-    with USER_ADDED.open("a", encoding="utf-8") as fh:
-        if existing and not existing.endswith("\\n"):
-            fh.write("\\n")
-        fh.write(f'#EXTINF:-1 group-title="Adicionados",{clean_name}\\n{url.strip()}\\n')
-    return 0
-
-
-def main(argv=None):
-    args = list(sys.argv[1:] if argv is None else argv)
-    if not args:
-        return 1
-    cmd = args[0]
-    if cmd == "categories" and len(args) >= 3:
-        return cmd_categories(args[1], Path(args[2]))
-    if cmd == "list" and len(args) >= 4:
-        return cmd_list(args[1], args[2], Path(args[3]))
-    if cmd == "user-add-url" and len(args) >= 2:
-        return cmd_user_add_url(args[1], args[2] if len(args) > 2 else "")
-    if cmd == "epg" and len(args) >= 4:
-        Path(args[3]).parent.mkdir(parents=True, exist_ok=True)
-        Path(args[3]).write_text("", encoding="utf-8")
-        return 0
-    return 1
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
-'''
-
 
 def stamp_launcher_text(raw: str, ver: str) -> bytes:
     out = re.sub(
@@ -248,7 +115,6 @@ def build_release_zip(distro: bool = False, packaged: bool = False, out_path: Pa
         runtime / "tuya_ctl.py",
         runtime / "pdf_ops.py",
         runtime / "7zzs",
-        runtime / "updater.py",
         runtime / "golazo",
         runtime / "fonts" / "Interface.ttf",
         runtime / "fonts" / "Bold.ttf",
@@ -262,26 +128,32 @@ def build_release_zip(distro: bool = False, packaged: bool = False, out_path: Pa
         runtime / "iptv" / "README.txt",
         runtime / "iptv_usuario" / "README.txt",
         runtime / "radios_usuario" / "README.txt",
-        runtime / "radios_usuario" / "Radio_Ilha_107_1.pls",
-        runtime / "radios_usuario" / "Radio Massa.pls",
-        runtime / "radios_usuario" / "Aline FM.pls",
-        runtime / "radios_usuario" / "Web Radio Capital da Amizade.pls",
-        runtime / "radios_usuario" / "Amizade FM.pls",
-        runtime / "radios_usuario" / "Abdala FM.pls",
-        runtime / "radios_usuario" / "Ilustrada FM 102.3.pls",
+        runtime / "iptv_fetch.py",
     ]
     if not distro:
-        files.append(runtime / "iptv_fetch.py")
+        files.extend(
+            runtime / "radios_usuario" / name
+            for name in (
+                "Radio_Ilha_107_1.pls",
+                "Radio Massa.pls",
+                "Aline FM.pls",
+                "Web Radio Capital da Amizade.pls",
+                "Amizade FM.pls",
+                "Abdala FM.pls",
+                "Ilustrada FM 102.3.pls",
+            )
+        )
+    if not (distro or packaged):
+        files.append(runtime / "updater.py")
     files += sorted((runtime / "licencas").glob("*.txt"))
 
     vlc_plugins_dir = runtime / "lib" / "vlc" / "plugins"
-    if vlc_plugins_dir.is_dir():
-        for p in sorted(vlc_plugins_dir.rglob("*.so")):
-            if not p.is_file():
-                continue
-            low = p.name.lower()
-            if any(low.startswith(pref) for pref in FORBIDDEN_ARCHR_LIB_PREFIXES):
-                continue
+    for name in REQUIRED_VLC_PLUGINS:
+        plugin = vlc_plugins_dir / name
+        if not plugin.is_file() or plugin.stat().st_size == 0:
+            raise SystemExit(f"Plugin VLC ausente: {name}. Execute tools/build_libvlc_arm64.sh.")
+    for p in sorted(vlc_plugins_dir.rglob("*.so")):
+        if p.is_file() and not p.name.lower().startswith(FORBIDDEN_ARCHR_LIB_PREFIXES):
             files.append(p)
 
     vlc_share_dir = runtime / "share" / "vlc"
@@ -290,7 +162,7 @@ def build_release_zip(distro: bool = False, packaged: bool = False, out_path: Pa
             if p.is_file():
                 files.append(p)
 
-    if (runtime / "update-repo.txt").is_file() and not distro:
+    if (runtime / "update-repo.txt").is_file() and not (distro or packaged):
         files.append(runtime / "update-repo.txt")
 
     for path in files:
@@ -321,11 +193,6 @@ def build_release_zip(distro: bool = False, packaged: bool = False, out_path: Pa
             out.writestr(info, path.read_bytes())
 
         if distro:
-            dinfo = zipfile.ZipInfo("kplayer/iptv_fetch.py")
-            dinfo.compress_type = zipfile.ZIP_DEFLATED
-            dinfo.external_attr = (0o100000 | 0o755) << 16
-            out.writestr(dinfo, DISTRO_USER_IPTV_STUB.encode("utf-8"))
-
             for marker, body in (
                 ("kplayer/distro-edition", "1\n"),
                 ("kplayer/packaged", "system\n"),

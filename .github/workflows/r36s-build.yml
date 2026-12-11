@@ -49,7 +49,9 @@ jobs:
       - name: Cachear núcleo libVLC ARM64
         uses: actions/cache@v4
         with:
-          path: ports/kplayer/lib
+          path: |
+            ports/kplayer/lib
+            ports/kplayer/share/vlc
           key: libvlc-3.0.23-arm64-${{ hashFiles('patches/kplayer-vlc.patch', 'tools/build_libvlc_arm64.sh') }}
       - name: Compilar núcleo libVLC ARM64
         run: bash tools/build_libvlc_arm64.sh

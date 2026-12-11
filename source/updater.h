@@ -30,6 +30,9 @@ static char kp_upd_toast_text[192] = "";
 static uint32_t kp_upd_progress_next_poll = 0;
 
 static bool kp_upd_is_disabled(void) {
+#ifdef KPLAYER_DISTRO_EDITION
+  return true;
+#else
   const char *env = getenv("KPLAYER_DISABLE_UPDATER");
   if (env && env[0]) {
     if (!strcmp(env, "1") || !strcasecmp(env, "true") ||
@@ -39,6 +42,7 @@ static bool kp_upd_is_disabled(void) {
   if (access("packaged", F_OK) == 0)
     return true;
   return false;
+#endif
 }
 
 static void kp_upd_set_system_managed(bool notify_user) {

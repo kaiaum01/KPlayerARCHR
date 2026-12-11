@@ -6,7 +6,8 @@ set -euo pipefail
 base="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 cd "$base"
 
-OUT_DIR="$base/ports/kplayer/lib"
+RUNTIME_DIR="${KPLAYER_VLC_RUNTIME_DIR:-$base/ports/kplayer}"
+OUT_DIR="$RUNTIME_DIR/lib"
 PLUGINS_OUT="$OUT_DIR/vlc/plugins"
 VLC_VERSION="3.0.23"
 VLC_TARBALL="vlc-${VLC_VERSION}.tar.xz"
@@ -21,7 +22,9 @@ if [ "$FORCE" -eq 0 ] \
    && [ -s "$OUT_DIR/libvlc.so.5" ] \
    && [ -s "$OUT_DIR/libvlccore.so.9" ] \
    && [ -s "$PLUGINS_OUT/video_output/libvmem_plugin.so" ] \
-   && [ -s "$PLUGINS_OUT/audio_output/libamem_plugin.so" ]; then
+   && [ -s "$PLUGINS_OUT/audio_output/libamem_plugin.so" ] \
+   && [ -s "$PLUGINS_OUT/access/libfilesystem_plugin.so" ] \
+   && [ -s "$PLUGINS_OUT/access/libhttp_plugin.so" ]; then
   echo "libvlc.so.5, libvlccore.so.9, and core ARM64 plugins already present in $OUT_DIR; skipping rebuild."
   file "$OUT_DIR/libvlc.so.5" "$OUT_DIR/libvlccore.so.9" || true
   exit 0
@@ -108,7 +111,7 @@ rm -rf "$PLUGINS_OUT"
 mkdir -p "$PLUGINS_OUT"
 
 STAGE_SHARE="$WORK_DIR/stage/usr/share/vlc"
-SHARE_OUT="$base/ports/kplayer/share/vlc"
+SHARE_OUT="$RUNTIME_DIR/share/vlc"
 if [ -d "$STAGE_SHARE" ] && [ -n "$(find "$STAGE_SHARE" -mindepth 1 -print -quit 2>/dev/null)" ]; then
   rm -rf "$SHARE_OUT"
   mkdir -p "$SHARE_OUT"
@@ -133,7 +136,8 @@ done
 for req in \
   "$PLUGINS_OUT/video_output/libvmem_plugin.so" \
   "$PLUGINS_OUT/audio_output/libamem_plugin.so" \
-  "$PLUGINS_OUT/access/libfilesystem_plugin.so"; do
+  "$PLUGINS_OUT/access/libfilesystem_plugin.so" \
+  "$PLUGINS_OUT/access/libhttp_plugin.so"; do
   if [ ! -s "$req" ]; then
     echo "ERROR: Required ARM64 VLC plugin missing: $req" >&2
     exit 1

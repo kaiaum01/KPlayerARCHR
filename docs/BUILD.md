@@ -23,9 +23,10 @@ aarch64-linux-gnu-gcc -O2 -std=gnu11 -D_FORTIFY_SOURCE=3 -DKPLAYER_DISTRO_EDITIO
 ### Package the Arch R Installable ZIP + SHA-256
 
 ```bash
+bash tools/build_libvlc_arm64.sh
 bash tools/fetch_7zip_arm64.sh
 python3 tools/package_release.py
-# Or Distro Edition:
+# For the system image, use the Distro Edition frontend built above:
 python3 tools/package_release.py --distro
 ```
 
@@ -33,10 +34,20 @@ Outputs:
 - `releases/KPlayer-v0.0.1-ArchR.zip` (or `releases/KPlayer-v0.0.1-ArchR-Distro.zip`)
 - `releases/KPlayer-v0.0.1-ArchR.zip.sha256`
 
-To rebuild the full VLC core from `upstream/vlc-3.0.23.tar.xz` with `patches/kplayer-vlc.patch`:
+To cross-compile locally with Zig, run `bash build.sh`. The frontend, VLC libraries, plugins, and available VLC data are staged under `output/`. For an image-managed package, `KPLAYER_DISTRO_EDITION=1 bash build.sh` disables the frontend updater. The `--distro` ZIP also adds the `packaged` marker, excludes the updater script and bundled radio presets, and includes the standard user IPTV helper with remote playlist and direct-link support. A regular ZIP can opt into system updates with `--packaged`.
+
+### Playback dependencies on Arch R
+
+The local VLC bundle lives at `kplayer/lib/vlc/plugins` with data in `kplayer/share/vlc`. The minimal build omits GnuTLS and libavcodec. For HTTPS radio and common audio codecs, the launcher can select system VLC 3 with both modules, or the player can fall back to `ffmpeg` when a radio stream fails. The Radio-Browser catalog requires `curl`. For full video and IPTV codec support, include system VLC with the appropriate codecs in the image.
+
+Check for missing plugin dependencies on the target by running this from the `kplayer` directory:
 
 ```bash
-bash build.sh
+find "$PWD/lib/vlc/plugins" -name '*.so' -type f -print0 |
+  while IFS= read -r -d '' plugin; do
+    missing=$(LD_LIBRARY_PATH="$PWD/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" ldd "$plugin" | awk '/not found/')
+    if [ -n "$missing" ]; then printf '%s\n%s\n' "$plugin" "$missing"; fi
+  done
 ```
 
 ## Automated Tests

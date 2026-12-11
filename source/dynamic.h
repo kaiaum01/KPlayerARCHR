@@ -406,7 +406,17 @@ static int load_vlc(void) {
   const char *prefer_sys = getenv("KPLAYER_PREFER_SYSTEM_VLC");
   bool try_sys_first = (prefer_sys && !strcmp(prefer_sys, "1"));
   void *handle = NULL;
-  if (try_sys_first) {
+  const char *sys_libdir = getenv("KPLAYER_SYSTEM_VLC_LIBDIR");
+  if (try_sys_first && sys_libdir && sys_libdir[0]) {
+    char core[PATH_MAX], vlc[PATH_MAX];
+    snprintf(core, sizeof(core), "%s/libvlccore.so.9", sys_libdir);
+    snprintf(vlc, sizeof(vlc), "%s/libvlc.so.5", sys_libdir);
+    if (!dlopen(core, RTLD_NOW | RTLD_GLOBAL) ||
+        !(handle = dlopen(vlc, RTLD_NOW | RTLD_GLOBAL))) {
+      fprintf(stderr, "Biblioteca VLC do sistema: %s\n", dlerror());
+      return 0;
+    }
+  } else if (try_sys_first) {
     (void)dlopen("libvlccore.so.9", RTLD_NOW | RTLD_GLOBAL);
     handle = dlopen("libvlc.so.5", RTLD_NOW | RTLD_GLOBAL);
   }

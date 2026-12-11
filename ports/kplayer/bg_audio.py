@@ -322,7 +322,7 @@ def build_audio_env(
     lib_dir = gdir / "lib"
     cur_ld = env.get("LD_LIBRARY_PATH", "")
     parts = [p for p in cur_ld.split(":") if p]
-    if lib_dir.is_dir() and str(lib_dir) not in parts:
+    if env.get("KPLAYER_PREFER_SYSTEM_VLC") != "1" and lib_dir.is_dir() and str(lib_dir) not in parts:
         parts.insert(0, str(lib_dir))
     if Path("/usr/lib/compat").is_dir() and "/usr/lib/compat" not in parts:
         parts.append("/usr/lib/compat")

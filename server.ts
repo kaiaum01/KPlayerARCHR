@@ -3415,7 +3415,7 @@ async function createServer() {
       return res.status(400).json({ error: 'Invalid stream URL' });
     }
     const controller = new AbortController();
-    req.on('close', () => controller.abort());
+    res.once('close', () => controller.abort());
     try {
       let hostMeta: StreamHeadersMeta | undefined = streamHeaderMap.get(target);
       if (!hostMeta) {
