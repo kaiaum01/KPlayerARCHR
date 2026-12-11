@@ -14,7 +14,7 @@ static bool kp_amem_muted = false;
 static int kp_amem_volume_pct = 100;
 static unsigned kp_amem_rate = 44100;
 static unsigned kp_amem_channels = 2;
-static uint64_t kp_amem_frames_total = 0;
+static _Atomic uint64_t kp_amem_frames_total = 0;
 static uint32_t kp_amem_last_tick = 0;
 
 static bool kp_audio_subsys_ok = false;
@@ -386,14 +386,14 @@ static bool kp_start_intro_wav(const char *path) {
 static pthread_mutex_t kp_ff_mutex = PTHREAD_MUTEX_INITIALIZER;
 static pthread_t kp_ff_thread;
 static bool kp_ff_thread_running = false;
-static volatile bool kp_ff_active = false;
-static volatile bool kp_ff_stop_req = false;
-static volatile bool kp_ff_paused = false;
-static volatile bool kp_ff_ended = false;
+static atomic_bool kp_ff_active = false;
+static atomic_bool kp_ff_stop_req = false;
+static atomic_bool kp_ff_paused = false;
+static atomic_bool kp_ff_ended = false;
 static pid_t kp_ff_pid = -1;
 static char kp_ff_uri[PATH_MAX];
 static long long kp_ff_base_ms = 0;
-static uint64_t kp_ff_samples_played = 0;
+static _Atomic uint64_t kp_ff_samples_played = 0;
 static char kp_ff_bin[PATH_MAX] = "";
 static bool kp_ff_bin_probed = false;
 
@@ -467,6 +467,12 @@ static void *kp_ff_worker(void *arg) {
   if (kp_ff_base_ms > 0) {
     char *const argv[] = {(char *)ff, "-nostdin", "-loglevel", "error",
                           "-ss", ss_buf, "-i", kp_ff_uri,
+                          "-vn", "-f", "s16le", "-ac", "2", "-ar", "44100",
+                          "pipe:1", NULL};
+    rc = posix_spawnp(&child, ff, &fa, NULL, argv, environ);
+  } else if (!strncmp(kp_ff_uri, "https://", 8) || !strncmp(kp_ff_uri, "http://", 7)) {
+    char *const argv[] = {(char *)ff, "-nostdin", "-loglevel", "error",
+                          "-rw_timeout", "15000000", "-i", kp_ff_uri,
                           "-vn", "-f", "s16le", "-ac", "2", "-ar", "44100",
                           "pipe:1", NULL};
     rc = posix_spawnp(&child, ff, &fa, NULL, argv, environ);

@@ -11,6 +11,10 @@ O KPlayer reproduz apenas links e listas informados por você.
 2. Ou copie seus arquivos .m3u, .m3u8 ou .txt para esta pasta:
      ports/kplayer/iptv_usuario/
 
+No port completo, o mesmo menu aceita endereços de catálogos de canais e
+filmes em formato de texto. O importador procura as listas no endereço
+informado pelo usuário.
+
 Formato opcional de playlists.txt (um link por linha):
   Minha Lista	https://exemplo.com/lista.m3u8
   Meu Canal	https://exemplo.com/stream.m3u8

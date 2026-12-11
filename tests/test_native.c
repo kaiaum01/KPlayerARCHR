@@ -94,6 +94,20 @@ int main(void) {
          !strcmp(parsed_radio[0].url, "http://stream") &&
          parsed_radio[0].bitrate == 128 &&
          !strcmp(parsed_radio[0].favicon, "https://example.org/radio.png"));
+  radio_connect_started = 100;
+  radio_vlc_connected = false;
+  kp_amem_active = true;
+  assert(!radio_connection_failed(libvlc_Buffering, 12099));
+  assert(radio_connection_failed(libvlc_Buffering, 12100));
+  assert(radio_connection_failed(libvlc_Playing, 12100));
+  assert(radio_connection_failed(libvlc_Error, 101));
+  kp_amem_frames_total = 1;
+  assert(!radio_connection_failed(libvlc_Playing, 12100));
+  assert(!radio_connection_failed(libvlc_Buffering, 24100));
+  assert(radio_connection_failed(libvlc_Stopped, 24100));
+  kp_amem_frames_total = 0;
+  kp_amem_active = false;
+  radio_vlc_connected = false;
   char radio_dir[] = "/tmp/kplayer-user-radio-XXXXXX";
   assert(mkdtemp(radio_dir));
   char radio_file[512];

@@ -18,6 +18,7 @@
 #include <pthread.h>
 #include <signal.h>
 #include <spawn.h>
+#include <stdatomic.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -3781,11 +3782,13 @@ int main(int argc, char **argv) {
     }
     radio_poll_play();
     radio_retry_tick();
-    if (active && kp_ff_active) {
+    if (active && kp_ff_thread_running) {
       if (!playing_radio && (int32_t)(frame - resume_next_save) >= 0) {
         save_resume();
         resume_next_save = frame + 10000;
       }
+      if (playing_radio && !paused && kp_amem_frames_total > 0)
+        radio_note_playing();
       if (kp_ff_ended) {
         kp_ffmpeg_stop();
         if (playing_radio) {
@@ -3824,7 +3827,20 @@ int main(int argc, char **argv) {
       }
       update_metadata();
       libvlc_state_t state = libvlc_media_player_get_state(player);
-      if (state == libvlc_Playing && playing_audio && !playing_iptv && !playing_news_video &&
+      if (playing_radio && radio_connection_failed(state, frame)) {
+        libvlc_media_player_stop(player);
+        kp_amem_release_device();
+        kp_amem_reset_counters();
+        if (!kp_ffmpeg_start(current_path, 0)) {
+          active = false;
+          playing_radio = false;
+          paused = false;
+          radio_schedule_retry();
+          mode = 7;
+        }
+        continue;
+      }
+      if (state == libvlc_Playing && playing_audio && !playing_radio && !playing_iptv && !playing_news_video &&
           kp_amem_active && !kp_audio_ff_checked && kp_audio_start_tick != 0 &&
           (int32_t)(frame - kp_audio_start_tick) >= 1400) {
         kp_audio_ff_checked = true;
@@ -3835,33 +3851,24 @@ int main(int argc, char **argv) {
           (void)kp_ffmpeg_start(current_path, cur_pos > 0 ? cur_pos : 0);
         }
       }
-      if (playing_radio && state == libvlc_Playing) radio_note_playing();
+      if (playing_radio && state == libvlc_Playing &&
+          (!kp_amem_active || kp_amem_frames_total > 0)) radio_note_playing();
       else if (playing_radio) radio_stable_since = 0;
       if (state == libvlc_Error) {
         if (playing_audio && !playing_iptv && !playing_news_video &&
-            (playing_radio || !kp_vlc_has_audio_decoders()) &&
+            !kp_vlc_has_audio_decoders() &&
             kp_ffmpeg_start(current_path, 0)) {
           kp_audio_ff_checked = true;
         } else {
           bool was_iptv = playing_iptv;
           bool was_news = playing_news_video;
-          bool was_radio = playing_radio;
-          if (was_radio) { active = false; playing_radio = false; paused = false; radio_schedule_retry(); }
-          else stop_media();
+          stop_media();
           notify(tr("Falha na reprodução. Consulte log.txt"));
-          if (was_radio)
-            mode = 7;
-          else if (was_news) mode = 15;
+          if (was_news) mode = 15;
           else if (was_iptv) mode = 8;
         }
       } else if (state == libvlc_Ended) {
-        if (playing_radio) {
-          active = false;
-          playing_radio = false;
-          paused = false;
-          radio_schedule_retry();
-          mode = 7;
-        } else if (playing_news_video) {
+        if (playing_news_video) {
           stop_media();
           mode = 15;
         } else if (playing_iptv) {

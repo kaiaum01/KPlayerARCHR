@@ -567,6 +567,8 @@ static RadioStation radio_current_station;
 static bool radio_retry_waiting;
 static int radio_retry_count;
 static uint32_t radio_retry_at, radio_nowplaying_next, radio_stable_since;
+static uint32_t radio_connect_started;
+static bool radio_vlc_connected;
 static char radio_nowplaying[256];
 static bool radio_play_is_busy(void);
 static void radio_cancel_retries(void) {
@@ -595,6 +597,16 @@ static void radio_note_playing(void) {
     radio_retry_count = 0;
     radio_stable_since = 0;
   }
+}
+
+static bool radio_connection_failed(libvlc_state_t state, uint32_t now) {
+  if (state == libvlc_Error || state == libvlc_Ended ||
+      (state == libvlc_Stopped && radio_vlc_connected))
+    return true;
+  if (state == libvlc_Playing && (!kp_amem_active || kp_amem_frames_total > 0))
+    radio_vlc_connected = true;
+  return !paused && !radio_vlc_connected &&
+         (uint32_t)(now - radio_connect_started) >= 12000u;
 }
 
 static void radio_update_nowplaying(void) {
@@ -727,6 +739,8 @@ static void radio_poll_play(void) {
   lyric_count = plain_count = 0;
   active = true;
   playing_audio = playing_radio = !is_video_stream;
+  radio_connect_started = SDL_GetTicks();
+  radio_vlc_connected = false;
   playing_iptv = station.is_iptv;
   playing_news_video = station.is_news_video;
   if (is_video_stream) { mode = 1; show_osd = true; osd_until = SDL_GetTicks() + 3000; }

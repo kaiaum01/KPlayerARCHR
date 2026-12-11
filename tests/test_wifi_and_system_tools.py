@@ -214,6 +214,9 @@ class ArchRAndDistroTests(unittest.TestCase):
                     dst.write_bytes(b"stub\n")
             helper = (root / "ports/kplayer/iptv_fetch.py").read_bytes()
             (runtime / "iptv_fetch.py").write_bytes(helper)
+            (runtime / "iptv_usuario/playlists.txt").write_text(
+                "https://example.org/catalog/\n", encoding="utf-8"
+            )
 
             out_zip = Path(tmp) / "distro-test.zip"
             with mock.patch.object(pkg, "BASE", fake_base):
@@ -222,6 +225,7 @@ class ArchRAndDistroTests(unittest.TestCase):
                 self.assertEqual(std_zip.name, f"KPlayer-v{pkg.VERSION}-ArchR.zip")
                 with zipfile.ZipFile(std_zip) as portable:
                     self.assertIn("kplayer/updater.py", portable.namelist())
+                    self.assertNotIn("kplayer/iptv_usuario/playlists.txt", portable.namelist())
                     self.assertIn("kplayer/radios_usuario/Aline FM.pls", portable.namelist())
                     catalog_module = portable.read("kplayer/iptv_catalog.py")
                 distro_default = pkg.build_release_zip(distro=True, packaged=True)
@@ -236,6 +240,7 @@ class ArchRAndDistroTests(unittest.TestCase):
                 self.assertIn("kplayer/distro-edition", names)
                 self.assertNotIn("kplayer/update-repo.txt", names)
                 self.assertNotIn("kplayer/updater.py", names)
+                self.assertNotIn("kplayer/iptv_usuario/playlists.txt", names)
                 self.assertNotIn("kplayer/iptv_catalog.py", names)
                 self.assertFalse(any(name.endswith(".pls") for name in names))
                 self.assertIn("kplayer/lib/vlc/plugins/access/libfilesystem_plugin.so", names)
