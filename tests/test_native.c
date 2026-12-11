@@ -1,6 +1,25 @@
+#define _POSIX_C_SOURCE 200809L
+#define _XOPEN_SOURCE 700
+#include <string.h>
+#include <unistd.h>
+
+/* An active fixture lists the media paths visible to access(). */
+static const char *const *test_media_paths;
+static int test_access(const char *path, int mode) {
+  if (test_media_paths && mode == F_OK &&
+      (!strncmp(path, "/roms/", 6) || !strncmp(path, "/storage/roms/", 14))) {
+    for (const char *const *entry = test_media_paths; *entry; entry++)
+      if (!strcmp(path, *entry)) return 0;
+    return -1;
+  }
+  return access(path, mode);
+}
+
+#define access test_access
 #define main kplayer_application_main
 #include "../source/kplayer.c"
 #undef main
+#undef access
 #undef NDEBUG
 #include <assert.h>
 static void test_video(unsigned iw, unsigned ih, unsigned ew, unsigned eh) {
@@ -1441,16 +1460,41 @@ int main(void) {
     assert(has_rm && has_rm2 && has_mp && has_mp2 && has_smp);
 
     const char *prev_lp0 = location_paths[0], *prev_lp2 = location_paths[2];
+    bool prev_available[LOCATION_COUNT];
+    memcpy(prev_available, location_available, sizeof(prev_available));
     bool prev_archr_loc = is_archr_system;
     is_archr_system = true;
     location_paths[0] = "/roms/bgmusic";
     location_paths[2] = "/roms/videos";
+    const char *storage_only[] = {"/storage/roms/music", "/storage/roms/mplayer", NULL};
+    test_media_paths = storage_only;
     refresh_locations();
     assert(!strcmp(location_paths[0], "/storage/roms/music"));
     assert(!strcmp(location_paths[2], "/storage/roms/mplayer"));
+
+    const char *both_mounts[] = {"/roms/music", "/roms/mplayer", "/roms/bgmusic",
+                                 "/roms/videos", storage_only[0], storage_only[1], NULL};
+    test_media_paths = both_mounts;
+    refresh_locations();
+    assert(!strcmp(location_paths[0], "/roms/music"));
+    assert(!strcmp(location_paths[2], "/roms/mplayer"));
+
+    const char *legacy_only[] = {"/roms/bgmusic", "/roms/videos", NULL};
+    test_media_paths = legacy_only;
+    refresh_locations();
+    assert(!strcmp(location_paths[0], "/roms/bgmusic"));
+    assert(!strcmp(location_paths[2], "/roms/videos"));
+
+    const char *no_mounts[] = {NULL};
+    test_media_paths = no_mounts;
+    refresh_locations();
+    assert(!strcmp(location_paths[0], "/roms/music"));
+    assert(!strcmp(location_paths[2], "/roms/mplayer"));
+    test_media_paths = NULL;
     is_archr_system = prev_archr_loc;
     location_paths[0] = prev_lp0;
     location_paths[2] = prev_lp2;
+    memcpy(location_available, prev_available, sizeof(prev_available));
 
     /* Display scaling across 720x720 (R36 Plus) and 1024x768 (RG43V PRO) without stretching */
     int prev_dm = display_mode;
