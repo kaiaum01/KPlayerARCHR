@@ -5,9 +5,9 @@
     {
       "version": "0.0.1",
       "releaseTag": "v0.0.1",
-      "releasedAt": "2026-12-11T01:56:31Z",
+      "releasedAt": "2026-12-11T03:25:58Z",
       "r36s": "updates/v0.0.1/KPlayer-v0.0.1-ArchR.zip",
-      "sha256": "9548e43b0d6508ec3cd6b28763dd0120d4cf74b6e919f13b7ca8f64fe87bea45",
+      "sha256": "b0dafd77484ef9ea7ac5b2a77cc06845d0f414b1b89995b3f3bd8c3ebf0e3231",
       "notes": [
         "Base 100% Arch R (Wayland/Sway + PipeWire + PortMaster):",
         "Desconexão completa de caminhos e ganchos legados do dArkOS/EmulationStation.",
