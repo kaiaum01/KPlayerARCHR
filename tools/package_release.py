@@ -131,6 +131,7 @@ def build_release_zip(distro: bool = False, packaged: bool = False, out_path: Pa
         runtime / "iptv_fetch.py",
     ]
     if not distro:
+        files.append(runtime / "iptv_catalog.py")
         files.extend(
             runtime / "radios_usuario" / name
             for name in (

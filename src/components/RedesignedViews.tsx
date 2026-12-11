@@ -62,7 +62,7 @@ export function getRedesignedHubApps(language: LanguageCode, weatherTemp?: numbe
       id: 'iptv',
       num: '04',
       name: 'IPTV',
-      sub: tr('Idiomas · Brasil Saimo', language),
+      sub: tr('Idiomas · Brasil', language),
       tag: tr('TV ao vivo & VOD', language),
       heroImg: '/assets/previews/cinema_still.jpg',
       icon: 'iptv',

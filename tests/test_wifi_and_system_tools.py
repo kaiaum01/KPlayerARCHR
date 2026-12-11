@@ -166,6 +166,7 @@ class ArchRAndDistroTests(unittest.TestCase):
                 "ports/kplayer/bg_audio.py",
                 "ports/kplayer/system_inject.py",
                 "ports/kplayer/system_tools.py",
+                "ports/kplayer/iptv_catalog.py",
                 "ports/kplayer/wifi_transfer.py",
                 "ports/kplayer/tuya_ctl.py",
                 "ports/kplayer/pdf_ops.py",
@@ -222,6 +223,7 @@ class ArchRAndDistroTests(unittest.TestCase):
                 with zipfile.ZipFile(std_zip) as portable:
                     self.assertIn("kplayer/updater.py", portable.namelist())
                     self.assertIn("kplayer/radios_usuario/Aline FM.pls", portable.namelist())
+                    catalog_module = portable.read("kplayer/iptv_catalog.py")
                 distro_default = pkg.build_release_zip(distro=True, packaged=True)
                 self.assertEqual(distro_default.name, f"KPlayer-v{pkg.VERSION}-ArchR-Distro.zip")
                 (runtime / "lib/vlc/plugins/access/libhttp_plugin.so").unlink()
@@ -234,14 +236,13 @@ class ArchRAndDistroTests(unittest.TestCase):
                 self.assertIn("kplayer/distro-edition", names)
                 self.assertNotIn("kplayer/update-repo.txt", names)
                 self.assertNotIn("kplayer/updater.py", names)
+                self.assertNotIn("kplayer/iptv_catalog.py", names)
                 self.assertFalse(any(name.endswith(".pls") for name in names))
                 self.assertIn("kplayer/lib/vlc/plugins/access/libfilesystem_plugin.so", names)
                 self.assertNotIn("kplayer/lib/vlc/plugins/video_output/libegl_x11_plugin.so", names)
                 self.assertIn("kplayer/share/vlc/lua/README.txt", names)
                 self.assertEqual(zf.read("kplayer/iptv_fetch.py"), helper)
                 user_iptv = helper.decode("utf-8")
-                self.assertNotIn("canais-saimo", user_iptv)
-                self.assertNotIn("filmes-saimo", user_iptv)
                 self.assertNotIn("pornhub", user_iptv)
                 self.assertNotIn("xvideos", user_iptv)
 
@@ -266,6 +267,36 @@ class ArchRAndDistroTests(unittest.TestCase):
                     subprocess.run([sys.executable, str(helper_path), command, url], cwd=work, check=True)
                     stored = (work / "iptv_usuario/playlists.txt").read_text(encoding="utf-8")
                     self.assertEqual(url in stored, command == "user-add-url")
+
+                import hashlib
+
+                (work / "iptv_catalog.py").write_bytes(catalog_module)
+                (work / "iptv_usuario/playlists.txt").write_text(
+                    "https://live.example.org/\nhttps://movies.example.org/\n",
+                    encoding="utf-8",
+                )
+                cache = work / "iptv/.cache"
+                cache.mkdir(parents=True, exist_ok=True)
+                fixtures = {
+                    "https://live.example.org/catalogo.txt": "canal: Canal teste\nfonte: https://example.org/live.m3u8\n",
+                    "https://movies.example.org/indice.txt": "base: CDN https://example.org/vod/\nA\t1\t0\n",
+                    "https://movies.example.org/filmes-A.txt": "Aventura\tdub=CDN:aventura\n",
+                }
+                for endpoint, content in fixtures.items():
+                    key = hashlib.sha1(endpoint.encode()).hexdigest()[:16]
+                    (cache / f"catalog_{key}.txt").write_text(content, encoding="utf-8")
+                for endpoint in ("https://live.example.org/", "https://movies.example.org/"):
+                    key = hashlib.sha1(endpoint.encode()).hexdigest()[:16]
+                    (cache / f"user_{key}.m3u").write_text("<html></html>", encoding="utf-8")
+                key = hashlib.sha1(b"https://live.example.org/indice.txt").hexdigest()[:16]
+                (cache / f"catalog_{key}.txt").write_text("<html></html>", encoding="utf-8")
+                subprocess.run(
+                    [sys.executable, str(helper_path), "list", "usuario", "all", str(items_out)],
+                    cwd=work, check=True,
+                )
+                items = items_out.read_text(encoding="utf-8")
+                self.assertIn("Canal teste\nhttps://example.org/live.m3u8", items)
+                self.assertIn("Aventura\nhttps://example.org/vod/aventura.mp4", items)
 
 
 if __name__ == "__main__":

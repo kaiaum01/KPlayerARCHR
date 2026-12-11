@@ -469,7 +469,7 @@ static const Translation translations[] = {
     {"TV & EPG", "TV & EPG", "TV y EPG", "ТВ и EPG", "TV & EPG", "TV & EPG"},
     {"Brasil • Ao vivo", "Live • Region", "En vivo • Región", "Эфир • Регион", "En direct • Région", "Live • Region"},
     {"Tuya IoT", "Tuya IoT", "Tuya IoT", "Tuya IoT", "Tuya IoT", "Tuya IoT"},
-    {"Idiomas • Brasil Saimo", "Languages • Brazil Saimo", "Idiomas • Brasil Saimo", "Языки • Бразилия Saimo", "Langues • Brésil Saimo", "Sprachen • Brasilien Saimo"},
+    {"Idiomas • Brasil", "Languages • Brazil", "Idiomas • Brasil", "Языки • Бразилия", "Langues • Brésil", "Sprachen • Brasilien"},
     {"Páginas", "Pages", "Páginas", "Страницы", "Pages", "Seiten"},
     {"+ Adicionar link / playlist (URL)", "+ Add link / playlist (URL)", "+ Añadir enlace / lista (URL)", "+ Добавить ссылку / плейлист (URL)", "+ Ajouter un lien / une liste (URL)", "+ Link / Playlist hinzufügen (URL)"},
     {"1. Reprodução de fontes abertas e links próprios", "1. Playback from open sources and your own links", "1. Reproducción de fuentes abiertas y enlaces propios", "1. Воспроизведение из открытых источников и по своим ссылкам", "1. Lecture de sources ouvertes et de vos propres liens", "1. Wiedergabe offener Quellen und eigener Links"},

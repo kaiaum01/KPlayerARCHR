@@ -260,7 +260,7 @@ static void draw_home_redesigned(void) {
       tr("Notícias"),    tr("Casa Smart"), tr("Arquivos"),   tr("Clima & Opções")};
   const char *hub_subs[8] = {
       "FLAC • MP3 • Letras",   "MP4 • MKV • Legendas",
-      "Estações ao vivo",      "Idiomas • Brasil Saimo",
+      "Estações ao vivo",      "Idiomas • Brasil",
       "Manchetes & Placar",    "Tuya • Luzes & Tomadas",
       "Raiz • Editor • 7-Zip", "Previsão & Ajustes"};
   const char *hub_tags[8] = {

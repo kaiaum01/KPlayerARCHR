@@ -36,6 +36,12 @@ Outputs:
 
 To cross-compile locally with Zig, run `bash build.sh`. The frontend, VLC libraries, plugins, and available VLC data are staged under `output/`. For an image-managed package, `KPLAYER_DISTRO_EDITION=1 bash build.sh` disables the frontend updater. The `--distro` ZIP also adds the `packaged` marker, excludes the updater script and bundled radio presets, and includes the standard user IPTV helper with remote playlist and direct-link support. A regular ZIP can opt into system updates with `--packaged`.
 
+### Optional IPTV catalogs in the full port
+
+The regular ZIP can import text catalogs from user-provided links under IPTV → Meus Links IPTV or in `kplayer/iptv_usuario/playlists.txt` (one URL per line). It recognizes channel catalogs with `canal:` and `fonte:` fields, and movie catalogs with an `indice.txt` index. When given a site root, it looks for the corresponding catalog files on that host.
+
+The `--distro` ZIP retains standard M3U/M3U8 and direct-link support. Both ZIPs exclude user playlist files and cached catalogs.
+
 ### Playback dependencies on Arch R
 
 The local VLC bundle lives at `kplayer/lib/vlc/plugins` with data in `kplayer/share/vlc`. The minimal build omits GnuTLS and libavcodec. For HTTPS radio and common audio codecs, the launcher can select system VLC 3 with both modules, or the player can fall back to `ffmpeg` when a radio stream fails. The Radio-Browser catalog requires `curl`. For full video and IPTV codec support, include system VLC with the appropriate codecs in the image.

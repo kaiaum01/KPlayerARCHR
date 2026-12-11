@@ -165,7 +165,7 @@ const DICTIONARY: Record<string, TranslationTuple> = {
   'Cinema local': ['Local cinema', 'Cine local', 'Локальное кино', 'Cinéma local', 'Lokales Kino'],
   'Estações ao vivo': ['Live stations', 'Emisoras en vivo', 'Прямые станции', 'Stations en direct', 'Live-Sender'],
   'TV ao vivo & VOD': ['Live TV & VOD', 'TV en vivo y VOD', 'ТВ и фильмы', 'TV en direct & VOD', 'Live-TV & VOD'],
-  'Idiomas · Brasil Saimo': ['Languages · Brazil Saimo', 'Idiomas · Brasil Saimo', 'Языки · Бразилия Saimo', 'Langues · Brésil Saimo', 'Sprachen · Brasilien Saimo'],
+  'Idiomas · Brasil': ['Languages · Brazil', 'Idiomas · Brasil', 'Языки · Бразилия', 'Langues · Brésil', 'Sprachen · Brasilien'],
   'Manchetes & Placar': ['Headlines & Scores', 'Titulares y Marcador', 'Заголовки и счёт', 'Titres & Scores', 'Schlagzeilen & Ergebnisse'],
   'Ao vivo · Região': ['Live · Region', 'En vivo · Región', 'Эфир · Регион', 'En direct · Région', 'Live · Region'],
   'Tuya · Luzes & Tomadas': ['Tuya · Lights & Plugs', 'Tuya · Luces y Enchufes', 'Tuya · Свет и розетки', 'Tuya · Lampes & Prises', 'Tuya · Licht & Steckdosen'],

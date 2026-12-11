@@ -22,6 +22,13 @@ import time
 import urllib.parse
 import urllib.request
 
+try:
+    import iptv_catalog as optional_catalog
+except ModuleNotFoundError as exc:
+    if exc.name != "iptv_catalog":
+        raise
+    optional_catalog = None
+
 UA = "KPlayer-ArchR/0.0.1"
 CACHE_DIR = Path("iptv/.cache")
 USER_DIR = Path("iptv_usuario")
@@ -211,6 +218,7 @@ def load_user_entries(refresh: bool = False) -> list[dict[str, str]]:
                     entries.append(item)
 
     urls = load_user_playlists_meta()
+    catalog_importer = None if Path(__file__).with_name("distro-edition").is_file() else optional_catalog
     if urls:
         def _load_one(label: str, url: str) -> list[dict[str, str]]:
             direct_item = [{
@@ -234,7 +242,14 @@ def load_user_entries(refresh: bool = False) -> list[dict[str, str]]:
                         "id": "Stream HLS",
                     }]
                 parsed = parse_m3u_entries(content, default_group=label)
-                return parsed if parsed else direct_item
+                if parsed:
+                    return parsed
+                if catalog_importer is not None:
+                    catalog = catalog_importer.load_catalog(
+                        url, content, fetch_text_cached, is_safe_url, refresh)
+                    if catalog is not None:
+                        return catalog
+                return direct_item
             except Exception:
                 return direct_item
 
