@@ -1,5 +1,6 @@
-KPlayer ARCH R v0.0.1
-- Suporte nativo ao Arch R (Wayland/Sway, PipeWire/ALSA, PortMaster)
+KPlayer ARCH R v0.0.2
+- Correção de áudio no player nativo (PulseAudio/PipeWire/amem/SDL) e no player Web
+- Video intro do Arch R antes da inicialização do KPlayer (intro.mp4 / splash PCM)
+- Versão Android removida e plugins libVLC autocontidos no port ($GAMEDIR/lib/vlc/plugins)
 - Gerenciador de arquivos completo na raiz (/), músicas em /roms/music e vídeos em /roms/mplayer
-- Suporte oficial 7-Zip (ip7z/7zip) + arquivos com senha
-- Mini-Player integrado nos ports via --bg-audio (L3 + R3) sem alterações em /etc ou /usr
+- Suporte oficial 7-Zip (ip7z/7zip) + arquivos com senha e Mini-Player nos ports (L3 + R3)

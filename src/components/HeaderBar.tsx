@@ -11,9 +11,9 @@ export interface UpdateBannerContextValue {
 }
 
 export const UpdateBannerContext = createContext<UpdateBannerContextValue>({
-  currentVersion: '0.0.1',
+  currentVersion: '0.0.2',
   updateAvailable: false,
-  latestVersion: '0.0.1',
+  latestVersion: '0.0.2',
   sleepRemainingMin: 0,
 });
 

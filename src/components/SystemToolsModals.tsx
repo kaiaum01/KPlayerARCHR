@@ -275,7 +275,7 @@ export function DiagnosticsScreen({
     { label: 'Backend de áudio', value: 'Web Audio / PipeWire · PulseAudio · ALSA' },
     { label: 'Brilho atual da tela', value: `${brightnessPct}%` },
     { label: 'Biblioteca indexada', value: `${trackCount} mídias · ${favCount} favoritos · ${playlistCount} playlists` },
-    { label: 'Versão instalada', value: 'KPlayer ARCH R v0.0.1' },
+    { label: 'Versão instalada', value: 'KPlayer ARCH R v0.0.2' },
   ];
 
   return (

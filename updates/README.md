@@ -4,7 +4,7 @@ Esta pasta é o canal oficial de **Auto-Update** do **KPlayer ARCH R** (Arch R e
 
 ## Como funciona a cada nova versão
 
-1. Atualize a versão em `source/version.h` (por exemplo, de `0.0.1` para `0.0.2`) e `package.json`, e faça commit/push na branch `main` (ou crie a tag `v0.0.2`).
+1. Atualize a versão em `source/version.h` (por exemplo, de `0.0.2` para `0.0.3`) e `package.json`, e faça commit/push na branch `main` (ou crie a tag `v0.0.3`).
 2. O workflow automático `.github/workflows/auto-update.yml`:
    - Compila **KPlayer ARCH R** (`KPlayer-vX.Y.Z-ArchR.zip` + `.sha256`).
    - Copia os pacotes compilados para `updates/vX.Y.Z/`.

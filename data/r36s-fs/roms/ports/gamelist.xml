@@ -8,6 +8,6 @@
   <game>
     <path>./IniciarJogo.sh</path>
     <name>Demo PortMaster Arch R</name>
-    <desc>Script .sh de exemplo para testar abertura e edição no KPlayer ARCH R v0.0.1.</desc>
+    <desc>Script .sh de exemplo para testar abertura e edição no KPlayer ARCH R v0.0.2.</desc>
   </game>
 </gameList>

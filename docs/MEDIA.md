@@ -1,9 +1,9 @@
-# Media, Visualizers & Metadata / Mídias, Visualizadores e Metadados — KPlayer ARCH R v0.0.1
+# Media, Visualizers & Metadata / Mídias, Visualizadores e Metadados — KPlayer ARCH R v0.0.2
 
 ## English
 
 ### Dedicated Fast-Loading Folders
-To keep startup instant without scanning thousands of ROMs, BIOS files, and emulator saves, KPlayer ARCH R v0.0.1 indexes dedicated media folders in **Music & Videos** (including `/storage/roms/*` symlinks, max recursion depth 8, files ≥ 50 KB, up to 4,096 items):
+To keep startup instant without scanning thousands of ROMs, BIOS files, and emulator saves, KPlayer ARCH R v0.0.2 indexes dedicated media folders in **Music & Videos** (including `/storage/roms/*` symlinks, max recursion depth 8, files ≥ 50 KB, up to 4,096 items):
 
 - **Music (Audio only):** `/roms/music`, `/roms/bgmusic`, `/roms2/music`, `/roms2/bgmusic` (plus `/storage/roms/music`, `/storage/roms/bgmusic`)
 - **Videos (Video only):** `/roms/mplayer`, `/roms/videos`, `/roms2/mplayer`, `/roms2/videos` (plus `/storage/roms/mplayer`, `/storage/roms/videos`)
@@ -29,7 +29,7 @@ Every release bundles vinyl-disc artwork inside `ports/kplayer/scraper/` without
 ## Português
 
 ### Pastas Dedicadas de Carregamento Rápido
-Para não sobrecarregar o console varrendo milhares de ROMs, BIOS e saves no cartão SD, o KPlayer ARCH R v0.0.1 indexa exclusivamente pastas dedicadas de mídia (incluindo os caminhos `/storage/roms/*` do Arch R, profundidade máxima de 8 subpastas, arquivos ≥ 50 KB, limite de 4.096 entradas):
+Para não sobrecarregar o console varrendo milhares de ROMs, BIOS e saves no cartão SD, o KPlayer ARCH R v0.0.2 indexa exclusivamente pastas dedicadas de mídia (incluindo os caminhos `/storage/roms/*` do Arch R, profundidade máxima de 8 subpastas, arquivos ≥ 50 KB, limite de 4.096 entradas):
 
 - **Músicas (somente áudio):** `/roms/music`, `/roms/bgmusic`, `/roms2/music`, `/roms2/bgmusic`
 - **Vídeos (somente vídeo):** `/roms/mplayer`, `/roms/videos`, `/roms2/mplayer`, `/roms2/videos`

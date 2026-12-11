@@ -1,5 +1,15 @@
 # Changelog — KPlayer ARCH R
 
+## v0.0.2 — Áudio Corrigido, Video Intro Arch R e Código Exclusivo para Console/Web
+
+- **Correção Completa de Áudio (`source/pcm_audio.h`, `source/dynamic.h`, `source/sfx.h`, `source/kplayer.c`, `ports/KPlayer.sh`, `src/App.tsx`, `src/components/VideoScreen.tsx`):**
+  - Nativo Arch R: detecção dinâmica e automática de saída de áudio funcional (PulseAudio / PipeWire via `/var/run/0-runtime-dir/pulse/native` ou `/run/user/$UID/pulse/native`, `amem` via SDL2 PCM e ALSA) com fallback imediato se `amem` não receber samples de um stream, garantindo som em músicas, vídeos, rádios e IPTV.
+  - Web Preview: `AudioContext` desbloqueado sob demanda, sem duplicação de `MediaElementAudioSourceNode`, sem envio de `crossOrigin="anonymous"` desnecessário quando o EQ está desligado, `muted = false` garantido em áudio/vídeo e roteamento automático de streams HTTP via `/api/stream`.
+- **Video Intro Oficial do Arch R Antes do KPlayer (`ports/kplayer/intro.mp4`, `ports/kplayer/intro-archr.png`, `ports/kplayer/intro-chime.wav`, `source/splash.h`, `src/components/IntroVideoOverlay.tsx`):**
+  - Exibe uma vinheta animada de ~2,9s com a arte oficial **ARCH R** e chime PCM estéreo antes de iniciar o menu principal do KPlayer (pode ser pulada pressionando `B`, `A`, `START` ou clicando em *Pular Intro*).
+- **Remoção da Versão Android:**
+  - Removidos todos os arquivos, builds Gradle, workflows e componentes da edição Android, mantendo o código enxuto e focado exclusivamente no **Arch R** e **Web Preview**.
+
 ## v0.0.1 — Edição Inicial Dedicada ao Arch R
 
 - **Arquitetura Nativa para Arch R (`ports/KPlayer.sh`, `ports/KPlayer (Beta).sh`, `source/kplayer.c`, `source/kp_overlay.c`):**

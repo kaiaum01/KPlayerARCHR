@@ -75,7 +75,7 @@ export function GameTrainerHud({
   repeatMode = 0,
   autoDucking = true,
   selectedRow,
-  modeSubtitle = 'Mini-Player nativo · v0.0.1',
+  modeSubtitle = 'Mini-Player nativo · v0.0.2',
   onSelectRow,
   onActivateRow,
   onVolumeDelta,
@@ -769,8 +769,8 @@ export function GameTrainerDemoStage({
             selectedRow={selectedRow}
             modeSubtitle={
               scene === 'es'
-                ? 'Arch R (Wayland / Sway) · v0.0.1'
-                : 'Port nativo (L3 + R3) · v0.0.1'
+                ? 'Arch R (Wayland / Sway) · v0.0.2'
+                : 'Port nativo (L3 + R3) · v0.0.2'
             }
             onSelectRow={onSelectRow}
             onActivateRow={onActivateRow}

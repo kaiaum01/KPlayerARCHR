@@ -224,6 +224,7 @@ export const VideoScreen = forwardRef<
       hls.loadSource(streamSrc);
       hls.attachMedia(video);
       hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        video.muted = false;
         video.play().catch(() => {});
       });
       hls.on(Hls.Events.ERROR, (_ev, data) => {
@@ -234,6 +235,7 @@ export const VideoScreen = forwardRef<
       });
     } else {
       video.src = streamSrc;
+      video.muted = false;
       video.play().catch(() => {});
     }
 
@@ -258,7 +260,10 @@ export const VideoScreen = forwardRef<
     const video = localRef.current;
     if (!video) return;
     if (paused) video.pause();
-    else video.play().catch(() => {});
+    else {
+      video.muted = false;
+      video.play().catch(() => {});
+    }
   }, [paused]);
 
   const seekAndFlash = useCallback(

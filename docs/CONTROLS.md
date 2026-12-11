@@ -1,4 +1,4 @@
-# Controls / Controles — KPlayer ARCH R v0.0.1
+# Controls / Controles — KPlayer ARCH R v0.0.2
 
 **English:** **B** confirms/opens and **A** goes back/cancels. **SELECT** opens or closes contextual Settings. **START** pauses/resumes active media. Tactile click sounds play on button presses (toggleable under **SELECT → Sons das teclas**).
 

@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/images/banner.svg" alt="KPlayer ARCH R v0.0.1 — Portable Media Center for Arch R" width="100%" />
+  <img src="docs/images/banner.svg" alt="KPlayer ARCH R v0.0.2 — Portable Media Center for Arch R" width="100%" />
 </p>
 
-<h1 align="center">KPlayer ARCH R v0.0.1</h1>
+<h1 align="center">KPlayer ARCH R v0.0.2</h1>
 
 <p align="center">
   <strong>Native Portable Media Center for Arch R (Arch Linux ARM / Wayland / PortMaster — C + SDL2 + libVLC ARM64)</strong><br />
@@ -17,24 +17,21 @@
   <a href="docs/BUILD.md">Build Guide</a> ·
   <a href="TERMS.md">Terms &amp; Transparency</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
-  <a href="releases/RELEASE_NOTES.md">v0.0.1 Release Notes</a> ·
+  <a href="releases/RELEASE_NOTES.md">v0.0.2 Release Notes</a> ·
   <a href="THIRD_PARTY.md">Licenses</a>
 </p>
 
 ---
 
-## What's New in KPlayer ARCH R v0.0.1
+## What's New in KPlayer ARCH R v0.0.2
 
-- **Native Arch Linux ARM (`aarch64`) & Wayland (`sway`) Integration:**
-  - Uses `SDL_VIDEODRIVER=wayland` automatically when `WAYLAND_DISPLAY` is active (never forcing `kmsdrm`), dynamic resolution scaling (`640×480`, `720×720`, `1024×768`), PipeWire/PulseAudio/`amem`/ALSA audio routing, and PortMaster discovery at `/storage/roms/ports/PortMaster` (`mod_ArchR.txt`).
-- **Self-Contained libVLC & Zero Host Modification:**
-  - Bundles plugins inside `$GAMEDIR/lib/vlc/plugins` (`VLC_PLUGIN_PATH`, with `/usr/lib/vlc/plugins` fallback) and never writes to `/etc` or `/usr`.
-  - Automatically activates the **Oceano Profundo** theme on first launch while preserving user choice afterward.
-- **Arch R Media Paths + Built-In Distro Edition Option:**
-  - Reads `/roms/music` and `/roms/mplayer` alongside `/roms(2)/bgmusic`, `/roms(2)/videos`, and `/storage/roms/*`.
-  - Supports `-DKPLAYER_DISTRO_EDITION` / `python3 tools/package_release.py --distro` to build `KPlayer-v0.0.1-ArchR-Distro.zip` and `KPLAYER_DISABLE_UPDATER=1` or `kplayer/packaged` for system-packaged updates. IPTV works strictly with user-provided links and playlists (`iptv_usuario/` or on-screen keyboard).
-- **In-Port Mini-Player (`L3 + R3`) Without System Injection:**
-  - Launch any `.sh` or executable via **Files (`Arquivos`)** with `./kplayer --bg-audio` + `libkp_overlay.so` (`L3 + R3`) or cleanly without it (`KPLAYER_DISABLE_OVERLAY=1`). Toggle automatic prompt/in-port mode under **`SELECT → Opções → Mini-Player nos ports (L3+R3)`**.
+- **Audio Playback Fixed (Native Arch R + Web):**
+  - Dynamic audio routing probes active PipeWire/PulseAudio sockets, SDL2 PCM (`amem`), and ALSA with automatic fallback so music, videos, radio, and IPTV always output sound cleanly.
+  - Fixed Web `<audio>` / `<video>` unmuting, duplicate `MediaElementAudioSourceNode` wiring, and cross-origin playback issues.
+- **Pre-Launch ARCH R Video Intro:**
+  - Plays a 2.9s animated **ARCH R** intro splash (`intro.mp4` / `intro-archr.png` + stereo PCM chime) before entering the main dashboard (skippable anytime).
+- **Android Build Removed · Self-Contained Arch R + Web Codebase:**
+  - Dropped the legacy Android build while preserving all native Arch R (`aarch64`, `sway` Wayland, PortMaster, `$GAMEDIR/lib/vlc/plugins`, zero `/etc` or `/usr` writes), `--distro`, and **Oceano Profundo** theme features.
 - **Full KPlayer Feature Set Preserved:**
   - **6 Languages** (PT-BR, EN, ES, RU, FR, DE) with regional adaptation, **18 Themes**, **10 WMP Visualizers**, **File Manager** (`PdfCraft` PDF reader, Text Editor, official `7zzs` 7-Zip), **Online Radio**, **User IPTV Links & Playlists**, **News & Placar da Bola**, **Open-Meteo Weather (`X`)**, **Smart Home (Smart Life US QR Code)**, **Wi-Fi Transfer**, **Diagnostics & Backups**, and **Auto-Updater (`updates/`)**.
 
@@ -42,7 +39,7 @@
 
 ## Installation on Arch R (PortMaster / Wayland)
 
-1. Download **`KPlayer-v0.0.1-ArchR.zip`** from **[Releases](../../releases)**. *(Do not install the GitHub source archive.)*
+1. Download **`KPlayer-v0.0.2-ArchR.zip`** from **[Releases](../../releases)**. *(Do not install the GitHub source archive.)*
 2. Extract it and copy **`KPlayer.sh`** and the **`kplayer/`** directory to `/storage/roms/ports/` (or `/roms/ports/`, `/roms2/ports/`).
 3. Add your media to the dedicated folders (fast boot — ROMs/BIOS/saves are never scanned):
 

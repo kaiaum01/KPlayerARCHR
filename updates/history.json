@@ -1,7 +1,20 @@
 {
   "schemaVersion": 2,
-  "latest": "0.0.1",
+  "latest": "0.0.2",
   "releases": [
+    {
+      "version": "0.0.2",
+      "releaseTag": "v0.0.2",
+      "releasedAt": "2026-12-11T03:45:00Z",
+      "r36s": "updates/v0.0.2/KPlayer-v0.0.2-ArchR.zip",
+      "sha256": "",
+      "notes": [
+        "Áudio corrigido no player nativo (PulseAudio/PipeWire/amem/SDL) e no player Web:",
+        "Detecção automática de socket PipeWire/PulseAudio, fallback imediato quando amem não recebe áudio e reprodução Web sem bloqueio de EQ/muted.",
+        "Video intro oficial do Arch R antes de abrir o KPlayer (intro.mp4 / intro-archr.png + chime PCM).",
+        "Versão Android removida do repositório; mantidos Wayland/Sway, PortMaster, plugins libVLC autocontidos e tema Oceano Profundo."
+      ]
+    },
     {
       "version": "0.0.1",
       "releaseTag": "v0.0.1",
@@ -11,7 +24,7 @@
       "notes": [
         "Base 100% Arch R (Wayland/Sway + PipeWire + PortMaster):",
         "Desconexão completa de caminhos e ganchos legados do dArkOS/EmulationStation.",
-        "SDL_VIDEODRIVER=wayland automático sob sway, descoberta do PortMaster em /storage/roms/ports/PortMaster (mod_ArchR.txt) e tema Oceano Profundo ativado automaticamente na primeira i",
+        "SDL_VIDEODRIVER=wayland automático sob sway, descoberta do PortMaster em /storage/roms/ports/PortMaster (mod_ArchR.txt) e tema Oceano Profundo ativado automaticamente na primeira inicialização",
         "libVLC Autocontido & Sistema Intacto (/etc e /usr):",
         "Prioriza $GAMEDIR/lib/vlc/plugins e $GAMEDIR/share/vlc com fallback para /usr/lib/vlc/plugins.",
         "Nenhuma escrita em /etc ou /usr. O Mini-Player (L3 + R3) opera de forma isolada nos ports abertos pelo Gerenciador de Arquivos (--bg-audio)."

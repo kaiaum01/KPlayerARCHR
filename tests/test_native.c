@@ -1603,6 +1603,46 @@ int main(void) {
     assert(chdir(saved_cwd2) == 0 && rmdir(upd_tmp) == 0);
   }
 
+  /* v0.0.2: Native WAV intro parser, libVLC amem callbacks, intro texture & KPLAYER_VERSION */
+  {
+    assert(!strcmp(KPLAYER_VERSION, "0.0.2"));
+
+    unsigned char wav[52] = {
+      'R','I','F','F', 44,0,0,0, 'W','A','V','E',
+      'f','m','t',' ', 16,0,0,0, 1,0, 1,0, 0x44,0xac,0,0, 0x88,0x58,0x01,0, 2,0, 16,0,
+      'd','a','t','a', 8,0,0,0,
+      0x34,0x12, 0x00,0x80, 0xff,0x7f, 0x01,0x00
+    };
+    int16_t *pcm = NULL;
+    size_t frames = 0;
+    unsigned rate = 0;
+    assert(kp_parse_wav_s16_stereo(wav, sizeof(wav), &pcm, &frames, &rate));
+    assert(pcm != NULL && frames == 4 && rate == 44100u);
+    assert(pcm[0] == 0x1234 && pcm[1] == 0x1234);
+    assert(pcm[2] == -32768 && pcm[3] == -32768);
+    assert(pcm[4] == 32767 && pcm[5] == 32767);
+    assert(pcm[6] == 1 && pcm[7] == 1);
+    free(pcm);
+    pcm = NULL;
+    assert(!kp_parse_wav_s16_stereo((const unsigned char *)"NOPE", 4, &pcm, &frames, &rate));
+
+    kp_amem_set_volume_cb(NULL, 0.75f, false);
+    assert(kp_amem_volume_pct == 75 && !kp_amem_muted);
+    kp_amem_set_volume_cb(NULL, 2.5f, true);
+    assert(kp_amem_volume_pct == 150 && kp_amem_muted);
+    kp_amem_set_volume_cb(NULL, 1.0f, false);
+    kp_amem_release_device();
+    kp_amem_shutdown();
+
+    int ilw = 0, ilh = 0;
+    SDL_Texture *itex = kp_load_intro_logo_texture(&ilw, &ilh);
+    assert(itex != NULL && ilw == 640 && ilh == 480);
+    draw_intro_frame(itex, ilw, ilh, 0.25f, 2.90f);
+    draw_intro_frame(itex, ilw, ilh, 1.45f, 2.90f);
+    draw_intro_frame(NULL, 0, 0, 2.70f, 2.90f);
+    SDL_DestroyTexture(itex);
+  }
+
   SDL_DestroyTexture(video_texture);
   video_texture = NULL;
   for (int i = 0; i < CACHE; i++) {

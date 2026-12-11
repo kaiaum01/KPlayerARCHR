@@ -29,7 +29,7 @@ except ModuleNotFoundError as exc:
         raise
     optional_catalog = None
 
-UA = "KPlayer-ArchR/0.0.1"
+UA = "KPlayer-ArchR/0.0.2"
 CACHE_DIR = Path("iptv/.cache")
 USER_DIR = Path("iptv_usuario")
 USER_PLAYLISTS_FILE = USER_DIR / "playlists.txt"

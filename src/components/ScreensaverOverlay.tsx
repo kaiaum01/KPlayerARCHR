@@ -27,43 +27,9 @@ export const SCREENSAVER_VIZ_LABELS = [
   'Galáxia Espiral',
 ] as const;
 
-// Cache Web Audio analyser per HTMLAudioElement so reopening never fails
-const audioAnalyserCache = new WeakMap<
-  HTMLAudioElement,
-  { ctx: AudioContext; analyser: AnalyserNode; data: Uint8Array<ArrayBuffer> }
->();
-
-function getOrAttachAnalyser(audio: HTMLAudioElement | null) {
-  if (!audio) return null;
-  const cached = audioAnalyserCache.get(audio);
-  if (cached) {
-    if (cached.ctx.state === 'suspended') {
-      cached.ctx.resume().catch(() => {});
-    }
-    return cached;
-  }
-  try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return null;
-    const ctx = new AudioCtx();
-    const src = ctx.createMediaElementSource(audio);
-    const analyser = ctx.createAnalyser();
-    analyser.fftSize = 128;
-    analyser.smoothingTimeConstant = 0.78;
-    src.connect(analyser);
-    analyser.connect(ctx.destination);
-    const data = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount));
-    const bundle = { ctx, analyser, data };
-    audioAnalyserCache.set(audio, bundle);
-    return bundle;
-  } catch {
-    return null;
-  }
-}
-
 export interface ScreensaverOverlayProps {
   theme: KpTheme;
-  audioElement: HTMLAudioElement | null;
+  audioAnalyser?: AnalyserNode | null;
   isPlaying: boolean;
   activeTrack: MediaTrack | null;
   activeRadio: RadioStation | null;
@@ -89,7 +55,7 @@ function formatPtDate(now: Date): string {
 
 export const ScreensaverOverlay: React.FC<ScreensaverOverlayProps> = ({
   theme,
-  audioElement,
+  audioAnalyser,
   isPlaying,
   activeTrack,
   activeRadio,
@@ -146,7 +112,9 @@ export const ScreensaverOverlay: React.FC<ScreensaverOverlayProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const analyserBundle = getOrAttachAnalyser(audioElement);
+    const freqData = audioAnalyser
+      ? new Uint8Array(new ArrayBuffer(audioAnalyser.frequencyBinCount))
+      : null;
     const bands = new Float32Array(32);
     const peaks = new Float32Array(32);
     let raf = 0;
@@ -174,14 +142,14 @@ export const ScreensaverOverlay: React.FC<ScreensaverOverlayProps> = ({
 
       // Read real Web Audio FFT if signal is present; otherwise synthesize musical spectrum
       let realSignal = false;
-      if (analyserBundle && isPlaying) {
-        analyserBundle.analyser.getByteFrequencyData(analyserBundle.data);
+      if (audioAnalyser && freqData && isPlaying) {
+        audioAnalyser.getByteFrequencyData(freqData);
         let sum = 0;
-        for (let i = 0; i < 32; i++) sum += analyserBundle.data[i];
+        for (let i = 0; i < 32; i++) sum += freqData[i];
         if (sum > 24) {
           realSignal = true;
           for (let i = 0; i < 32; i++) {
-            const v = Math.min(1, analyserBundle.data[i] / 230);
+            const v = Math.min(1, freqData[i] / 230);
             bands[i] = bands[i] * 0.55 + v * 0.45;
             peaks[i] = bands[i] > peaks[i] ? bands[i] : Math.max(bands[i], peaks[i] - 0.014);
           }
@@ -714,7 +682,7 @@ export const ScreensaverOverlay: React.FC<ScreensaverOverlayProps> = ({
 
     raf = window.requestAnimationFrame(draw);
     return () => window.cancelAnimationFrame(raf);
-  }, [audioElement, isPlaying, activeRadio?.name, activeTrack?.title, effectiveViz]);
+  }, [audioAnalyser, isPlaying, activeRadio?.name, activeTrack?.title, effectiveViz]);
 
   const timeHm = useMemo(
     () => `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`,

@@ -1,9 +1,9 @@
-# Instalação / Installation — KPlayer ARCH R v0.0.1
+# Instalação / Installation — KPlayer ARCH R v0.0.2
 
 ## Português
 
 ### Instalação nova no Arch R (Wayland / PortMaster)
-1. Baixe **`KPlayer-v0.0.1-ArchR.zip`** na aba **Releases** do GitHub. *(Não baixe o ZIP de código-fonte do repositório como instalador.)*
+1. Baixe **`KPlayer-v0.0.2-ArchR.zip`** na aba **Releases** do GitHub. *(Não baixe o ZIP de código-fonte do repositório como instalador.)*
 2. Extraia o pacote e copie para `/storage/roms/ports/` (ou `/roms/ports/` / `/roms2/ports/`):
    - **`KPlayer.sh`** (lançador fixo sem espaços, com suporte nativo ao PortMaster em `/storage/roms/ports/PortMaster` e `mod_ArchR.txt`)
    - pasta **`kplayer/`** (binário ARM64, plugins libVLC em `lib/vlc/plugins`, sprites, fontes, scripts auxiliares e artes em `kplayer/scraper/`)
@@ -33,7 +33,7 @@
 
 ## English
 
-1. Download **`KPlayer-v0.0.1-ArchR.zip`** from GitHub **Releases**. *(Do not install the source archive.)*
+1. Download **`KPlayer-v0.0.2-ArchR.zip`** from GitHub **Releases**. *(Do not install the source archive.)*
 2. Extract and copy **`KPlayer.sh`** and the **`kplayer/`** directory into `/storage/roms/ports/` (or `/roms/ports/`, `/roms2/ports/`).
 3. Open **Ports → KPlayer** from `archr-launcher`.
    - KPlayer never modifies `/etc`, `/usr`, or your `gamelist.xml`.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Arch R Mini-Player guard & status helper for KPlayer ARCH R v0.0.1.
+"""Arch R Mini-Player guard & status helper for KPlayer ARCH R v0.0.2.
 
 Arch R stores system files under read-only/update-managed /etc and /usr and uses
 `archr-launcher` (Wayland/Sway + PortMaster) instead of EmulationStation.

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 2,
-  "version": "0.0.1",
-  "nextVersion": "0.0.2",
+  "version": "0.0.2",
+  "nextVersion": "0.0.3",
   "channel": "stable",
   "platform": "archr",
-  "releaseTag": "v0.0.1",
-  "releasePageUrl": "https://github.com/kaiaum01/KPlayerARCHR/releases/tag/v0.0.1",
-  "releasedAt": "2026-12-11T03:25:58Z",
+  "releaseTag": "v0.0.2",
+  "releasePageUrl": "https://github.com/kaiaum01/KPlayerARCHR/releases/tag/v0.0.2",
+  "releasedAt": "2026-12-11T03:45:00Z",
   "repository": "kaiaum01/KPlayerARCHR",
   "branch": "main",
   "updatesDir": "updates",
@@ -25,24 +25,22 @@
     "resume.cfg"
   ],
   "notes": [
-    "Base 100% Arch R (Wayland/Sway + PipeWire + PortMaster):",
-    "Desconexão completa de caminhos e ganchos legados do dArkOS/EmulationStation.",
-    "SDL_VIDEODRIVER=wayland automático sob sway, descoberta do PortMaster em /storage/roms/ports/PortMaster (mod_ArchR.txt) e tema Oceano Profundo ativado automaticamente na primeira i",
-    "libVLC Autocontido & Sistema Intacto (/etc e /usr):",
-    "Prioriza $GAMEDIR/lib/vlc/plugins e $GAMEDIR/share/vlc com fallback para /usr/lib/vlc/plugins.",
-    "Nenhuma escrita em /etc ou /usr. O Mini-Player (L3 + R3) opera de forma isolada nos ports abertos pelo Gerenciador de Arquivos (--bg-audio)."
+    "Áudio corrigido no player nativo (PulseAudio/PipeWire/amem/SDL) e no player Web:",
+    "Detecção automática de socket PipeWire/PulseAudio, fallback imediato quando amem não recebe áudio e reprodução Web sem bloqueio de EQ/muted.",
+    "Video intro oficial do Arch R antes de abrir o KPlayer (intro.mp4 / intro-archr.png + chime PCM).",
+    "Versão Android removida do repositório; mantidos Wayland/Sway, PortMaster, plugins libVLC autocontidos e tema Oceano Profundo."
   ],
   "r36s": {
-    "filename": "KPlayer-v0.0.1-ArchR.zip",
-    "path": "updates/v0.0.1/KPlayer-v0.0.1-ArchR.zip",
-    "url": "https://raw.githubusercontent.com/kaiaum01/KPlayerARCHR/main/updates/v0.0.1/KPlayer-v0.0.1-ArchR.zip",
-    "releaseUrl": "https://github.com/kaiaum01/KPlayerARCHR/releases/download/v0.0.1/KPlayer-v0.0.1-ArchR.zip",
-    "sha256Url": "https://raw.githubusercontent.com/kaiaum01/KPlayerARCHR/main/updates/v0.0.1/KPlayer-v0.0.1-ArchR.zip.sha256",
-    "sha256": "b0dafd77484ef9ea7ac5b2a77cc06845d0f414b1b89995b3f3bd8c3ebf0e3231",
-    "sizeBytes": 20615717
+    "filename": "KPlayer-v0.0.2-ArchR.zip",
+    "path": "updates/v0.0.2/KPlayer-v0.0.2-ArchR.zip",
+    "url": "https://raw.githubusercontent.com/kaiaum01/KPlayerARCHR/main/updates/v0.0.2/KPlayer-v0.0.2-ArchR.zip",
+    "releaseUrl": "https://github.com/kaiaum01/KPlayerARCHR/releases/download/v0.0.2/KPlayer-v0.0.2-ArchR.zip",
+    "sha256Url": "https://raw.githubusercontent.com/kaiaum01/KPlayerARCHR/main/updates/v0.0.2/KPlayer-v0.0.2-ArchR.zip.sha256",
+    "sha256": "",
+    "sizeBytes": 0
   },
   "web": {
-    "version": "0.0.1",
+    "version": "0.0.2",
     "reloadRequired": true
   }
 }

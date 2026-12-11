@@ -1,10 +1,10 @@
-# Build and Test / Compilação e Testes — KPlayer ARCH R v0.0.1
+# Build and Test / Compilação e Testes — KPlayer ARCH R v0.0.2
 
-## Arch R v0.0.1: GitHub Actions & Local Cross-Compilation
+## Arch R v0.0.2: GitHub Actions & Local Cross-Compilation
 
-The workflow **Compilar KPlayer ARCH R** (`.github/workflows/r36s-build.yml`) cross-compiles the C/SDL2 frontend for ARM64 (`-O2 -std=gnu11 -D_FORTIFY_SOURCE=3 -Wall -Wextra -Werror`), builds `libkp_overlay.so`, fetches static ARM64 `7zzs` via `tools/fetch_7zip_arm64.sh`, runs native sanitizer & Python unit tests, packages `releases/KPlayer-v0.0.1-ArchR.zip` (with `KPlayer.sh`, `kplayer/`, and scraper artwork in `kplayer/scraper/`), and publishes the GitHub Release + `updates/` manifest automatically.
+The workflow **Compilar KPlayer ARCH R** (`.github/workflows/r36s-build.yml`) cross-compiles the C/SDL2 frontend for ARM64 (`-O2 -std=gnu11 -D_FORTIFY_SOURCE=3 -Wall -Wextra -Werror`), builds `libkp_overlay.so`, fetches static ARM64 `7zzs` via `tools/fetch_7zip_arm64.sh`, runs native sanitizer & Python unit tests, packages `releases/KPlayer-v0.0.2-ArchR.zip` (with `KPlayer.sh`, `kplayer/`, intro media, and scraper artwork in `kplayer/scraper/`), and publishes the GitHub Release + `updates/` manifest automatically.
 
-Pushing a version tag such as `v0.0.1` triggers **KPlayer ARCH R - Compilar e preparar release** (`.github/workflows/release-r36s.yml`).
+Pushing a version tag such as `v0.0.2` triggers **KPlayer ARCH R - Compilar e preparar release** (`.github/workflows/release-r36s.yml`).
 
 ### Compile the ARM64 Frontend Locally (Linux)
 
@@ -31,8 +31,8 @@ python3 tools/package_release.py --distro
 ```
 
 Outputs:
-- `releases/KPlayer-v0.0.1-ArchR.zip` (or `releases/KPlayer-v0.0.1-ArchR-Distro.zip`)
-- `releases/KPlayer-v0.0.1-ArchR.zip.sha256`
+- `releases/KPlayer-v0.0.2-ArchR.zip` (or `releases/KPlayer-v0.0.2-ArchR-Distro.zip`)
+- `releases/KPlayer-v0.0.2-ArchR.zip.sha256`
 
 To cross-compile locally with Zig, run `bash build.sh`. The frontend, VLC libraries, plugins, and available VLC data are staged under `output/`. For an image-managed package, `KPLAYER_DISTRO_EDITION=1 bash build.sh` disables the frontend updater. The `--distro` ZIP also adds the `packaged` marker, excludes the updater script and bundled radio presets, and includes the standard user IPTV helper with remote playlist and direct-link support. A regular ZIP can opt into system updates with `--packaged`.
 

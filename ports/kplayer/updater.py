@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Safe atomic auto-updater for KPlayer ARCH R (v0.0.1).
+"""Safe atomic auto-updater for KPlayer ARCH R (v0.0.2).
 
 Checks the GitHub updates/latest.json channel (with GitHub Releases fallback)
 for any version newer than the installed one, downloads and SHA-256 verifies
@@ -25,7 +25,7 @@ import urllib.parse
 import urllib.request
 import zipfile
 
-CURRENT_FALLBACK = "0.0.1"
+CURRENT_FALLBACK = "0.0.2"
 UA = f"KPlayer-Updater/{CURRENT_FALLBACK}"
 ALLOWED_HOSTS = {
     "raw.githubusercontent.com",

@@ -154,6 +154,9 @@ class ArchRAndDistroTests(unittest.TestCase):
                 "ports/kplayer/libkp_overlay.so",
                 "ports/kplayer/kplayer.gptk",
                 "ports/kplayer/cover.png",
+                "ports/kplayer/intro-archr.png",
+                "ports/kplayer/intro-chime.wav",
+                "ports/kplayer/intro.mp4",
                 "ports/kplayer/scraper/kplayer-image.png",
                 "ports/kplayer/scraper/kplayer-thumb.png",
                 "ports/kplayer/scraper/kplayer-marquee.png",
@@ -225,6 +228,9 @@ class ArchRAndDistroTests(unittest.TestCase):
                 self.assertEqual(std_zip.name, f"KPlayer-v{pkg.VERSION}-ArchR.zip")
                 with zipfile.ZipFile(std_zip) as portable:
                     self.assertIn("kplayer/updater.py", portable.namelist())
+                    self.assertIn("kplayer/intro-archr.png", portable.namelist())
+                    self.assertIn("kplayer/intro-chime.wav", portable.namelist())
+                    self.assertIn("kplayer/intro.mp4", portable.namelist())
                     self.assertNotIn("kplayer/iptv_usuario/playlists.txt", portable.namelist())
                     self.assertIn("kplayer/radios_usuario/Aline FM.pls", portable.namelist())
                     catalog_module = portable.read("kplayer/iptv_catalog.py")
@@ -238,6 +244,9 @@ class ArchRAndDistroTests(unittest.TestCase):
                 names = set(zf.namelist())
                 self.assertIn("kplayer/packaged", names)
                 self.assertIn("kplayer/distro-edition", names)
+                self.assertIn("kplayer/intro-archr.png", names)
+                self.assertIn("kplayer/intro-chime.wav", names)
+                self.assertIn("kplayer/intro.mp4", names)
                 self.assertNotIn("kplayer/update-repo.txt", names)
                 self.assertNotIn("kplayer/updater.py", names)
                 self.assertNotIn("kplayer/iptv_usuario/playlists.txt", names)

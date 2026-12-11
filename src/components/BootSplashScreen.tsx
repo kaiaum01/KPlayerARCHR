@@ -144,7 +144,7 @@ export const BootSplashScreen: React.FC<BootSplashScreenProps> = ({
             }}
             className="mt-2 px-3 py-0.5 rounded-full text-[10.5px] font-extrabold tracking-wider"
           >
-            v0.0.1 • Arch R
+            v0.0.2 • Arch R
           </div>
 
           <p style={{ color: theme.muted }} className="mt-1.5 text-[12px] font-medium text-center">

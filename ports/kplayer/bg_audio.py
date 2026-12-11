@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Native in-game background audio & KPlayer Mini-Player handoff for KPlayer ARCH R (v0.0.1).
+"""Native in-game background audio & KPlayer Mini-Player handoff for KPlayer ARCH R (v0.0.2).
 
 Invoked by `ports/KPlayer.sh` when `./kplayer` exits with code 43 after writing
 `ports/kplayer/.bg-launch.json`. Keeps music/radio playback alive while a

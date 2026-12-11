@@ -1,6 +1,6 @@
 #!/bin/bash
-# KPlayer ARCH R v0.0.1 - Arch R / Wayland / PipeWire / PortMaster (Beta)
-KPLAYER_VERSION="0.0.1"
+# KPlayer ARCH R v0.0.2 - Arch R / Wayland / PipeWire / PortMaster (Beta)
+KPLAYER_VERSION="0.0.2"
 script_dir="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)" || exit 1
 GAMEDIR="$script_dir/kplayer"
 cd "$GAMEDIR" || exit 1
@@ -50,7 +50,31 @@ for ddir in "$GAMEDIR/share/vlc" /usr/share/vlc; do
     if [ -d "$ddir" ]; then kp_vlc_data="$ddir"; break; fi
 done
 export VLC_DATA_PATH="${kp_vlc_data:-$GAMEDIR/share/vlc}"
-if [ -n "${WAYLAND_DISPLAY:-}" ] && [ -z "${SDL_VIDEODRIVER:-}" ]; then
+kp_aout="amem"
+kp_pulse_sock=""
+for _ps in "${XDG_RUNTIME_DIR:-}/pulse/native" /var/run/0-runtime-dir/pulse/native /run/user/*/pulse/native; do
+    if [ -n "$_ps" ] && [ -S "$_ps" ]; then kp_pulse_sock="$_ps"; break; fi
+done
+kp_pipewire_sock=""
+for _pw in "${XDG_RUNTIME_DIR:-}/pipewire-0" /var/run/0-runtime-dir/pipewire-0 /run/user/*/pipewire-0; do
+    if [ -n "$_pw" ] && [ -S "$_pw" ]; then kp_pipewire_sock="$_pw"; break; fi
+done
+if [ -n "$kp_pulse_sock" ]; then
+    export PULSE_SERVER="${PULSE_SERVER:-unix:$kp_pulse_sock}"
+    export SDL_AUDIODRIVER="${SDL_AUDIODRIVER:-pulseaudio}"
+elif [ -n "$kp_pipewire_sock" ] && [ -z "${SDL_AUDIODRIVER:-}" ]; then
+    export PIPEWIRE_RUNTIME_DIR="${PIPEWIRE_RUNTIME_DIR:-$(dirname "$kp_pipewire_sock")}"
+fi
+if [ -n "$kp_pulse_sock" ] && [ -f "$VLC_PLUGIN_PATH/audio_output/libpulse_plugin.so" ]; then
+    kp_aout="pulse"
+elif [ -f "$VLC_PLUGIN_PATH/audio_output/libamem_plugin.so" ]; then
+    kp_aout="amem"
+elif [ -f "$VLC_PLUGIN_PATH/audio_output/libalsa_plugin.so" ]; then
+    kp_aout="alsa"
+fi
+export KPLAYER_AOUT="${KPLAYER_AOUT:-$kp_aout}"
+export KPLAYER_BG_AOUT="${KPLAYER_BG_AOUT:-$KPLAYER_AOUT}"
+if [ -n "${WAYLAND_DISPLAY:-}" ] && { [ -z "${SDL_VIDEODRIVER:-}" ] || [ "$SDL_VIDEODRIVER" = "kmsdrm" ]; }; then
     export SDL_VIDEODRIVER="wayland"
 fi
 cleanup() {

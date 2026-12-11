@@ -65,6 +65,7 @@ import { GameTrainerDemoStage, TRAINER_ROW_COUNT } from './components/GameTraine
 import { IptvScreen, type IptvScreenHandle } from './components/IptvScreen';
 import { RedesignedHomeView, RedesignedMusicView } from './components/RedesignedViews';
 import { BootSplashScreen, type BootPreloadStatus } from './components/BootSplashScreen';
+import { IntroVideoOverlay } from './components/IntroVideoOverlay';
 import {
   DiagnosticsScreen,
   SavedPlaylistsModal,
@@ -78,12 +79,12 @@ import scraperBoxartImg from './assets/images/kplayer_boxart_disc_v208_179539140
 import scraperMarqueeImg from './assets/images/kplayer_marquee_transparent_v208.png';
 import scraperFanartImg from './assets/images/kplayer_fanart_disc_v208_1795391408989.jpg';
 
-const APP_VERSION = '0.0.1';
+const APP_VERSION = '0.0.2';
 const DEFAULT_CHANGELOG_NOTES: string[] = [
-  'KPlayer ARCH R v0.0.1: build dedicada para Arch R (aarch64, Wayland/Sway, PipeWire/ALSA e PortMaster em /storage/roms/ports/PortMaster).',
-  'Plugins libVLC autocontidos no port ($GAMEDIR/lib/vlc/plugins) + leitura nativa de /roms/music, /roms/mplayer, bgmusic e videos.',
-  'Preservação total do sistema Arch R: nenhuma escrita em /etc ou /usr, Mini-Player (L3+R3) nativo nos ports (--bg-audio) e tema oficial Arch R como principal.',
-  'Suporte completo mantido: 6 idiomas, IPTV por links do usuário (.m3u / .m3u8 / URLs), Rádio Online, Notícias & Placar, Clima Open-Meteo, Casa Smart, PDF e Wi-Fi Transfer.',
+  'KPlayer ARCH R v0.0.2: correção completa de áudio no player nativo (libVLC amem/PulseAudio/PipeWire + fallback FFmpeg PCM) e no player web (roteamento Web Audio/CORS e vídeos sem mudo).',
+  'Nova intro em vídeo ARCH R exibida antes de iniciar o KPlayer (com áudio de abertura e opção de pular).',
+  'Código 100% dedicado ao Arch R e web preview (edição Android removida completamente).',
+  'Mantidos todos os recursos: 6 idiomas, IPTV por links do usuário (.m3u / .m3u8), Rádio Online, Notícias & Placar, Clima Open-Meteo, Casa Smart, PDF e Mini-Player nos ports (L3 + R3).',
 ];
 
 const TRAINER_DEMO_FALLBACK_TRACKS = [
@@ -357,8 +358,8 @@ export default function App() {
     themeIndex >= 0 && themeIndex < visibleThemes.length ? themeIndex : DEFAULT_THEME_INDEX;
   const theme = visibleThemes[effectiveThemeIndex] ?? KP_THEMES[DEFAULT_THEME_INDEX] ?? KP_THEMES[0];
 
-  // Screen navigation — always starts on animated boot splash screen every time player turns on
-  const [screen, setScreen] = useState<ScreenMode>('boot');
+  // Screen navigation — always starts with the pre-launch ARCH R video intro before boot
+  const [screen, setScreen] = useState<ScreenMode>('intro');
   const [prevScreen, setPrevScreen] = useState<ScreenMode>('home');
   const [termsPage, setTermsPage] = useState(0);
   const [termsReturn, setTermsReturn] = useState<ScreenMode>('welcome');
@@ -375,8 +376,9 @@ export default function App() {
   const [noticeReturn, setNoticeReturn] = useState<ScreenMode>('home');
   const [dashFocus, setDashFocus] = useState(0);
 
-  // Boot splash animation & upfront preload state
+  // Intro video + Boot splash animation & upfront preload state
   const [bootRunId, setBootRunId] = useState(0);
+  const [introDoneForRun, setIntroDoneForRun] = useState<number>(-1);
   const [bootProgress, setBootProgress] = useState(6);
   const [bootStep, setBootStep] = useState('Iniciando K PLAYER');
   const [bootFading, setBootFading] = useState(false);
@@ -839,7 +841,16 @@ export default function App() {
   const onboardedRef = useRef(onboarded);
   onboardedRef.current = onboarded;
 
+  const finishIntro = useCallback(() => {
+    setIntroDoneForRun(bootRunId);
+    setScreen('boot');
+  }, [bootRunId]);
+
   useEffect(() => {
+    if (introDoneForRun !== bootRunId) {
+      setScreen('intro');
+      return;
+    }
     let cancelled = false;
     setScreen('boot');
     setBootFading(false);
@@ -969,14 +980,16 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [bootRunId, fetchUserRadios]);
+  }, [bootRunId, introDoneForRun, fetchUserRadios]);
 
-  // Web Audio Equalizer chain
+  // Web Audio Equalizer + Analyser chain (only attached when EQ > 0 so CORS-less audio/radio streams play natively)
+  const [eqAttached, setEqAttached] = useState<boolean>(false);
   const eqNodesRef = useRef<{
     ctx: AudioContext;
     low: BiquadFilterNode;
     mid: BiquadFilterNode;
     high: BiquadFilterNode;
+    analyser: AnalyserNode;
   } | null>(null);
 
   const ensureAudioEq = useCallback(() => {
@@ -995,11 +1008,16 @@ export default function App() {
       const high = ctx.createBiquadFilter();
       high.type = 'highshelf';
       high.frequency.value = 6000;
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 128;
+      analyser.smoothingTimeConstant = 0.78;
       src.connect(low);
       low.connect(mid);
       mid.connect(high);
-      high.connect(ctx.destination);
-      eqNodesRef.current = { ctx, low, mid, high };
+      high.connect(analyser);
+      analyser.connect(ctx.destination);
+      eqNodesRef.current = { ctx, low, mid, high, analyser };
+      setEqAttached(true);
     } catch {
       // Fallback without Web Audio EQ
     }
@@ -1007,12 +1025,18 @@ export default function App() {
 
   useEffect(() => {
     const preset = EQ_PRESETS[eqIdx] ?? EQ_PRESETS[0];
+    if (eqIdx > 0 && !eqNodesRef.current && audioRef.current?.src) {
+      ensureAudioEq();
+    }
     if (eqNodesRef.current) {
+      if (eqNodesRef.current.ctx.state === 'suspended') {
+        eqNodesRef.current.ctx.resume().catch(() => {});
+      }
       eqNodesRef.current.low.gain.value = preset.low;
       eqNodesRef.current.mid.gain.value = preset.mid;
       eqNodesRef.current.high.gain.value = preset.high;
     }
-  }, [eqIdx]);
+  }, [eqIdx, ensureAudioEq]);
 
   // Sleep timer with live remaining-minutes countdown + Pause / Poweroff action
   useEffect(() => {
@@ -1092,6 +1116,7 @@ export default function App() {
     try {
       const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       const ctx = new AudioCtx();
+      void ctx.resume().catch(() => {});
       [440, 554.37, 659.25].forEach((freq, i) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
@@ -1104,6 +1129,9 @@ export default function App() {
         osc.start(ctx.currentTime + i * 0.09);
         osc.stop(ctx.currentTime + i * 0.09 + 0.36);
       });
+      window.setTimeout(() => {
+        void ctx.close().catch(() => {});
+      }, 800);
       notify('Teste de som reproduzido (A4 · C#5 · E5)');
     } catch {
       notify('Áudio indisponível no navegador');
@@ -1224,7 +1252,10 @@ export default function App() {
 
       const audio = audioRef.current;
       if (!audio || !track.url) return;
-      ensureAudioEq();
+      audio.muted = false;
+      if (eqIdx > 0 || eqNodesRef.current) {
+        ensureAudioEq();
+      }
       if (eqNodesRef.current?.ctx.state === 'suspended') {
         eqNodesRef.current.ctx.resume().catch(() => {});
       }
@@ -1245,14 +1276,18 @@ export default function App() {
           notify(tr('Não foi possível abrir a mídia', language));
         });
     },
-    [ensureAudioEq, playbackRate, screen, language, notify, recordHistory]
+    [eqIdx, ensureAudioEq, playbackRate, screen, language, notify, recordHistory]
   );
 
   const playRadioStation = useCallback(
     (station: RadioStation) => {
       const audio = audioRef.current;
       if (!audio) return;
-      ensureAudioEq();
+      audio.muted = false;
+      const useEqGraph = eqIdx > 0 || eqNodesRef.current !== null;
+      if (useEqGraph) {
+        ensureAudioEq();
+      }
       if (eqNodesRef.current?.ctx.state === 'suspended') {
         eqNodesRef.current.ctx.resume().catch(() => {});
       }
@@ -1262,9 +1297,9 @@ export default function App() {
       setCurrentMs(0);
       recordHistory('radio', station.name, station.country);
 
-      // Use server proxy for HTTP streams (avoid HTTPS mixed-content block) or fallback on error
+      // Use server proxy for HTTP streams or when Web Audio EQ is active (same-origin CORS compliance)
       const proxied = `/api/stream?url=${encodeURIComponent(station.url)}`;
-      const initialSrc = station.url.startsWith('http://') ? proxied : station.url;
+      const initialSrc = station.url.startsWith('http://') || useEqGraph ? proxied : station.url;
       audio.src = initialSrc;
       audio.playbackRate = 1.0;
 
@@ -1295,7 +1330,7 @@ export default function App() {
           }
         });
     },
-    [ensureAudioEq, language, notify, recordHistory]
+    [eqIdx, ensureAudioEq, language, notify, recordHistory]
   );
 
   const togglePlayPause = useCallback(() => {
@@ -1317,6 +1352,7 @@ export default function App() {
       return;
     }
     if (audio.paused) {
+      audio.muted = false;
       if (eqNodesRef.current?.ctx.state === 'suspended') {
         eqNodesRef.current.ctx.resume().catch(() => {});
       }
@@ -1648,7 +1684,11 @@ export default function App() {
     (initialSec?: OptionSectionId) => {
       const origin = screen === 'options' ? prevScreen : screen;
       if (screen !== 'options') {
-        setPrevScreen(screen === 'boot' || screen === 'welcome' || screen === 'tutorial' ? 'home' : screen);
+        setPrevScreen(
+          screen === 'intro' || screen === 'boot' || screen === 'welcome' || screen === 'tutorial'
+            ? 'home'
+            : screen
+        );
       }
       const ctx: OptionsContext =
         origin === 'video'
@@ -1737,6 +1777,7 @@ export default function App() {
     const isAudioOrRadioPlaying =
       isPlaying && (Boolean(activeRadio) || activeTrack?.kind === 'audio');
     const blockedScreen =
+      screen === 'intro' ||
       screen === 'boot' ||
       screen === 'welcome' ||
       screen === 'terms' ||
@@ -2001,6 +2042,13 @@ export default function App() {
 
       if ((btn === 'L3' || btn === 'R3') && screen === 'filemanager' && fileManagerRef.current?.isInGameLaunch()) {
         fileManagerRef.current.handleButton(btn);
+        return;
+      }
+
+      if (screen === 'intro') {
+        if (btn === 'B' || btn === 'A' || btn === 'START') {
+          finishIntro();
+        }
         return;
       }
 
@@ -2383,6 +2431,7 @@ export default function App() {
       secretThemesUnlocked,
       visibleThemes.length,
       theme.uiStyle,
+      finishIntro,
     ]
   );
 
@@ -2482,7 +2531,7 @@ export default function App() {
       />
       <audio
         ref={audioRef}
-        crossOrigin="anonymous"
+        crossOrigin={eqIdx > 0 || eqAttached ? 'anonymous' : undefined}
         onTimeUpdate={(e) => {
           const a = e.currentTarget;
           setCurrentMs(a.currentTime * 1000);
@@ -2690,6 +2739,11 @@ export default function App() {
                   }
                   className="kp-screen"
                 >
+            {/* ==================== PRE-LAUNCH ARCH R VIDEO INTRO ==================== */}
+            {screen === 'intro' && (
+              <IntroVideoOverlay key={`intro-${bootRunId}`} onComplete={finishIntro} />
+            )}
+
             {/* ==================== ANIMATED BOOT SPLASH SCREEN ==================== */}
             {screen === 'boot' && (
               <BootSplashScreen
@@ -2796,7 +2850,7 @@ export default function App() {
                       }}
                       className="mt-1.5 px-3 py-0.5 rounded-full text-[10px] font-extrabold tracking-wider"
                     >
-                      v0.0.1 • Arch R
+                      v0.0.2 • Arch R
                     </div>
                   </div>
 
@@ -5604,7 +5658,7 @@ export default function App() {
             {screensaverActive && (
               <ScreensaverOverlay
                 theme={theme}
-                audioElement={audioRef.current}
+                audioAnalyser={eqNodesRef.current?.analyser ?? null}
                 isPlaying={isPlaying}
                 activeTrack={activeTrack}
                 activeRadio={activeRadio}
@@ -5748,7 +5802,7 @@ export default function App() {
                   Pacote Compilado ARM64 • Arch R
                 </div>
                 <h2 className="text-xl font-extrabold mt-0.5">
-                  KPlayer ARCH R v0.0.1
+                  KPlayer ARCH R v0.0.2
                 </h2>
               </div>
               <button
@@ -5764,7 +5818,7 @@ export default function App() {
               <div className="w-[144px] shrink-0 rounded-xl overflow-hidden border border-white/15 bg-[radial-gradient(circle_at_center,rgba(29,185,84,0.18),rgba(10,12,16,0.96))] p-2 flex items-center justify-center shadow-lg">
                 <img
                   src={scraperCoverImg}
-                  alt="Capa transparente KPlayer ARCH R v0.0.1"
+                  alt="Capa transparente KPlayer ARCH R v0.0.2"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-contain"
                 />
@@ -5773,13 +5827,13 @@ export default function App() {
                 <div className="flex justify-between gap-2">
                   <span className="text-zinc-400">Arquivo</span>
                   <span className="font-semibold text-zinc-100 truncate">
-                    {r36sInfo?.filename ?? 'KPlayer-v0.0.1-ArchR.zip'}
+                    {r36sInfo?.filename ?? 'KPlayer-v0.0.2-ArchR.zip'}
                   </span>
                 </div>
                 <div className="flex justify-between gap-2">
                   <span className="text-zinc-400">Lançador .sh</span>
                   <span className="font-medium text-[#1db954] truncate">
-                    KPlayer.sh (Arch R v0.0.1)
+                    KPlayer.sh (Arch R v0.0.2)
                   </span>
                 </div>
                 <div className="flex justify-between gap-2">
@@ -5843,7 +5897,7 @@ export default function App() {
             <div className="mt-3 text-xs text-zinc-300 space-y-1.5">
               <div className="font-bold text-zinc-100">Como instalar no Arch R (PortMaster / Wayland):</div>
               <ol className="list-decimal list-inside space-y-1 text-zinc-300">
-                <li>Baixe e extraia <code className="text-zinc-100">KPlayer-v0.0.1-ArchR.zip</code>.</li>
+                <li>Baixe e extraia <code className="text-zinc-100">KPlayer-v0.0.2-ArchR.zip</code>.</li>
                 <li>
                   Copie <code className="text-zinc-100">KPlayer.sh</code> e a pasta{' '}
                   <code className="text-zinc-100">kplayer/</code> para{' '}
@@ -5858,22 +5912,22 @@ export default function App() {
                 </li>
               </ol>
               <p className="text-[11px] text-zinc-400 pt-1">
-                Inclui binário ARM64 nativo v0.0.1 para Arch Linux ARM (aarch64 / Wayland / PipeWire) + 6 idiomas com adaptação regional + IPTV por links do usuário (.m3u / .m3u8) + Casa Smart + Mini-Player nos ports (L3 + R3) + Transferência Wi-Fi + Leitor de PDF, Editor de Texto e 7-Zip.
+                Inclui binário ARM64 nativo v0.0.2 para Arch Linux ARM (aarch64 / Wayland / PipeWire) + 6 idiomas com adaptação regional + IPTV por links do usuário (.m3u / .m3u8) + Casa Smart + Mini-Player nos ports (L3 + R3) + Transferência Wi-Fi + Leitor de PDF, Editor de Texto e 7-Zip.
               </p>
             </div>
 
             <div className="mt-4 flex items-center gap-2.5">
               <a
                 href="/api/r36s/download"
-                download="KPlayer-v0.0.1-ArchR.zip"
+                download="KPlayer-v0.0.2-ArchR.zip"
                 style={{ backgroundColor: theme.accent, color: theme.accentFg ?? theme.bg }}
                 className="flex-1 py-2.5 px-4 rounded-xl text-center text-sm font-extrabold hover:brightness-110 transition-all"
               >
-                ⬇ Baixar KPlayer-v0.0.1-ArchR.zip
+                ⬇ Baixar KPlayer-v0.0.2-ArchR.zip
               </a>
               <a
                 href="/api/r36s/sha256"
-                download="KPlayer-v0.0.1-ArchR.zip.sha256"
+                download="KPlayer-v0.0.2-ArchR.zip.sha256"
                 className="py-2.5 px-3.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-zinc-200 transition-colors"
               >
                 .sha256

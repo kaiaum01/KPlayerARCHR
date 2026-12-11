@@ -1,6 +1,6 @@
 #!/bin/bash
-# KPlayer ARCH R v0.0.1 - Arch R / Wayland / PipeWire / PortMaster
-KPLAYER_VERSION="0.0.1"
+# KPlayer ARCH R v0.0.2 - Arch R / Wayland / PipeWire / PortMaster
+KPLAYER_VERSION="0.0.2"
 script_dir="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)" || exit 1
 GAMEDIR="$script_dir/kplayer"
 cd "$GAMEDIR" || exit 1

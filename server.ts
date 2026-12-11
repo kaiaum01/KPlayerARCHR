@@ -130,7 +130,7 @@ async function fetchTextTimeout(url: string, timeoutMs = 14_000): Promise<string
   try {
     const res = await fetch(url, {
       signal: controller.signal,
-      headers: { 'User-Agent': 'KPlayer-ArchR/0.0.1' },
+      headers: { 'User-Agent': 'KPlayer-ArchR/0.0.2' },
     });
     clearTimeout(timer);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -447,7 +447,7 @@ async function fetchJsonWithFallback(paths: string[], timeoutMs = 8000): Promise
     try {
       const res = await fetch(url, {
         signal: controller.signal,
-        headers: { 'User-Agent': 'KPlayer-ArchR/0.0.1' },
+        headers: { 'User-Agent': 'KPlayer-ArchR/0.0.2' },
       });
       clearTimeout(timer);
       if (res.ok) return await res.json();
@@ -468,7 +468,7 @@ async function createServer() {
   app.use('/sprites', express.static(path.join(__dirname, 'ports', 'kplayer', 'sprites')));
   app.use('/fonts', express.static(path.join(__dirname, 'extras', 'fontes-modernas')));
 
-  const r36sZipFilename = 'KPlayer-v0.0.1-ArchR.zip';
+  const r36sZipFilename = 'KPlayer-v0.0.2-ArchR.zip';
   const r36sZipPath = path.join(__dirname, 'releases', r36sZipFilename);
   const r36sShaPath = `${r36sZipPath}.sha256`;
 
@@ -483,14 +483,14 @@ async function createServer() {
       }
       return res.json({
         ready: true,
-        version: '0.0.1',
+        version: '0.0.2',
         filename: r36sZipFilename,
         sizeBytes: stat.size,
         sha256,
         arch: 'ARM64 (aarch64 / Arch R / Wayland / PortMaster)',
       });
     } catch {
-      return res.status(404).json({ ready: false, version: '0.0.1', filename: r36sZipFilename });
+      return res.status(404).json({ ready: false, version: '0.0.2', filename: r36sZipFilename });
     }
   });
 
@@ -549,7 +549,7 @@ async function createServer() {
 
   function nextPatchVersion(ver: string): string {
     const m = ver.trim().replace(/^v/i, '').match(SEMVER_RE);
-    if (!m) return '0.0.2';
+    if (!m) return '0.0.3';
     return `${m[1]}.${m[2]}.${Number(m[3]) + 1}`;
   }
 
@@ -575,7 +575,7 @@ async function createServer() {
     } catch {
       // Fallback below
     }
-    return '0.0.1';
+    return '0.0.2';
   }
 
   async function readLocalUpdateManifest(): Promise<Record<string, unknown> | null> {
@@ -1169,7 +1169,7 @@ async function createServer() {
         try {
           const r = await fetch(
             `https://site.api.espn.com/apis/site/v2/sports/soccer/${lg.id}/scoreboard`,
-            { signal: controller.signal, headers: { 'User-Agent': 'KPlayer-ArchR/0.0.1' } }
+            { signal: controller.signal, headers: { 'User-Agent': 'KPlayer-ArchR/0.0.2' } }
           );
           clearTimeout(timer);
           if (!r.ok) return;
@@ -1280,7 +1280,7 @@ async function createServer() {
     try {
       const r = await fetch(
         `https://site.api.espn.com/apis/site/v2/sports/soccer/${league}/summary?event=${id}`,
-        { signal: controller.signal, headers: { 'User-Agent': 'KPlayer-ArchR/0.0.1' } }
+        { signal: controller.signal, headers: { 'User-Agent': 'KPlayer-ArchR/0.0.2' } }
       );
       clearTimeout(timer);
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -1478,7 +1478,7 @@ async function createServer() {
     try {
       const r = await fetch('https://ipwho.is/', {
         signal: controller.signal,
-        headers: { 'User-Agent': 'KPlayer-Weather/0.0.1' },
+        headers: { 'User-Agent': 'KPlayer-Weather/0.0.2' },
       });
       const data = (await r.json()) as {
         success?: boolean;
@@ -1573,7 +1573,7 @@ async function createServer() {
       const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=pt&format=json`;
       const upstream = await fetch(url, {
         signal: controller.signal,
-        headers: { 'User-Agent': 'KPlayer-Weather/0.0.1' },
+        headers: { 'User-Agent': 'KPlayer-Weather/0.0.2' },
       });
       clearTimeout(timer);
       if (!upstream.ok) return res.status(502).json({ results: [], error: 'geocoding_unavailable' });
@@ -1636,7 +1636,7 @@ async function createServer() {
         `&timezone=auto&forecast_days=7`;
       const upstream = await fetch(apiUrl, {
         signal: controller.signal,
-        headers: { 'User-Agent': 'KPlayer-Weather/0.0.1' },
+        headers: { 'User-Agent': 'KPlayer-Weather/0.0.2' },
       });
       clearTimeout(timer);
       if (!upstream.ok) return res.status(502).json({ error: 'weather_unavailable' });
@@ -1920,7 +1920,7 @@ async function createServer() {
         });
         const upstream = await fetch(`https://newsdata.io/api/1/latest?${params.toString()}`, {
           signal: controller.signal,
-          headers: { 'User-Agent': 'KPlayer-ArchR/0.0.1', Accept: 'application/json' },
+          headers: { 'User-Agent': 'KPlayer-ArchR/0.0.2', Accept: 'application/json' },
         });
         clearTimeout(timer);
         if (upstream.ok) {
@@ -2201,19 +2201,19 @@ async function createServer() {
 
       await writeIfMissing(
         'roms/ports/kplayer/settings.cfg',
-        'theme=17\nvisualizer=0\nkey_sfx=1\nbg_audio=0\nversion=0.0.1\n'
+        'theme=17\nvisualizer=0\nkey_sfx=1\nbg_audio=0\nversion=0.0.2\n'
       );
       await writeIfMissing(
         'roms/ports/kplayer/changelog.txt',
-        'KPlayer ARCH R v0.0.1\n- Build dedicada ao Arch R (aarch64, Wayland/Sway, PipeWire/ALSA e PortMaster em /storage/roms/ports/PortMaster)\n- Plugins libVLC autocontidos no port ($GAMEDIR/lib/vlc/plugins) e suporte a /roms/music e /roms/mplayer\n- Sistema Arch R 100% preservado: zero escrita em /etc ou /usr, com Mini-Player nos ports (L3 + R3)\n'
+        'KPlayer ARCH R v0.0.2\n- Correção de áudio no player nativo (PulseAudio/PipeWire/amem/SDL) e no player Web\n- Video intro oficial do Arch R antes de abrir o KPlayer (intro.mp4 / splash PCM)\n- Versão Android removida e plugins libVLC autocontidos no port ($GAMEDIR/lib/vlc/plugins)\n'
       );
       await writeIfMissing(
         'roms/ports/kplayer/guia.html',
-        '<!DOCTYPE html>\n<html lang="pt-BR">\n<head>\n  <meta charset="UTF-8" />\n  <title>Guia Arch R — KPlayer ARCH R v0.0.1</title>\n</head>\n<body>\n  <h1>KPlayer ARCH R v0.0.1</h1>\n  <p>Player nativo para Arch R (Wayland/Sway, PipeWire/ALSA, /roms/music e /roms/mplayer) com Mini-Player nos ports (L3 + R3).</p>\n</body>\n</html>\n'
+        '<!DOCTYPE html>\n<html lang="pt-BR">\n<head>\n  <meta charset="UTF-8" />\n  <title>Guia Arch R — KPlayer ARCH R v0.0.2</title>\n</head>\n<body>\n  <h1>KPlayer ARCH R v0.0.2</h1>\n  <p>Player nativo para Arch R (Wayland/Sway, PipeWire/ALSA, /roms/music e /roms/mplayer) com Mini-Player nos ports (L3 + R3).</p>\n</body>\n</html>\n'
       );
       await writeIfMissing(
         'roms/ports/gamelist.xml',
-        '<?xml version="1.0" encoding="UTF-8"?>\n<gameList>\n  <game>\n    <path>./KPlayer.sh</path>\n    <name>KPlayer</name>\n    <desc>Player de mídia, rádio, IPTV, notícias, placar, Casa Smart e gerenciador de arquivos para Arch R.</desc>\n  </game>\n  <game>\n    <path>./IniciarJogo.sh</path>\n    <name>Demo PortMaster Arch R</name>\n    <desc>Script .sh de exemplo para testar abertura com ou sem Mini-Player KPlayer ARCH R v0.0.1.</desc>\n  </game>\n</gameList>\n'
+        '<?xml version="1.0" encoding="UTF-8"?>\n<gameList>\n  <game>\n    <path>./KPlayer.sh</path>\n    <name>KPlayer</name>\n    <desc>Player de mídia, rádio, IPTV, notícias, placar, Casa Smart e gerenciador de arquivos para Arch R.</desc>\n  </game>\n  <game>\n    <path>./IniciarJogo.sh</path>\n    <name>Demo PortMaster Arch R</name>\n    <desc>Script .sh de exemplo para testar abertura com ou sem Mini-Player KPlayer ARCH R v0.0.2.</desc>\n  </game>\n</gameList>\n'
       );
       await writeIfMissing(
         'roms/ports/IniciarJogo.sh',
@@ -2241,7 +2241,7 @@ async function createServer() {
       );
       await writeIfMissing(
         'storage/Downloads/LEIA-ME-SENHA.txt',
-        'Arquivos de teste do Gerenciador de Arquivos KPlayer ARCH R v0.0.1:\n' +
+        'Arquivos de teste do Gerenciador de Arquivos KPlayer ARCH R v0.0.2:\n' +
           '- Manual-KPlayer-ArchR.pdf (Documento PDF multi-pagina compativel com PdfCraft)\n' +
           '- pacote-temas-archr.zip (ZIP padrão, sem senha)\n' +
           '- backup-protegido.zip (ZIP protegido por senha -> senha: r36s)\n'
@@ -2269,10 +2269,10 @@ async function createServer() {
           ];
           return ops.join('\n') + '\n';
         };
-        const p1 = makePageStream('KPlayer ARCH R v0.0.1 - Manual (Pagina 1/2)', [
+        const p1 = makePageStream('KPlayer ARCH R v0.0.2 - Manual (Pagina 1/2)', [
           'Leitor de PDF compativel com PdfCraft (kaiaum01/PdfReader-R36s).',
           ' ',
-          'Destaques da versao ARCH R v0.0.1:',
+          'Destaques da versao ARCH R v0.0.2:',
           '1. Wayland/Sway nativo, PipeWire/ALSA e plugins VLC autocontidos no port.',
           '2. Leitura direta de /roms/music, /roms/mplayer, /roms/bgmusic e /roms/videos.',
           '3. Sistema /etc e /usr preservado intacto com tema Oceano Profundo.',
@@ -2295,7 +2295,7 @@ async function createServer() {
           '5 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 7 0 R >> >> /Contents 6 0 R >>\nendobj\n',
           `6 0 obj\n<< /Length ${Buffer.byteLength(p2, 'latin1')} >>\nstream\n${p2}endstream\nendobj\n`,
           '7 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n',
-          '8 0 obj\n<< /Title (Manual KPlayer ARCH R v0.0.1) /Author (KPlayer ARCH R) >>\nendobj\n',
+          '8 0 obj\n<< /Title (Manual KPlayer ARCH R v0.0.2) /Author (KPlayer ARCH R) >>\nendobj\n',
         ];
         let body = '%PDF-1.4\n';
         const offsets: number[] = [0];
@@ -2364,7 +2364,7 @@ async function createServer() {
           'if not os.path.exists(plain_path):',
           '  with zipfile.ZipFile(plain_path, "w", zipfile.ZIP_DEFLATED) as zf:',
           '    zf.writestr("temas/oceano-profundo.txt", "Tema Oceano Profundo para KPlayer ARCH R\\n" * 120)',
-          '    zf.writestr("temas/cyber-neon.txt", "Paleta Cyber Neon v0.0.1\\n" * 120)',
+          '    zf.writestr("temas/cyber-neon.txt", "Paleta Cyber Neon v0.0.2\\n" * 120)',
           '    zf.writestr("LEIA-ME.txt", "Pacote de temas pronto para descompactar no Arch R.\\n")',
           'def write_zipcrypto_zip(out_path, files, password):',
           '  pwd = password.encode("utf-8")',
@@ -2405,7 +2405,7 @@ async function createServer() {
           '    f.write(eocd)',
           'if not os.path.exists(enc_path):',
           '  write_zipcrypto_zip(enc_path, [',
-          '    ("backup/config-archr.txt", b"Backup protegido do KPlayer ARCH R v0.0.1!\\nDescompactado com sucesso usando senha.\\n"),',
+          '    ("backup/config-archr.txt", b"Backup protegido do KPlayer ARCH R v0.0.2!\\nDescompactado com sucesso usando senha.\\n"),',
           '    ("backup/saves-info.txt", b"Pasta de saves verificada pelo gerenciador de arquivos.\\n"),',
           '  ], "r36s")',
         ].join('\n');
@@ -3426,7 +3426,7 @@ async function createServer() {
         }
       }
       const headers: Record<string, string> = {
-        'User-Agent': hostMeta?.userAgent || 'KPlayer-ArchR/0.0.1',
+        'User-Agent': hostMeta?.userAgent || 'KPlayer-ArchR/0.0.2',
         Accept: '*/*',
       };
       if (hostMeta?.referer) {
@@ -4133,7 +4133,7 @@ async function createServer() {
   }
 
   app.listen(PORT, HOST, () => {
-    console.log(`KPlayer ARCH R 0.0.1 listening on http://${HOST}:${PORT}`);
+    console.log(`KPlayer ARCH R 0.0.2 listening on http://${HOST}:${PORT}`);
   });
 }
 

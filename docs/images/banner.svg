@@ -29,10 +29,10 @@
   <circle cx="262" cy="126" r="5" fill="#34e877"/>
   <circle cx="88" cy="242" r="4" fill="#1db954"/>
 
-  <!-- Wordmark + v0.0.1 badge -->
+  <!-- Wordmark + v0.0.2 badge -->
   <text x="330" y="152" fill="#ffffff" font-family="DejaVu Sans,Arial,sans-serif" font-size="74" font-weight="700" letter-spacing="1">K PLAYER</text>
   <rect x="722" y="96" width="154" height="58" rx="29" fill="#143220" stroke="#1db954" stroke-width="2"/>
-  <text x="799" y="136" text-anchor="middle" fill="#34e877" font-family="DejaVu Sans,Arial,sans-serif" font-size="30" font-weight="700">v0.0.1</text>
+  <text x="799" y="136" text-anchor="middle" fill="#34e877" font-family="DejaVu Sans,Arial,sans-serif" font-size="30" font-weight="700">v0.0.2</text>
 
   <!-- Tagline -->
   <text x="332" y="206" fill="#c6d1cb" font-family="DejaVu Sans,Arial,sans-serif" font-size="25">Central de Mídia Portátil · Arch R · Wayland · PortMaster</text>
@@ -57,5 +57,5 @@
   <text x="1061" y="259" text-anchor="middle" fill="#34e877" font-family="DejaVu Sans,Arial,sans-serif" font-size="16" font-weight="700">Placar da Bola</text>
 
   <!-- Footer specs -->
-  <text x="332" y="318" fill="#819187" font-family="DejaVu Sans,Arial,sans-serif" font-size="18">C + SDL2 + libVLC (ARM64)  ·  10 Visualizadores  ·  14 Temas  ·  Sons das Teclas  ·  PT-BR / EN / ES</text>
+  <text x="332" y="318" fill="#819187" font-family="DejaVu Sans,Arial,sans-serif" font-size="18">C + SDL2 + libVLC (ARM64)  ·  10 Visualizadores  ·  18 Temas  ·  Sons das Teclas  ·  PT-BR / EN / ES</text>
 </svg>
