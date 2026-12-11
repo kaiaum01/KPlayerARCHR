@@ -6,7 +6,7 @@
   "platform": "archr",
   "releaseTag": "v0.0.2",
   "releasePageUrl": "https://github.com/kaiaum01/KPlayerARCHR/releases/tag/v0.0.2",
-  "releasedAt": "2026-12-11T03:45:00Z",
+  "releasedAt": "2026-12-11T11:54:44Z",
   "repository": "kaiaum01/KPlayerARCHR",
   "branch": "main",
   "updatesDir": "updates",
@@ -25,10 +25,12 @@
     "resume.cfg"
   ],
   "notes": [
-    "Áudio corrigido no player nativo (PulseAudio/PipeWire/amem/SDL) e no player Web:",
-    "Detecção automática de socket PipeWire/PulseAudio, fallback imediato quando amem não recebe áudio e reprodução Web sem bloqueio de EQ/muted.",
-    "Video intro oficial do Arch R antes de abrir o KPlayer (intro.mp4 / intro-archr.png + chime PCM).",
-    "Versão Android removida do repositório; mantidos Wayland/Sway, PortMaster, plugins libVLC autocontidos e tema Oceano Profundo."
+    "Correção Completa de Áudio (Arch R + Web):",
+    "Detecção automática de áudio no Arch R (PipeWire / PulseAudio em /var/run/0-runtime-dir/pulse/native, amem PCM via SDL2 e ALSA), mantendo fallback automático para saída de áudio ga",
+    "Correções de reprodução de som no player Web (desbloqueio de áudio, remoção de nós duplicados de equalizador e suporte a streams HTTP).",
+    "Video Intro do Arch R Antes do KPlayer:",
+    "Vinheta oficial com a identidade ARCH R (intro.mp4 / intro-archr.png + áudio chime estéreo) exibida antes da tela inicial (pulável com qualquer botão/tecla).",
+    "Código Exclusivo para Arch R e Web:"
   ],
   "r36s": {
     "filename": "KPlayer-v0.0.2-ArchR.zip",
@@ -36,8 +38,8 @@
     "url": "https://raw.githubusercontent.com/kaiaum01/KPlayerARCHR/main/updates/v0.0.2/KPlayer-v0.0.2-ArchR.zip",
     "releaseUrl": "https://github.com/kaiaum01/KPlayerARCHR/releases/download/v0.0.2/KPlayer-v0.0.2-ArchR.zip",
     "sha256Url": "https://raw.githubusercontent.com/kaiaum01/KPlayerARCHR/main/updates/v0.0.2/KPlayer-v0.0.2-ArchR.zip.sha256",
-    "sha256": "",
-    "sizeBytes": 0
+    "sha256": "6f1d12522e940c86cf46f1e78c7ce5df31984f2ae1d9686943a89e425ee03d86",
+    "sizeBytes": 20975043
   },
   "web": {
     "version": "0.0.2",
